@@ -152,3 +152,13 @@ def test_every_screen_fits_182_chars_with_data(client, seeded_db, choice):
         make_alert(seeded_db, site, parameter=param, trigger_value=1 + i)
     seeded_db.commit()
     dial(client, CB_PHONE, choice)  # dial() asserts the 182-char cap
+
+
+def test_non_keypad_input_is_rejected(client):
+    res = client.post("/api/v1/ussd", json={"phone": SCHOOL_PHONE, "text": "1*<script>"})
+    assert res.status_code == 422
+
+
+def test_overlong_session_input_is_rejected(client):
+    res = client.post("/api/v1/ussd", json={"phone": SCHOOL_PHONE, "text": "1*" * 100})
+    assert res.status_code == 422

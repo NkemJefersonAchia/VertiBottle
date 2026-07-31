@@ -201,8 +201,10 @@ class NodeHealth(BaseModel):
 class UssdRequest(BaseModel):
     """Mimics an Africa's Talking-style USSD webhook: `text` accumulates the
     user's keypresses joined by '*' over one session."""
-    phone: str
-    text: str = ""
+    phone: str = Field(max_length=32)
+    # Keypad input only. Real gateways cap a session's input well below
+    # this; the bound just stops a caller posting megabytes of '*'.
+    text: str = Field("", max_length=160, pattern=r"^[0-9*#]*$")
 
 
 class UssdResponse(BaseModel):
