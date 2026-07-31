@@ -64,7 +64,7 @@ The four crop profiles with their bands.
 ## Readings
 
 ### GET /readings?site_id=…&hours=24 — any
-What the dashboard polls. One entry per parameter:
+`hours` is 1–168 (one week). What the dashboard polls. One entry per parameter:
 ```json
 {"parameter": "ph", "band_min": 5.5, "band_max": 6.5,
  "latest": 6.02, "latest_ts": "…", "in_band": true,
@@ -72,6 +72,8 @@ What the dashboard polls. One entry per parameter:
 ```
 
 ### GET /readings/export.csv?site_id=…&days=30 — agronomist, coordinator, admin
+`days` is 1–366. Note that readings older than `RETENTION_HOURS` have
+already been pruned, so a long window only helps if retention is raised.
 CSV download (`timestamp_utc,site,parameter,value`). The researcher/export
 use case; operators use the charts.
 
