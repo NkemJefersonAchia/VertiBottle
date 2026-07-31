@@ -151,6 +151,14 @@ def test_threshold_update_cannot_invert_a_band(client, admin_token, seeded_db):
     assert (crop["ph_min"], crop["ph_max"]) == (5.5, 6.5)
 
 
+def test_threshold_values_must_be_physically_possible(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/thresholds", auth(admin_token)
+    for bad in ({"ph_max": 65}, {"humidity_max": 120}, {"ec_min": -1},
+                {"air_temp_max": 400}):
+        assert client.patch(url, headers=h, json=bad).status_code == 422, bad
+
+
 def test_threshold_change_tamper_logged_with_old_and_new(client, admin_token, seeded_db):
     """SRS 5.4: threshold changes log operator id, old value, new value."""
     site = get_site(seeded_db, "GSS Maroua")

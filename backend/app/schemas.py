@@ -101,23 +101,31 @@ class SiteCreate(BaseModel):
     connectivity: Connectivity = "wifi"
 
 
+# Physically possible ranges per parameter. A band edge outside these is a
+# typo (pH 65 instead of 6.5), so it is refused rather than stored.
+PH = Annotated[float, Field(ge=0, le=14)]
+NonNegative = Annotated[float, Field(ge=0)]
+Celsius = Annotated[float, Field(ge=-20, le=60)]
+Percent = Annotated[float, Field(ge=0, le=100)]
+
+
 class ThresholdUpdate(BaseModel):
     """Partial update of the site's crop band. Only provided fields change;
     every change is tamper-logged with old and new values (SRS 5.4)."""
-    ph_min: float | None = None
-    ph_max: float | None = None
-    ec_min: float | None = None
-    ec_max: float | None = None
-    water_temp_min: float | None = None
-    water_temp_max: float | None = None
-    air_temp_min: float | None = None
-    air_temp_max: float | None = None
-    humidity_min: float | None = None
-    humidity_max: float | None = None
-    water_level_min: float | None = None
-    water_level_max: float | None = None
-    light_min: float | None = None
-    light_max: float | None = None
+    ph_min: PH | None = None
+    ph_max: PH | None = None
+    ec_min: NonNegative | None = None
+    ec_max: NonNegative | None = None
+    water_temp_min: Celsius | None = None
+    water_temp_max: Celsius | None = None
+    air_temp_min: Celsius | None = None
+    air_temp_max: Celsius | None = None
+    humidity_min: Percent | None = None
+    humidity_max: Percent | None = None
+    water_level_min: NonNegative | None = None
+    water_level_max: NonNegative | None = None
+    light_min: NonNegative | None = None
+    light_max: NonNegative | None = None
     crop_name: str | None = None  # switch the site to a different crop entirely
 
 
