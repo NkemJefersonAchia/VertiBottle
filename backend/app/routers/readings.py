@@ -5,7 +5,7 @@ import csv
 import io
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,9 +17,16 @@ from ..security import current_user, require_roles
 
 router = APIRouter(prefix="/api/v1/readings", tags=["readings"])
 
+# Upper bounds on the look-back windows. Without them a single request for
+# hours=10**9 scans the whole table; with them a bad client gets a 422.
+MAX_SERIES_HOURS = 24 * 7
+MAX_EXPORT_DAYS = 366
+
 
 @router.get("", response_model=list[ParameterSeries])
-def series(site_id: str, hours: int = 24,
+def series(site_id: str,
+           hours: int = Query(24, ge=1, le=MAX_SERIES_HOURS,
+                              description="Look-back window in hours"),
            db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Time series per parameter for one site — the endpoint the dashboard
     polls every ~30 s (SRS 2.1 step 10). Returns every parameter with its
@@ -57,7 +64,9 @@ def series(site_id: str, hours: int = 24,
 
 
 @router.get("/export.csv")
-def export_csv(site_id: str, days: int = 30,
+def export_csv(site_id: str,
+               days: int = Query(30, ge=1, le=MAX_EXPORT_DAYS,
+                                 description="Look-back window in days"),
                db: Session = Depends(get_db),
                user: User = Depends(require_roles(
                    Role.agronomist, Role.coordinator, Role.admin))):
