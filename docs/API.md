@@ -156,3 +156,15 @@ TimescaleDB extension was available at startup.
 All errors are FastAPI-standard: `{"detail": "human-readable reason"}` with
 an appropriate status (401 bad/missing token, 403 wrong role or wrong site,
 404 unknown id, 409 illegal state transition, 422 malformed body).
+
+### Validation rules worth knowing
+
+- Usernames: 3–64 characters, lowercase letters, digits, `_`, `.`, `-`.
+- Passwords: 8–128 characters when an account is created.
+- Phones are E.164 (`+237650000001`); languages are `en` or `fr`.
+- Operator accounts (`school_operator`, `cb_operator`) must have a
+  `site_id`; staff accounts must not.
+- Threshold edits are checked against physical limits (pH 0–14, humidity
+  0–100 %, temperatures −20–60 °C, the rest non-negative) and may never
+  leave a band with `min > max`.
+- USSD `text` accepts only keypad characters (`0-9`, `*`, `#`).

@@ -11,8 +11,8 @@ Items are ticked as they land on `main`.
 - [x] Configurable password hashing cost (fast tests, strong production default)
 - [x] Shared `PaginationParams` with bounded `limit`/`offset` on every list endpoint
 - [x] Bound `hours`/`days` query windows on readings and export
-- [ ] Input validation on schemas (lengths, phone/e-mail format, language codes)
-- [ ] Threshold updates reject `min > max`
+- [x] Input validation on schemas (lengths, phone/e-mail format, language codes)
+- [x] Threshold updates reject `min > max`
 - [ ] `mark_read` checks the notification belongs to the caller
 - [ ] Token expiry and logout
 - [ ] Login rate limiting / lockout after repeated failures
