@@ -36,3 +36,18 @@ def test_tokens_are_unique_and_long(db):
     t2 = create_token(db, user)
     assert t1 != t2
     assert len(t1) == 64  # 32 random bytes, hex
+
+
+def test_hash_records_scheme_and_iterations():
+    stored = hash_password("s3cret!", iterations=1_000)
+    scheme, rounds, salt, digest = stored.split("$")
+    assert scheme == "pbkdf2_sha256"
+    assert rounds == "1000"
+    assert len(salt) == 32 and len(digest) == 64
+
+
+def test_verify_uses_the_iteration_count_stored_in_the_hash():
+    stored = hash_password("s3cret!", iterations=1_000)
+    assert verify_password("s3cret!", stored)
+    tampered = stored.replace("$1000$", "$1001$")
+    assert not verify_password("s3cret!", tampered)
