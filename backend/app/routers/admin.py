@@ -62,6 +62,8 @@ def list_users(db: Session = Depends(get_db), user: User = ADMIN_ONLY):
 def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
     if db.scalar(select(User).where(User.username == body.username)):
         raise HTTPException(409, "Username already exists")
+    if body.site_id is not None and db.get(Site, body.site_id) is None:
+        raise HTTPException(400, "Unknown site_id")
     new = User(
         username=body.username,
         password_hash=hash_password(body.password),

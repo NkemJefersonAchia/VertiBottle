@@ -125,6 +125,14 @@ def test_create_user_rejects_malformed_fields(client, admin_token):
         assert res.status_code == 422, override
 
 
+def test_create_user_with_unknown_site_is_400(client, admin_token):
+    res = client.post("/api/v1/admin/users", headers=auth(admin_token), json={
+        "username": "ghost_op", "password": "longenough", "name": "G",
+        "role": "school_operator", "site_id": "no-such-site"})
+    assert res.status_code == 400
+    assert res.json()["detail"] == "Unknown site_id"
+
+
 def test_reassign_operator_site(client, admin_token, seeded_db):
     users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
     op = next(u for u in users if u["username"] == "school_op")
