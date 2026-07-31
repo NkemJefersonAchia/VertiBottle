@@ -1,10 +1,29 @@
 """Pydantic request/response shapes for the REST API (/api/v1)."""
 
 from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from .models import AlertState, Channel, Parameter, Role, SiteType
+
+# --- shared input field types -------------------------------------------
+# Column sizes come from models.py; validating here turns an oversized or
+# malformed value into a clear 422 instead of a database error (or, on
+# SQLite, silently storing it).
+
+Username = Annotated[str, Field(min_length=3, max_length=64,
+                                pattern=r"^[a-z0-9_.-]+$")]
+Password = Annotated[str, Field(min_length=8, max_length=128)]
+DisplayName = Annotated[str, Field(min_length=1, max_length=128)]
+PlaceName = Annotated[str, Field(min_length=1, max_length=128)]
+# E.164: a plus sign then 8-15 digits, e.g. +237650000001.
+Phone = Annotated[str, Field(pattern=r"^\+[1-9][0-9]{7,14}$")]
+# Deliberately loose (one @, a dot in the domain): deliverability is the
+# mail provider's job, this only catches typos like a missing @.
+Email = Annotated[str, Field(max_length=128,
+                             pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+Language = Literal["en", "fr"]
 
 
 class LoginRequest(BaseModel):
