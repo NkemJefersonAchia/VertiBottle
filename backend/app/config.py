@@ -80,6 +80,12 @@ class Settings(BaseSettings):
     # Set to 0 to disable pruning (keep everything). Charts request up to 24h.
     RETENTION_HOURS: int = 48
 
+    # PBKDF2 rounds for new password hashes. The count is stored inside each
+    # hash, so raising it later only affects passwords set after the change
+    # and existing logins keep working. The test suite lowers it to keep
+    # hundreds of logins fast.
+    PASSWORD_HASH_ITERATIONS: int = 200_000
+
     # Bind address for uvicorn (used by run.sh).
     HOST: str = "127.0.0.1"
     PORT: int = 8000
