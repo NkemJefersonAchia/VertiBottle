@@ -11,6 +11,11 @@ server-side; the table below says who may call what.
 Roles: `school_operator`, `cb_operator`, `coordinator`, `agronomist`, `admin`.
 "any" means any authenticated user.
 
+**Paging:** list endpoints take `limit` and `offset`. `limit` must be at
+least 1 and at most 1000 (200 for the banner feed); anything outside that
+range, or a negative `offset`, is a 422. Results are newest first, so walk
+pages by adding `limit` to `offset` until a page comes back short.
+
 ## Auth
 
 ### POST /auth/login — anyone
@@ -72,7 +77,7 @@ use case; operators use the charts.
 
 ## Alerts
 
-### GET /alerts?site_id=…&active=true&limit=100 — any
+### GET /alerts?site_id=…&active=true&limit=100&offset=0 — any
 Alerts newest-first, each with its current lifecycle state and the
 per-state timestamps. `active=true` filters to Watch / Alert Raised /
 Notification Sent / Acknowledged.
@@ -88,7 +93,7 @@ in an acknowledgeable state.
 
 ## Notifications
 
-### GET /notifications?unread_only=true&limit=20 — any
+### GET /notifications?unread_only=true&limit=20&offset=0 — any
 The dashboard banner feed: unread dashboard-channel notifications for the
 current user. Coordinators/admins see all sites' banners. Each entry
 carries the alert's structured facts (`site_name`, `parameter`,
@@ -99,7 +104,7 @@ the stored `message` is the fixed-at-send-time record.
 ### POST /notifications/{id}/read — any
 Marks a banner dismissed. 204.
 
-### GET /notifications/outbox?channel=sms&limit=100 — admin only
+### GET /notifications/outbox?channel=sms&limit=100&offset=0 — admin only
 Every dispatched notification on every channel, including the exact
 email/SMS/USSD text that *would* have been sent (`status: "simulated"`).
 This is the dev panel data source.
@@ -120,7 +125,7 @@ clipped to 182 chars.
 
 ## Admin
 
-### GET /admin/audit?action=…&site_id=…&limit=200 — admin, coordinator
+### GET /admin/audit?action=…&site_id=…&limit=200&offset=0 — admin, coordinator
 The append-only audit log, newest first. There is deliberately no write,
 update or delete endpoint for audit entries.
 
