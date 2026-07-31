@@ -12,6 +12,7 @@ from .. import audit
 from ..config import settings
 from ..database import get_db
 from ..models import AuditLog, Role, SensorNode, Site, User, ensure_utc, utcnow
+from ..pagination import Page, paginate
 from ..schemas import AuditEntry, NodeHealth, OperatorCreate, OperatorUpdate, UserOut
 from ..security import ADMIN_ONLY, current_user, hash_password, require_roles
 
@@ -19,12 +20,13 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
 
 @router.get("/audit", response_model=list[AuditEntry])
-def audit_log(action: str | None = None, site_id: str | None = None, limit: int = 200,
+def audit_log(action: str | None = None, site_id: str | None = None,
+              page: Page = Depends(paginate(200)),
               db: Session = Depends(get_db),
               user: User = Depends(require_roles(Role.admin, Role.coordinator))):
     """Append-only audit trail (FR 8.1). Filterable by action type so the
     demo can show e.g. only threshold changes or only acknowledgements."""
-    q = select(AuditLog).order_by(AuditLog.ts.desc()).limit(min(limit, 1000))
+    q = page.apply(select(AuditLog).order_by(AuditLog.ts.desc(), AuditLog.id.desc()))
     if action:
         q = q.where(AuditLog.action == action)
     if site_id:

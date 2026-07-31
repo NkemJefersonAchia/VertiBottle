@@ -25,6 +25,21 @@ def test_audit_action_filter(client, admin_token):
     assert all(e["action"] == "login" for e in res.json())
 
 
+def test_audit_pages_newest_first(client, admin_token):
+    for _ in range(3):
+        login(client, "agronomist")
+    h = auth(admin_token)
+    first = client.get("/api/v1/admin/audit?action=login&limit=2", headers=h).json()
+    second = client.get("/api/v1/admin/audit?action=login&limit=2&offset=2", headers=h).json()
+    assert len(first) == 2 and len(second) == 2  # 3 agronomist + 1 admin login
+    assert first[0]["id"] > first[1]["id"] > second[0]["id"] > second[1]["id"]
+
+
+def test_audit_limit_above_cap_is_rejected(client, admin_token):
+    res = client.get("/api/v1/admin/audit?limit=1001", headers=auth(admin_token))
+    assert res.status_code == 422
+
+
 def test_audit_is_append_only_no_mutation_routes_exist(client, admin_token):
     """Business rule: no audit entry can be edited or deleted, even by
     admins. The API must not even have the routes."""
