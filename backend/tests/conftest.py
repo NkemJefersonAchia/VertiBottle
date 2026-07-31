@@ -9,16 +9,23 @@ so each test starts from a known state — the same 5 sites / 4 crops / 8
 users a fresh install gets.
 """
 
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+import os
 
-from app.database import get_db
-from app.main import app
-from app.models import Alert, AlertState, Base, Parameter, Site, User, utcnow
-from app.seed import seed
+# Must be set before app.config is imported. Real deployments keep the
+# 200k-round default; the suite logs in hundreds of times and only needs
+# the hashing to be correct, not slow.
+os.environ.setdefault("PASSWORD_HASH_ITERATIONS", "1000")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+
+from app.database import get_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import Alert, AlertState, Base, Parameter, Site, User, utcnow  # noqa: E402
+from app.seed import seed  # noqa: E402
 
 
 @pytest.fixture()
