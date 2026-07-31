@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..database import get_db
 from ..models import Channel, Notification, Role, Site, User
+from ..pagination import Page, paginate
 from ..schemas import NotificationOut
 from ..security import ADMIN_ONLY, current_user
 
@@ -33,7 +34,7 @@ def _enrich(db: Session, notes: list[Notification]) -> list[NotificationOut]:
 
 
 @router.get("", response_model=list[NotificationOut])
-def my_banner_feed(unread_only: bool = True, limit: int = 20,
+def my_banner_feed(unread_only: bool = True, page: Page = Depends(paginate(20, 200)),
                    db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Dashboard-channel notifications addressed to the current user.
     Coordinators and admins see banners for all sites (recipient match is
@@ -41,13 +42,12 @@ def my_banner_feed(unread_only: bool = True, limit: int = 20,
     q = (select(Notification)
          .options(selectinload(Notification.alert))
          .where(Notification.channel == Channel.dashboard)
-         .order_by(Notification.sent_at.desc())
-         .limit(limit))
+         .order_by(Notification.sent_at.desc(), Notification.id))
     if user.role not in (Role.admin, Role.coordinator):
         q = q.where(Notification.recipient == user.username)
     if unread_only:
         q = q.where(Notification.read.is_(False))
-    return _enrich(db, db.scalars(q).all())
+    return _enrich(db, db.scalars(page.apply(q)).all())
 
 
 @router.post("/{notification_id}/read", status_code=204)
@@ -61,15 +61,14 @@ def mark_read(notification_id: str, db: Session = Depends(get_db),
 
 
 @router.get("/outbox", response_model=list[NotificationOut])
-def outbox(channel: Channel | None = None, limit: int = 100,
+def outbox(channel: Channel | None = None, page: Page = Depends(paginate(100)),
            db: Session = Depends(get_db), user: User = ADMIN_ONLY):
     """Admin dev panel: every dispatched notification on every channel,
     including the full message content of the simulated email/SMS/USSD
     sends ('would have sent' log)."""
     q = (select(Notification)
          .options(selectinload(Notification.alert))
-         .order_by(Notification.sent_at.desc())
-         .limit(limit))
+         .order_by(Notification.sent_at.desc(), Notification.id))
     if channel:
         q = q.where(Notification.channel == channel)
-    return _enrich(db, db.scalars(q).all())
+    return _enrich(db, db.scalars(page.apply(q)).all())

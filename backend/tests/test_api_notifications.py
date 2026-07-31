@@ -83,6 +83,21 @@ def test_outbox_channel_filter(client, admin_token, seeded_db):
     assert len(res.json()) == 1
 
 
+def test_outbox_pages_without_overlap(client, admin_token, seeded_db):
+    _dispatch(seeded_db)  # one operator with e-mail + phone -> 4 sends
+    h = auth(admin_token)
+    first = client.get("/api/v1/notifications/outbox?limit=2", headers=h).json()
+    second = client.get("/api/v1/notifications/outbox?limit=2&offset=2", headers=h).json()
+    assert len(first) == 2 and len(second) == 2
+    assert {n["id"] for n in first}.isdisjoint({n["id"] for n in second})
+
+
+def test_banner_feed_limit_is_bounded(client, school_op_token):
+    h = auth(school_op_token)
+    assert client.get("/api/v1/notifications?limit=200", headers=h).status_code == 200
+    assert client.get("/api/v1/notifications?limit=201", headers=h).status_code == 422
+
+
 def test_outbox_is_admin_only(client, coordinator_token, school_op_token):
     for token in (coordinator_token, school_op_token):
         assert client.get("/api/v1/notifications/outbox",
