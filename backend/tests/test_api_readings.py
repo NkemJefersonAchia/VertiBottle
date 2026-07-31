@@ -57,3 +57,21 @@ def test_export_csv_forbidden_for_operators(client, school_op_token, seeded_db):
     res = client.get(f"/api/v1/readings/export.csv?site_id={site.id}",
                      headers=auth(school_op_token))
     assert res.status_code == 403
+
+
+def test_series_window_is_bounded(client, school_op_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(school_op_token)
+    base = f"/api/v1/readings?site_id={site.id}"
+    assert client.get(f"{base}&hours=168", headers=h).status_code == 200
+    assert client.get(f"{base}&hours=169", headers=h).status_code == 422
+    assert client.get(f"{base}&hours=0", headers=h).status_code == 422
+
+
+def test_export_window_is_bounded(client, agronomist_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(agronomist_token)
+    base = f"/api/v1/readings/export.csv?site_id={site.id}"
+    assert client.get(f"{base}&days=366", headers=h).status_code == 200
+    assert client.get(f"{base}&days=367", headers=h).status_code == 422
+    assert client.get(f"{base}&days=-5", headers=h).status_code == 422
