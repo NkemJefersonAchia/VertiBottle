@@ -51,3 +51,21 @@ def test_verify_uses_the_iteration_count_stored_in_the_hash():
     assert verify_password("s3cret!", stored)
     tampered = stored.replace("$1000$", "$1001$")
     assert not verify_password("s3cret!", tampered)
+
+
+def test_legacy_two_part_hashes_still_verify():
+    # Accounts created before the format change stored "<salt>$<digest>"
+    # at 200k rounds; those users must still be able to log in.
+    import hashlib
+
+    salt = bytes(range(16))
+    digest = hashlib.pbkdf2_hmac("sha256", b"demo1234", salt, 200_000)
+    legacy = f"{salt.hex()}${digest.hex()}"
+    assert verify_password("demo1234", legacy)
+    assert not verify_password("demo12345", legacy)
+
+
+def test_verify_rejects_unknown_scheme_and_bad_rounds():
+    assert not verify_password("x", "md5$1000$00$00")
+    assert not verify_password("x", "pbkdf2_sha256$abc$00$00")
+    assert not verify_password("x", "pbkdf2_sha256$0$00$00")
