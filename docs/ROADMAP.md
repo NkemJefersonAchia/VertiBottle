@@ -1,0 +1,74 @@
+# VertiBottle roadmap
+
+v1.0 proved the loop end to end: simulated sensors → rule engine → alert
+state machine → multi-channel notifications → dashboard. This roadmap takes
+it from a five-site pilot to something a growing farm network can run on.
+
+Items are ticked as they land on `main`.
+
+## Phase 1 — Developer experience and hardening
+
+- [ ] Configurable password hashing cost (fast tests, strong production default)
+- [ ] Shared `PaginationParams` with bounded `limit`/`offset` on every list endpoint
+- [ ] Bound `hours`/`days` query windows on readings and export
+- [ ] Input validation on schemas (lengths, phone/e-mail format, language codes)
+- [ ] Threshold updates reject `min > max`
+- [ ] `mark_read` checks the notification belongs to the caller
+- [ ] Token expiry and logout
+- [ ] Login rate limiting / lockout after repeated failures
+- [ ] Consistent JSON error envelope
+- [ ] Request ID middleware and structured logging
+- [ ] `ruff` lint + format config, wired into CI
+- [ ] `pyproject.toml` with pinned tool configuration
+
+## Phase 2 — Data model for growth
+
+- [ ] Farms / organisations above sites (multi-tenant)
+- [ ] Per-site threshold overrides on top of shared crop profiles
+- [ ] Multiple sensor nodes per site
+- [ ] Crop profile CRUD for coordinators
+- [ ] Site deactivation (soft delete) instead of hard removal
+- [ ] Alembic migrations for every schema change
+
+## Phase 3 — Real sensor ingestion
+
+- [ ] Device API keys per sensor node
+- [ ] `POST /api/v1/ingest` batch endpoint for real nodes
+- [ ] Plausibility checks (reject physically impossible values)
+- [ ] Duplicate / out-of-order reading handling
+- [ ] Node heartbeat endpoint and battery/RSSI telemetry
+- [ ] Simulator rewritten as a client of the ingest API
+
+## Phase 4 — Insight
+
+- [ ] Hourly/daily rollups for long-range charts
+- [ ] Summary statistics per site and parameter
+- [ ] Alert analytics (MTTA, MTTR, alerts per site per week)
+- [ ] Trend detection: warn when a parameter is drifting toward its band edge
+- [ ] Harvest log and yield tracking per site
+- [ ] Nutrient dosing log
+
+## Phase 5 — Notifications for real
+
+- [ ] Pluggable notification provider interface
+- [ ] SMTP e-mail provider
+- [ ] SMS provider adapter with delivery receipts
+- [ ] Quiet hours and per-user channel preferences
+- [ ] Escalation to coordinator when an alert goes unacknowledged
+- [ ] Daily digest
+
+## Phase 6 — Frontend
+
+- [ ] Accessibility pass (labels, focus, contrast, keyboard)
+- [ ] Complete French translation coverage
+- [ ] Offline-capable PWA shell
+- [ ] Site management and crop editing screens
+- [ ] Analytics dashboard
+
+## Phase 7 — Operations
+
+- [ ] Dockerfile and docker-compose for local Postgres
+- [ ] Readiness probe that checks the database
+- [ ] Prometheus metrics endpoint
+- [ ] Backup / restore guide
+- [ ] Load-test script
