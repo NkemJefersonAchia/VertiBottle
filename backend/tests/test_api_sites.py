@@ -102,6 +102,16 @@ def test_register_with_unknown_crop_is_400(client, admin_token):
     assert res.status_code == 400
 
 
+def test_register_site_rejects_blank_names_and_unknown_connectivity(client, admin_token):
+    base = {"name": "Valid Farm", "site_type": "school", "location": "Mora",
+            "crop_name": "basil"}
+    for override in ({"name": ""}, {"location": ""}, {"name": "x" * 129},
+                     {"connectivity": "lora"}):
+        res = client.post("/api/v1/sites", headers=auth(admin_token),
+                          json={**base, **override})
+        assert res.status_code == 422, override
+
+
 def test_registration_is_audited(client, admin_token):
     client.post("/api/v1/sites", headers=auth(admin_token), json={
         "name": "Audit Farm", "site_type": "community", "location": "Z", "crop_name": "lettuce"})

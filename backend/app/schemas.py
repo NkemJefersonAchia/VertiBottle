@@ -88,12 +88,15 @@ class SiteDetail(SiteCard):
     operators: list[UserOut]
 
 
+Connectivity = Literal["wifi", "gsm"]
+
+
 class SiteCreate(BaseModel):
-    name: str
+    name: PlaceName
     site_type: SiteType
-    location: str
-    crop_name: str
-    connectivity: str = "wifi"
+    location: PlaceName
+    crop_name: str = Field(min_length=1, max_length=64)
+    connectivity: Connectivity = "wifi"
 
 
 class ThresholdUpdate(BaseModel):
