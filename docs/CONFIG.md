@@ -15,6 +15,7 @@ Postgres.app install.
 | `ALERT_ACK_TIMEOUT_SECONDS` | `600` | Alerts sitting in Notification Sent longer than this take the `timeoutExpired` shortcut to Closed. 10 minutes is demo-friendly; the SRS envisions an operator-configured window in production. |
 | `NODE_OFFLINE_AFTER_SECONDS` | `120` | A node silent this long shows as offline (grey card, FR 8.2/NFR 2.2). The SRS says 60 min for real 15-min-cadence hardware; scaled to the compressed simulator cadence. Stop the backend and the cards go grey — that's this. |
 | `NOTIFICATION_DAILY_LIMIT` | `20` | Max dispatches per channel per site per rolling 24 h (SRS business rule, protects SMS/USSD spend). Hitting the cap is itself audit-logged. |
+| `PASSWORD_HASH_ITERATIONS` | `200000` | PBKDF2-SHA256 rounds for newly set passwords. The count is stored in each hash, so raising it never breaks existing logins; users pick up the new cost the next time their password is set. Only lower it for tests. |
 | `HOST` | `127.0.0.1` | Bind address (used by run.sh). Use `0.0.0.0` to demo to other devices on your network. |
 | `PORT` | `8000` | HTTP port (used by run.sh). |
 
