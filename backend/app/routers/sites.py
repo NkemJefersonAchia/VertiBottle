@@ -14,6 +14,7 @@ from ..models import (
     Alert,
     AlertState,
     CropProfile,
+    Parameter,
     SensorNode,
     Site,
     User,
@@ -142,16 +143,30 @@ def update_thresholds(site_id: str, body: ThresholdUpdate,
     if site is None:
         raise HTTPException(404, "Site not found")
 
+    crop = None
     if body.crop_name:
         crop = db.scalar(select(CropProfile).where(CropProfile.crop_name == body.crop_name))
         if crop is None:
             raise HTTPException(400, f"Unknown crop: {body.crop_name}")
+
+    # Validate the band as it would look after the update, before touching
+    # anything: an inverted band (min > max) makes every reading
+    # out-of-band and would page every operator on the crop.
+    profile = crop or site.crop_profile
+    changes = body.model_dump(exclude_none=True, exclude={"crop_name"})
+    for param in Parameter:
+        lo_key, hi_key = f"{param.value}_min", f"{param.value}_max"
+        lo = changes.get(lo_key, getattr(profile, lo_key))
+        hi = changes.get(hi_key, getattr(profile, hi_key))
+        if lo > hi:
+            raise HTTPException(422, f"{lo_key} ({lo:g}) must not exceed {hi_key} ({hi:g})")
+
+    if crop is not None:
         audit.log(db, user.username, "threshold_changed",
                   f"crop switched {site.crop_profile.crop_name} -> {crop.crop_name}", site.id)
         site.crop_profile = crop
 
-    profile = site.crop_profile
-    for field, new_value in body.model_dump(exclude_none=True, exclude={"crop_name"}).items():
+    for field, new_value in changes.items():
         old_value = getattr(profile, field)
         if old_value != new_value:
             setattr(profile, field, new_value)
