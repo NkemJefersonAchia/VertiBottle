@@ -17,24 +17,44 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .database import get_db
 from .models import AuthToken, Role, User
 
-_ITERATIONS = 200_000
+_SCHEME = "pbkdf2_sha256"
+# Hashes written before the iteration count was stored in the hash itself
+# ("<salt>$<digest>") all used this many rounds.
+_LEGACY_ITERATIONS = 200_000
 
 
-def hash_password(password: str) -> str:
+def hash_password(password: str, iterations: int | None = None) -> str:
+    """Return "pbkdf2_sha256$<iterations>$<salt hex>$<digest hex>"."""
+    rounds = iterations or settings.PASSWORD_HASH_ITERATIONS
     salt = os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _ITERATIONS)
-    return f"{salt.hex()}${digest.hex()}"
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, rounds)
+    return f"{_SCHEME}${rounds}${salt.hex()}${digest.hex()}"
+
+
+def _parse(stored: str) -> tuple[int, bytes, str] | None:
+    parts = stored.split("$")
+    try:
+        if len(parts) == 4 and parts[0] == _SCHEME:
+            return int(parts[1]), bytes.fromhex(parts[2]), parts[3]
+        if len(parts) == 2:
+            return _LEGACY_ITERATIONS, bytes.fromhex(parts[0]), parts[1]
+    except ValueError:
+        return None
+    return None
 
 
 def verify_password(password: str, stored: str) -> bool:
-    try:
-        salt_hex, digest_hex = stored.split("$")
-    except ValueError:
+    parsed = _parse(stored)
+    if parsed is None:
         return False
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), _ITERATIONS)
+    rounds, salt, digest_hex = parsed
+    if rounds <= 0:
+        return False
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, rounds)
     return secrets.compare_digest(digest.hex(), digest_hex)
 
 
