@@ -54,7 +54,11 @@ def my_banner_feed(unread_only: bool = True, page: Page = Depends(paginate(20, 2
 def mark_read(notification_id: str, db: Session = Depends(get_db),
               user: User = Depends(current_user)):
     note = db.get(Notification, notification_id)
-    if note is None:
+    # Operators may only dismiss their own banners. Someone else's id gets
+    # the same 404 as a missing one, so ids can't be probed. Staff see every
+    # banner in their feed, so they may mark any of them.
+    is_staff = user.role in (Role.admin, Role.coordinator)
+    if note is None or (not is_staff and note.recipient != user.username):
         raise HTTPException(404, "Notification not found")
     note.read = True
     db.commit()

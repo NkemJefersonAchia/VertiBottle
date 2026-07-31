@@ -2,7 +2,7 @@
 
 from app import notifier
 from app.models import AlertState
-from tests.conftest import auth, get_site, make_alert
+from tests.conftest import auth, get_site, login, make_alert
 
 
 def _dispatch(db, site_fragment="GSS Maroua"):
@@ -58,6 +58,25 @@ def test_mark_read_removes_from_unread_feed(client, school_op_token, seeded_db):
     all_notes = client.get("/api/v1/notifications?unread_only=false",
                            headers=auth(school_op_token)).json()
     assert len(all_notes) == 1 and all_notes[0]["read"] is True
+
+
+def test_operator_cannot_mark_someone_elses_banner_read(client, seeded_db):
+    _dispatch(seeded_db, "Makabay")  # addressed to cb_op only
+    cb_token = login(client, "cb_op")
+    note = client.get("/api/v1/notifications", headers=auth(cb_token)).json()[0]
+    other = login(client, "school_op")
+    res = client.post(f"/api/v1/notifications/{note['id']}/read", headers=auth(other))
+    assert res.status_code == 404
+    # Still unread for its real recipient.
+    assert len(client.get("/api/v1/notifications", headers=auth(cb_token)).json()) == 1
+
+
+def test_coordinator_can_mark_any_banner_read(client, coordinator_token, seeded_db):
+    _dispatch(seeded_db, "Makabay")
+    note = client.get("/api/v1/notifications", headers=auth(coordinator_token)).json()[0]
+    res = client.post(f"/api/v1/notifications/{note['id']}/read",
+                      headers=auth(coordinator_token))
+    assert res.status_code == 204
 
 
 def test_mark_read_unknown_is_404(client, school_op_token):
