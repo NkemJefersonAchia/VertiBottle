@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import audit
 from ..database import get_db
 from ..models import Alert, AlertState, Role, Site, User
+from ..pagination import Page, paginate
 from ..rule_engine import OPEN_STATES
 from ..schemas import AlertOut
 from ..security import current_user, require_roles
@@ -22,9 +23,10 @@ def _with_site_name(alert: Alert, site_names: dict[str, str]) -> AlertOut:
 
 
 @router.get("", response_model=list[AlertOut])
-def list_alerts(site_id: str | None = None, active: bool = False, limit: int = 100,
+def list_alerts(site_id: str | None = None, active: bool = False,
+                page: Page = Depends(paginate(100)),
                 db: Session = Depends(get_db), user: User = Depends(current_user)):
-    q = select(Alert).order_by(Alert.created_at.desc()).limit(limit)
+    q = page.apply(select(Alert).order_by(Alert.created_at.desc()))
     if site_id:
         q = q.where(Alert.site_id == site_id)
     if active:

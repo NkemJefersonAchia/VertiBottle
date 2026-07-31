@@ -32,6 +32,24 @@ def test_site_filter(client, coordinator_token, seeded_db):
     assert len(res.json()) == 1
 
 
+def test_list_alerts_pages_with_limit_and_offset(client, coordinator_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    for _ in range(3):
+        make_alert(seeded_db, site)
+    h = auth(coordinator_token)
+    first = client.get("/api/v1/alerts?limit=2", headers=h).json()
+    rest = client.get("/api/v1/alerts?limit=2&offset=2", headers=h).json()
+    assert len(first) == 2 and len(rest) == 1
+    assert {a["id"] for a in first}.isdisjoint({a["id"] for a in rest})
+
+
+def test_list_alerts_rejects_out_of_range_limit(client, coordinator_token):
+    h = auth(coordinator_token)
+    assert client.get("/api/v1/alerts?limit=0", headers=h).status_code == 422
+    assert client.get("/api/v1/alerts?limit=5000", headers=h).status_code == 422
+    assert client.get("/api/v1/alerts?offset=-1", headers=h).status_code == 422
+
+
 # --- acknowledge ---
 
 def test_operator_acks_own_site(client, school_op_token, seeded_db):
