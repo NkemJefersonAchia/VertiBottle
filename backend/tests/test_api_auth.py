@@ -54,3 +54,14 @@ def test_login_is_audited(client, admin_token):
     res = client.get("/api/v1/admin/audit?action=login", headers=auth(admin_token))
     assert res.status_code == 200
     assert any(e["actor"] == "admin" for e in res.json())
+
+
+def test_oversized_login_fields_are_rejected_before_hashing(client):
+    res = client.post("/api/v1/auth/login",
+                      json={"username": "admin", "password": "x" * 10_000})
+    assert res.status_code == 422
+
+
+def test_short_wrong_credentials_still_get_generic_401(client):
+    res = client.post("/api/v1/auth/login", json={"username": "a", "password": "b"})
+    assert res.status_code == 401
