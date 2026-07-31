@@ -206,14 +206,14 @@ class UssdResponse(BaseModel):
 
 
 class OperatorCreate(BaseModel):
-    username: str
-    password: str
-    name: str
+    username: Username
+    password: Password
+    name: DisplayName
     role: Role
     site_id: str | None = None
-    phone: str | None = None
-    email: str | None = None
-    language: str = "en"
+    phone: Phone | None = None
+    email: Email | None = None
+    language: Language = "en"
     preferred_channel: Channel = Channel.dashboard
 
 

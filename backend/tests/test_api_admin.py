@@ -100,11 +100,29 @@ def test_create_operator_with_full_profile(client, admin_token, seeded_db):
 
 
 def test_create_duplicate_username_is_409(client, admin_token):
-    payload = {"username": "dup", "password": "x", "name": "D", "role": "agronomist"}
+    payload = {"username": "dup", "password": "longenough", "name": "D", "role": "agronomist"}
     assert client.post("/api/v1/admin/users", headers=auth(admin_token),
                        json=payload).status_code == 201
     assert client.post("/api/v1/admin/users", headers=auth(admin_token),
                        json=payload).status_code == 409
+
+
+def test_create_user_rejects_malformed_fields(client, admin_token):
+    base = {"username": "valid_name", "password": "longenough", "name": "V",
+            "role": "agronomist"}
+    bad = [
+        {"username": "No Spaces Or Caps"},
+        {"username": "ab"},
+        {"password": "short"},
+        {"name": ""},
+        {"phone": "650000001"},          # missing +country code
+        {"email": "not-an-email"},
+        {"language": "de"},
+    ]
+    for override in bad:
+        res = client.post("/api/v1/admin/users", headers=auth(admin_token),
+                          json={**base, **override})
+        assert res.status_code == 422, override
 
 
 def test_reassign_operator_site(client, admin_token, seeded_db):
@@ -138,7 +156,7 @@ def test_update_unknown_user_is_404(client, admin_token):
 
 def test_user_creation_is_audited(client, admin_token):
     client.post("/api/v1/admin/users", headers=auth(admin_token), json={
-        "username": "audited_op", "password": "x", "name": "A", "role": "school_operator"})
+        "username": "audited_op", "password": "longenough", "name": "A", "role": "school_operator"})
     res = client.get("/api/v1/admin/audit?action=operator_created", headers=auth(admin_token))
     assert any("audited_op" in e["detail"] for e in res.json())
 
