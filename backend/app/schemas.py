@@ -230,8 +230,8 @@ class OperatorCreate(BaseModel):
 
 class OperatorUpdate(BaseModel):
     site_id: str | None = None
-    phone: str | None = None
-    email: str | None = None
-    language: str | None = None
+    phone: Phone | None = None
+    email: Email | None = None
+    language: Language | None = None
     preferred_channel: Channel | None = None
     active: bool | None = None

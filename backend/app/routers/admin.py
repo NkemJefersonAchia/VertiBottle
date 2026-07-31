@@ -89,6 +89,8 @@ def update_user(user_id: str, body: OperatorUpdate,
     if target is None:
         raise HTTPException(404, "User not found")
     changes = body.model_dump(exclude_none=True)
+    if "site_id" in changes and db.get(Site, changes["site_id"]) is None:
+        raise HTTPException(400, "Unknown site_id")
     for field, value in changes.items():
         setattr(target, field, value)
     audit.log(db, user.username, "operator_updated",

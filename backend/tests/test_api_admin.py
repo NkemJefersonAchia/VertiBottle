@@ -156,6 +156,16 @@ def test_reassign_operator_site(client, admin_token, seeded_db):
     assert res.json()["site_id"] == salak.id
 
 
+def test_update_user_validates_fields_and_site(client, admin_token):
+    users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
+    op = next(u for u in users if u["username"] == "school_op")
+    url, h = f"/api/v1/admin/users/{op['id']}", auth(admin_token)
+    assert client.patch(url, headers=h, json={"phone": "12345"}).status_code == 422
+    assert client.patch(url, headers=h, json={"email": "nope"}).status_code == 422
+    assert client.patch(url, headers=h, json={"language": "xx"}).status_code == 422
+    assert client.patch(url, headers=h, json={"site_id": "missing"}).status_code == 400
+
+
 def test_deactivated_user_cannot_log_in_or_use_token(client, admin_token):
     token_before = login(client, "school_op")
     users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
