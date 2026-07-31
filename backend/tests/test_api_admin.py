@@ -133,6 +133,19 @@ def test_create_user_with_unknown_site_is_400(client, admin_token):
     assert res.json()["detail"] == "Unknown site_id"
 
 
+def test_operator_roles_require_a_site_and_staff_roles_forbid_one(
+        client, admin_token, seeded_db):
+    site = get_site(seeded_db, "Salak")
+    h = auth(admin_token)
+    no_site = {"username": "lonely_op", "password": "longenough", "name": "L",
+               "role": "school_operator"}
+    assert client.post("/api/v1/admin/users", headers=h, json=no_site).status_code == 422
+    staff_with_site = {"username": "sited_agro", "password": "longenough", "name": "S",
+                       "role": "agronomist", "site_id": site.id}
+    assert client.post("/api/v1/admin/users", headers=h,
+                       json=staff_with_site).status_code == 422
+
+
 def test_reassign_operator_site(client, admin_token, seeded_db):
     users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
     op = next(u for u in users if u["username"] == "school_op")
@@ -164,7 +177,7 @@ def test_update_unknown_user_is_404(client, admin_token):
 
 def test_user_creation_is_audited(client, admin_token):
     client.post("/api/v1/admin/users", headers=auth(admin_token), json={
-        "username": "audited_op", "password": "longenough", "name": "A", "role": "school_operator"})
+        "username": "audited_op", "password": "longenough", "name": "A", "role": "agronomist"})
     res = client.get("/api/v1/admin/audit?action=operator_created", headers=auth(admin_token))
     assert any("audited_op" in e["detail"] for e in res.json())
 

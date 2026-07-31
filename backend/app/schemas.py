@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .models import AlertState, Channel, Parameter, Role, SiteType
 
@@ -215,6 +215,17 @@ class OperatorCreate(BaseModel):
     email: Email | None = None
     language: Language = "en"
     preferred_channel: Channel = Channel.dashboard
+
+    @model_validator(mode="after")
+    def _site_matches_role(self):
+        # Business rule from the models: operators look after exactly one
+        # site; staff roles oversee the whole programme and have none.
+        is_operator = self.role in (Role.school_operator, Role.cb_operator)
+        if is_operator and self.site_id is None:
+            raise ValueError("operators must be assigned to a site")
+        if not is_operator and self.site_id is not None:
+            raise ValueError(f"{self.role.value} accounts are not tied to a site")
+        return self
 
 
 class OperatorUpdate(BaseModel):
