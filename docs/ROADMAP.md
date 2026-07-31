@@ -8,8 +8,8 @@ Items are ticked as they land on `main`.
 
 ## Phase 1 — Developer experience and hardening
 
-- [ ] Configurable password hashing cost (fast tests, strong production default)
-- [ ] Shared `PaginationParams` with bounded `limit`/`offset` on every list endpoint
+- [x] Configurable password hashing cost (fast tests, strong production default)
+- [x] Shared `PaginationParams` with bounded `limit`/`offset` on every list endpoint
 - [ ] Bound `hours`/`days` query windows on readings and export
 - [ ] Input validation on schemas (lengths, phone/e-mail format, language codes)
 - [ ] Threshold updates reject `min > max`
