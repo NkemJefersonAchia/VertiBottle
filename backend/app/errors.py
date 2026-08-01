@@ -6,9 +6,10 @@
 problems for a 422) so existing clients keep working. `code` is a stable
 machine-readable name for the status, so clients can branch without
 parsing English, and `request_id` ties the error to the server log line.
-"""
 
-import logging
+Unhandled exceptions (500) are turned into this shape by the request-id
+middleware, which still knows the id at that point.
+"""
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -17,8 +18,6 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .request_id import current_request_id
-
-log = logging.getLogger("vertibottle.errors")
 
 CODES = {
     400: "bad_request",
@@ -53,9 +52,3 @@ def install(app: FastAPI) -> None:
         return JSONResponse(error_body(422, jsonable_encoder(exc.errors())),
                             status_code=422)
 
-    @app.exception_handler(Exception)
-    async def unexpected_error(request: Request, exc: Exception):
-        # Never leak a stack trace or SQL to the client; the full traceback
-        # goes to the log under the same request id the client receives.
-        log.exception("unhandled error on %s %s", request.method, request.url.path)
-        return JSONResponse(error_body(500, "Internal server error"), status_code=500)

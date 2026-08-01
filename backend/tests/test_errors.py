@@ -52,6 +52,5 @@ def test_unexpected_errors_are_logged_and_hidden(client, admin_token, monkeypatc
     assert body == {"detail": "Internal server error", "code": "internal_error",
                     "request_id": body["request_id"]}
     assert "secret internals" not in res.text
-    assert any(body["request_id"] == getattr(r, "request_id", body["request_id"])
-               for r in caplog.records)
+    assert body["request_id"] and body["request_id"] == res.headers["X-Request-ID"]
     assert any("unhandled error" in r.getMessage() for r in caplog.records)
