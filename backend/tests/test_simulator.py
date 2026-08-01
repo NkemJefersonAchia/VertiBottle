@@ -231,6 +231,24 @@ def test_prune_drops_old_readings_and_reading_audit(seeded_db, monkeypatch):
     assert "alert_acknowledged" in actions     # action audit kept regardless
 
 
+def test_housekeeping_runs_on_the_first_tick_and_purges_tokens(seeded_db, monkeypatch):
+    from datetime import timedelta
+
+    from app.models import AuthToken, User
+    from app.security import create_token
+
+    admin = seeded_db.query(User).filter_by(username="admin").one()
+    token = create_token(seeded_db, admin)
+    seeded_db.flush()
+    seeded_db.get(AuthToken, token).created_at = (
+        utcnow() - timedelta(hours=settings.TOKEN_TTL_HOURS + 1))
+    seeded_db.commit()
+
+    Simulator().step(seeded_db)  # tick 0 is a housekeeping tick
+    seeded_db.commit()
+    assert seeded_db.get(AuthToken, token) is None
+
+
 def test_run_survives_a_failing_tick(SessionFactory, seeded_db, monkeypatch):
     """A single failing tick must not kill the feed. This is the Render bug:
     managed Postgres drops idle connections, a commit fails, and the old

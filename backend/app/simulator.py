@@ -50,6 +50,7 @@ from . import audit, rule_engine
 from .config import settings
 from .database import session_scope
 from .models import Alert, AlertState, AuditLog, Parameter, Reading, Site, utcnow
+from .security import purge_expired_tokens
 from .state_machine import transition
 
 # Per-parameter noise scale (in parameter units) — roughly the sensor
@@ -244,10 +245,15 @@ class Simulator:
         # readings table (and its per-reading audit rows) stays small and
         # chart queries stay fast on a long-running deployment. Runs every
         # ~50 ticks, not every tick, to keep the delete cost off the hot path.
-        if settings.RETENTION_HOURS and self.tick % 50 == 0:
-            self._prune_old_data(db)
+        if self.tick % 50 == 0:
+            self._housekeeping(db)
         self.tick += 1
         return written
+
+    def _housekeeping(self, db: Session) -> None:
+        if settings.RETENTION_HOURS:
+            self._prune_old_data(db)
+        purge_expired_tokens(db)
 
     def _prune_old_data(self, db: Session) -> None:
         cutoff = utcnow() - timedelta(hours=settings.RETENTION_HOURS)
