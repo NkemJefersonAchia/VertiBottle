@@ -11,8 +11,11 @@ config = context.config
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
+# disable_existing_loggers=False: when migrations run inside an already
+# running process (tests, or a programmatic upgrade on boot) the default
+# would silence every logger the app had already created.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Wire Alembic to the app's models and connection settings so `alembic
 # upgrade head` works with zero extra configuration.
