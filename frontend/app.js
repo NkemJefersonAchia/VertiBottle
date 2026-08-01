@@ -146,6 +146,21 @@ const t = (key) => STR[lang][key] ?? key;
 let token = localStorage.getItem("vb_token") || null;
 let me = JSON.parse(localStorage.getItem("vb_me") || "null");
 
+// FastAPI sends `detail` as a string for our own errors but as a list of
+// {loc, msg} objects for request validation (422). Turn either into one
+// readable line, e.g. "ph_max: Input should be less than or equal to 14".
+function errorText(detail) {
+  if (!detail) return "";
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => {
+      const field = (d.loc || []).filter((p) => p !== "body" && p !== "query").join(".");
+      return field ? `${field}: ${d.msg}` : d.msg;
+    }).join("; ");
+  }
+  return JSON.stringify(detail);
+}
+
 async function api(path, options = {}) {
   const res = await fetch(API + path, {
     ...options,
@@ -158,7 +173,7 @@ async function api(path, options = {}) {
   if (res.status === 401) { logout(); throw new Error("unauthorized"); }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail || res.statusText);
+    throw new Error(errorText(body.detail) || res.statusText);
   }
   return res.status === 204 ? null : res.json();
 }
