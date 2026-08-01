@@ -61,6 +61,7 @@ const STR = {
     crop: "Crop", connectivity: "Connectivity", create: "Create site",
     thresholds: "Crop thresholds", save: "Save", pick_site: "Site",
     operators: "Operators", col_user: "User", col_role: "Role", col_contact: "Contact", col_lang: "Lang", col_site2: "Site",
+    locked_until: "Locked until", unlock: "Unlock",
     outbox: "Notification outbox", outbox_sub: "Email, SMS and USSD sends are simulated — this is what would have gone out.",
     col_channel: "Channel", col_recipient: "Recipient", col_message: "Message", col_status: "Status",
     audit: "Audit log", audit_sub: "Append-only. Every reading, alert and action.",
@@ -123,6 +124,7 @@ const STR = {
     crop: "Culture", connectivity: "Connectivité", create: "Créer le site",
     thresholds: "Seuils de culture", save: "Enregistrer", pick_site: "Site",
     operators: "Opérateurs", col_user: "Utilisateur", col_role: "Rôle", col_contact: "Contact", col_lang: "Langue", col_site2: "Site",
+    locked_until: "Bloqué jusqu'à", unlock: "Débloquer",
     outbox: "Boîte d'envoi", outbox_sub: "Les envois email, SMS et USSD sont simulés — voici ce qui serait parti.",
     col_channel: "Canal", col_recipient: "Destinataire", col_message: "Message", col_status: "Statut",
     audit: "Journal d'audit", audit_sub: "Inaltérable. Chaque lecture, alerte et action.",
@@ -712,6 +714,10 @@ function renderUssd(view) {
 
 /* ---------------- admin ---------------- */
 
+function isLocked(user) {
+  return user.locked_until && new Date(user.locked_until) > new Date();
+}
+
 async function renderAdmin(view) {
   if (me.role !== "admin") { view.innerHTML = `<p class="empty">${t("admin_only")}</p>`; return; }
 
@@ -773,7 +779,7 @@ async function renderAdmin(view) {
       <h2>${t("operators")}</h2>
       <div class="table-scroll"><table class="table"><thead><tr>
         <th>${t("col_user")}</th><th>${t("col_role")}</th><th>${t("col_contact")}</th>
-        <th>${t("col_lang")}</th><th>${t("col_site2")}</th>
+        <th>${t("col_lang")}</th><th>${t("col_site2")}</th><th></th>
       </tr></thead><tbody>
       ${users.map((u) => `<tr>
         <td>${escapeHtml(u.name)}<br><span class="muted mono">${u.username}</span></td>
@@ -781,6 +787,8 @@ async function renderAdmin(view) {
         <td class="muted">${u.phone || ""}<br>${u.email || ""}</td>
         <td>${u.language}</td>
         <td class="muted">${escapeHtml(sites.find((s) => s.id === u.site_id)?.name || "—")}</td>
+        <td>${isLocked(u) ? `<span class="muted">${t("locked_until")} ${fmtDateTime(u.locked_until)}</span>
+          <button class="btn-secondary unlock-btn" data-user="${u.id}">${t("unlock")}</button>` : ""}</td>
       </tr>`).join("")}
       </tbody></table></div>
     </div>
@@ -813,6 +821,12 @@ async function renderAdmin(view) {
       </div>
       <div class="table-scroll"><table class="table"><tbody id="audit-body"></tbody></table></div>
     </div>`;
+
+  view.querySelectorAll(".unlock-btn").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    await api(`/admin/users/${b.dataset.user}/unlock`, { method: "POST" });
+    renderAdmin(view);
+  }));
 
   // register site
   document.getElementById("site-form").addEventListener("submit", async (e) => {
