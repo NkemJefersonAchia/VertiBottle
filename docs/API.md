@@ -24,6 +24,10 @@ pages by adding `limit` to `offset` until a page comes back short.
 ```
 → `{"token": "…", "user": {…}}`. 401 on bad credentials.
 
+### POST /auth/logout — any
+Revokes the token sent with the request (204). Other tokens for the same
+user stay valid. Tokens also expire on their own after `TOKEN_TTL_HOURS`.
+
 ### GET /auth/me — any
 Returns the current user object.
 

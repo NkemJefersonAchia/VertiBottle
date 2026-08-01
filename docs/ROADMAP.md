@@ -14,7 +14,7 @@ Items are ticked as they land on `main`.
 - [x] Input validation on schemas (lengths, phone/e-mail format, language codes)
 - [x] Threshold updates reject `min > max`
 - [ ] `mark_read` checks the notification belongs to the caller
-- [ ] Token expiry and logout
+- [x] Token expiry and logout
 - [ ] Login rate limiting / lockout after repeated failures
 - [ ] Consistent JSON error envelope
 - [ ] Request ID middleware and structured logging
