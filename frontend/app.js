@@ -185,6 +185,16 @@ function logout() {
   showLogin();
 }
 
+// The Log out button also revokes the token server-side, so a copied token
+// (or a shared tablet's storage) stops working. Best effort: if the network
+// is down the local session is still cleared.
+async function logoutEverywhere() {
+  if (token) {
+    try { await api("/auth/logout", { method: "POST" }); } catch (_) { /* offline */ }
+  }
+  logout();
+}
+
 // v1 has no real login yet — the five roles are demo accounts you pick to
 // explore the system as that user. Each chip signs in with the shared demo
 // password behind the scenes.
@@ -221,7 +231,7 @@ document.querySelectorAll(".role-chips .chip").forEach((chip) => {
   });
 });
 
-document.getElementById("logout").addEventListener("click", logout);
+document.getElementById("logout").addEventListener("click", logoutEverywhere);
 
 /* ---------------- i18n wiring ---------------- */
 
