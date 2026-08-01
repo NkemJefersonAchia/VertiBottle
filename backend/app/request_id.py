@@ -6,7 +6,9 @@ echoed in the response header, stored in a context variable for log lines,
 and included in error bodies so a user can quote it in a bug report.
 """
 
+import logging
 import re
+import time
 import uuid
 from contextvars import ContextVar
 
@@ -14,6 +16,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 HEADER = "X-Request-ID"
 _VALID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+access_log = logging.getLogger("vertibottle.access")
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
@@ -38,8 +42,13 @@ class RequestIdMiddleware:
         rid = incoming if _VALID.match(incoming) else uuid.uuid4().hex
         token = request_id_var.set(rid)
 
+        started = time.perf_counter()
+        status = 500  # if the app dies before responding
+
         async def send_with_id(message: Message):
+            nonlocal status
             if message["type"] == "http.response.start":
+                status = message["status"]
                 headers = list(message.get("headers", []))
                 headers.append((HEADER.lower().encode(), rid.encode()))
                 message["headers"] = headers
@@ -48,4 +57,11 @@ class RequestIdMiddleware:
         try:
             await self.app(scope, receive, send_with_id)
         finally:
+            path = scope.get("path", "")
+            # Static assets would drown the API lines; only log the API.
+            if path.startswith("/api/"):
+                access_log.info(
+                    "%s %s %d", scope.get("method"), path, status,
+                    extra={"method": scope.get("method"), "path": path, "status": status,
+                           "duration_ms": round((time.perf_counter() - started) * 1000, 1)})
             request_id_var.reset(token)
