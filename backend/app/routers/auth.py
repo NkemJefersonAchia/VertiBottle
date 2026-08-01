@@ -1,24 +1,51 @@
 """Login / identity endpoints. Any of the five seeded demo users can log in
 here; the frontend also uses this as its role switcher."""
 
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .. import audit
+from ..config import settings
 from ..database import get_db
-from ..models import AuthToken, User
+from ..models import AuthToken, User, ensure_utc, utcnow
 from ..schemas import LoginRequest, LoginResponse, UserOut
 from ..security import create_token, current_user, verify_password
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
+def _locked(user: User) -> bool:
+    until = ensure_utc(user.locked_until)
+    return until is not None and until > utcnow()
+
+
+def _record_failure(db: Session, user: User) -> None:
+    user.failed_logins = (user.failed_logins or 0) + 1
+    if user.failed_logins >= settings.LOGIN_MAX_FAILURES:
+        user.locked_until = utcnow() + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
+        user.failed_logins = 0
+        audit.log(db, "system", "login_locked",
+                  f"{user.username} locked for {settings.LOGIN_LOCKOUT_MINUTES} min "
+                  f"after {settings.LOGIN_MAX_FAILURES} failed logins", user.site_id)
+    db.commit()
+
+
 @router.post("/login", response_model=LoginResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.username == body.username))
+    if user is not None and _locked(user):
+        # Checked before the password so a locked account cannot be used to
+        # keep guessing; 429 tells the client to wait rather than retry.
+        raise HTTPException(429, "Too many failed attempts. Try again later.")
     if user is None or not user.active or not verify_password(body.password, user.password_hash):
+        if user is not None:
+            _record_failure(db, user)
         raise HTTPException(401, "Invalid username or password")
+    user.failed_logins = 0
+    user.locked_until = None
     token = create_token(db, user)
     audit.log(db, user.username, "login", f"{user.role.value} logged in")
     db.commit()

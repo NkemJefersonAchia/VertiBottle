@@ -96,3 +96,56 @@ def test_logout_revokes_only_the_current_token(client):
 
 def test_logout_requires_a_valid_token(client):
     assert client.post("/api/v1/auth/logout").status_code == 401
+
+
+def _bad_login(client, username="school_op"):
+    return client.post("/api/v1/auth/login",
+                       json={"username": username, "password": "wrong-password"})
+
+
+def test_account_locks_after_repeated_failures(client):
+    from app.config import settings
+
+    for _ in range(settings.LOGIN_MAX_FAILURES):
+        assert _bad_login(client).status_code == 401
+    # Locked: even the right password is refused for now.
+    res = client.post("/api/v1/auth/login",
+                      json={"username": "school_op", "password": "demo1234"})
+    assert res.status_code == 429
+    # Other accounts are unaffected.
+    assert login(client, "cb_op")
+
+
+def test_successful_login_resets_the_failure_count(client):
+    from app.config import settings
+
+    for _ in range(settings.LOGIN_MAX_FAILURES - 1):
+        _bad_login(client)
+    assert login(client, "school_op")
+    for _ in range(settings.LOGIN_MAX_FAILURES - 1):
+        _bad_login(client)
+    assert login(client, "school_op")  # count restarted, so still not locked
+
+
+def test_lock_expires(client, seeded_db):
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import User, utcnow
+
+    for _ in range(settings.LOGIN_MAX_FAILURES):
+        _bad_login(client)
+    user = seeded_db.query(User).filter_by(username="school_op").one()
+    seeded_db.refresh(user)
+    user.locked_until = utcnow() - timedelta(seconds=1)
+    seeded_db.commit()
+    assert login(client, "school_op")
+
+
+def test_lockout_is_audited(client, admin_token):
+    from app.config import settings
+
+    for _ in range(settings.LOGIN_MAX_FAILURES):
+        _bad_login(client)
+    res = client.get("/api/v1/admin/audit?action=login_locked", headers=auth(admin_token))
+    assert "school_op" in res.json()[0]["detail"]
