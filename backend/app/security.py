@@ -15,7 +15,7 @@ import secrets
 from datetime import timedelta
 
 from fastapi import Depends, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .config import settings
@@ -80,6 +80,16 @@ def token_expired(row: AuthToken) -> bool:
     if not ttl:
         return False
     return utcnow() - ensure_utc(row.created_at) > timedelta(hours=ttl)
+
+
+def purge_expired_tokens(db: Session) -> int:
+    """Delete tokens past their TTL. They are already refused at request
+    time; this only keeps the table from growing forever. Caller commits."""
+    ttl = settings.TOKEN_TTL_HOURS
+    if not ttl:
+        return 0
+    cutoff = utcnow() - timedelta(hours=ttl)
+    return db.execute(delete(AuthToken).where(AuthToken.created_at < cutoff)).rowcount
 
 
 def require_roles(*roles: Role):

@@ -69,3 +69,26 @@ def test_verify_rejects_unknown_scheme_and_bad_rounds():
     assert not verify_password("x", "md5$1000$00$00")
     assert not verify_password("x", "pbkdf2_sha256$abc$00$00")
     assert not verify_password("x", "pbkdf2_sha256$0$00$00")
+
+
+def test_purge_expired_tokens_keeps_live_ones(db, monkeypatch):
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import AuthToken, utcnow
+    from app.security import purge_expired_tokens
+
+    user = User(username="p", password_hash="x", name="P", role=Role.admin)
+    db.add(user)
+    db.flush()
+    live, stale = create_token(db, user), create_token(db, user)
+    db.flush()
+    db.get(AuthToken, stale).created_at = (
+        utcnow() - timedelta(hours=settings.TOKEN_TTL_HOURS + 1))
+    db.flush()
+
+    assert purge_expired_tokens(db) == 1
+    assert db.get(AuthToken, live) is not None
+
+    monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0)
+    assert purge_expired_tokens(db) == 0
