@@ -18,7 +18,8 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import errors
+from . import errors, logging_setup
+from .config import settings
 from .database import engine, session_scope, try_enable_timescale
 from .models import Base
 from .request_id import RequestIdMiddleware
@@ -31,6 +32,7 @@ FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logging_setup.configure(settings.LOG_FORMAT, settings.LOG_LEVEL)
     Base.metadata.create_all(engine)
     app.state.timescale = try_enable_timescale()
     db = session_scope()
