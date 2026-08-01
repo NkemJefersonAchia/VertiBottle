@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import engine, session_scope, try_enable_timescale
 from .models import Base
+from .request_id import RequestIdMiddleware
 from .routers import admin, alerts, auth, notifications, readings, sites, ussd
 from .seed import seed
 from .simulator import simulator
@@ -51,6 +52,8 @@ app = FastAPI(
     ),
     lifespan=lifespan,
 )
+
+app.add_middleware(RequestIdMiddleware)
 
 app.include_router(auth.router)
 app.include_router(sites.router)
