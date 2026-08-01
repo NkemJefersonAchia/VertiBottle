@@ -86,6 +86,11 @@ class Settings(BaseSettings):
     # hundreds of logins fast.
     PASSWORD_HASH_ITERATIONS: int = 200_000
 
+    # Bearer tokens older than this are refused and the user has to log in
+    # again. A week suits a shared school tablet that is used daily; set 0
+    # to never expire (only sensible for a local demo).
+    TOKEN_TTL_HOURS: int = 24 * 7
+
     # Bind address for uvicorn (used by run.sh).
     HOST: str = "127.0.0.1"
     PORT: int = 8000
