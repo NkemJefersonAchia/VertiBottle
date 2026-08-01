@@ -30,3 +30,28 @@ def test_unknown_route_uses_the_envelope(client):
     res = client.get("/api/v1/no-such-endpoint")
     assert res.status_code == 404
     assert res.json()["code"] == "not_found"
+
+
+def test_unexpected_errors_are_logged_and_hidden(client, admin_token, monkeypatch, caplog):
+    import logging
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    from app.routers import sites
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("secret internals")
+
+    monkeypatch.setattr(sites, "_open_alerts_by_site", boom)
+    quiet = TestClient(app, raise_server_exceptions=False)
+    with caplog.at_level(logging.ERROR, logger="vertibottle.errors"):
+        res = quiet.get("/api/v1/sites", headers=auth(admin_token))
+    assert res.status_code == 500
+    body = res.json()
+    assert body == {"detail": "Internal server error", "code": "internal_error",
+                    "request_id": body["request_id"]}
+    assert "secret internals" not in res.text
+    assert any(body["request_id"] == getattr(r, "request_id", body["request_id"])
+               for r in caplog.records)
+    assert any("unhandled error" in r.getMessage() for r in caplog.records)
