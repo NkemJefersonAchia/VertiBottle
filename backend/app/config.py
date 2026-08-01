@@ -93,6 +93,12 @@ class Settings(BaseSettings):
     # to never expire (only sensible for a local demo).
     TOKEN_TTL_HOURS: int = 24 * 7
 
+    # Brute-force protection: after this many consecutive wrong passwords an
+    # account is locked for LOGIN_LOCKOUT_MINUTES. A successful login resets
+    # the count; an admin can also unlock early.
+    LOGIN_MAX_FAILURES: int = 5
+    LOGIN_LOCKOUT_MINUTES: int = 15
+
     # Bind address for uvicorn (used by run.sh).
     HOST: str = "127.0.0.1"
     PORT: int = 8000

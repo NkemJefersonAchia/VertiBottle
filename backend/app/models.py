@@ -105,6 +105,9 @@ class User(Base):
     language: Mapped[str] = mapped_column(String(2), default="en")  # en | fr
     preferred_channel: Mapped[Channel] = mapped_column(Enum(Channel), default=Channel.dashboard)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Login lockout bookkeeping (see LOGIN_MAX_FAILURES).
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     site_id: Mapped[str | None] = mapped_column(
         ForeignKey("sites.id"), nullable=True
