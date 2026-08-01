@@ -84,3 +84,15 @@ def test_token_expires_after_ttl(client, seeded_db, monkeypatch):
     # TTL of 0 disables expiry.
     monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0)
     assert client.get("/api/v1/auth/me", headers=auth(token)).status_code == 200
+
+
+def test_logout_revokes_only_the_current_token(client):
+    first = login(client, "school_op")
+    second = login(client, "school_op")
+    assert client.post("/api/v1/auth/logout", headers=auth(first)).status_code == 204
+    assert client.get("/api/v1/auth/me", headers=auth(first)).status_code == 401
+    assert client.get("/api/v1/auth/me", headers=auth(second)).status_code == 200
+
+
+def test_logout_requires_a_valid_token(client):
+    assert client.post("/api/v1/auth/logout").status_code == 401
