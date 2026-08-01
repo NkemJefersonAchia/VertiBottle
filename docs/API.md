@@ -166,8 +166,22 @@ TimescaleDB extension was available at startup.
 
 ## Error shape
 
-All errors are FastAPI-standard: `{"detail": "human-readable reason"}` with
-an appropriate status (401 bad/missing token, 403 wrong role or wrong site,
+Every error has the same body:
+
+```json
+{"detail": "Site not found", "code": "not_found", "request_id": "6f1c…"}
+```
+
+`detail` is a message string, or for a 422 the list of field problems
+(`[{"loc": ["query", "limit"], "msg": "…"}]`). `code` is stable and
+machine-readable (`bad_request`, `unauthorized`, `forbidden`, `not_found`,
+`conflict`, `validation_error`, `too_many_requests`, `internal_error`).
+`request_id` matches the `X-Request-ID` response header and the server's
+log lines; quote it when reporting a problem. Send your own
+`X-Request-ID` (letters, digits, `._-`, up to 64 chars) to correlate
+requests end to end.
+
+Statuses used (401 bad/missing token, 403 wrong role or wrong site,
 404 unknown id, 409 illegal state transition, 422 malformed body).
 
 ### Validation rules worth knowing
