@@ -24,6 +24,12 @@ pages by adding `limit` to `offset` until a page comes back short.
 ```
 → `{"token": "…", "user": {…}}`. 401 on bad credentials.
 
+After `LOGIN_MAX_FAILURES` wrong passwords in a row the account is locked
+for `LOGIN_LOCKOUT_MINUTES`: login then answers **429** even with the right
+password. Unknown usernames always get the plain 401. Trade-off: a 429 does
+reveal that a username exists, which we accept for a small, known user base
+in exchange for stopping password guessing.
+
 ### POST /auth/logout — any
 Revokes the token sent with the request (204). Other tokens for the same
 user stay valid. Tokens also expire on their own after `TOKEN_TTL_HOURS`.
@@ -148,6 +154,9 @@ assignment, phone, email, language (`en`/`fr`), preferred channel.
 ### PATCH /admin/users/{id} — admin only
 Update site assignment, contacts, language, channel, or `active`
 (deactivation instead of deletion, so audit history keeps its actor names).
+
+### POST /admin/users/{id}/unlock — admin only
+Clears a login lockout immediately. Audited as `user_unlocked`.
 
 ## Meta
 

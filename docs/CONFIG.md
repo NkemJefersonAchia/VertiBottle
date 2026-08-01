@@ -17,6 +17,8 @@ Postgres.app install.
 | `NOTIFICATION_DAILY_LIMIT` | `20` | Max dispatches per channel per site per rolling 24 h (SRS business rule, protects SMS/USSD spend). Hitting the cap is itself audit-logged. |
 | `PASSWORD_HASH_ITERATIONS` | `200000` | PBKDF2-SHA256 rounds for newly set passwords. The count is stored in each hash, so raising it never breaks existing logins; users pick up the new cost the next time their password is set. Only lower it for tests. |
 | `TOKEN_TTL_HOURS` | `168` | How long a login token stays valid (one week). Expired tokens get a 401 and are deleted during the periodic housekeeping pass. `0` disables expiry. |
+| `LOGIN_MAX_FAILURES` | `5` | Consecutive wrong passwords before an account is locked. |
+| `LOGIN_LOCKOUT_MINUTES` | `15` | How long the lock lasts. Admins can clear it early with `POST /admin/users/{id}/unlock`. |
 | `HOST` | `127.0.0.1` | Bind address (used by run.sh). Use `0.0.0.0` to demo to other devices on your network. |
 | `PORT` | `8000` | HTTP port (used by run.sh). |
 

@@ -15,7 +15,7 @@ Items are ticked as they land on `main`.
 - [x] Threshold updates reject `min > max`
 - [ ] `mark_read` checks the notification belongs to the caller
 - [x] Token expiry and logout
-- [ ] Login rate limiting / lockout after repeated failures
+- [x] Login rate limiting / lockout after repeated failures
 - [ ] Consistent JSON error envelope
 - [ ] Request ID middleware and structured logging
 - [ ] `ruff` lint + format config, wired into CI
