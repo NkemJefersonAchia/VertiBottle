@@ -24,7 +24,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.config import settings  # noqa: E402
 from app.models import Base  # noqa: E402
 
-config.set_main_option("sqlalchemy.url", settings.resolved_database_url())
+# A caller that passes its own connection (the migration test does) decides
+# the database; otherwise use the app's configured URL.
+if "connection" not in config.attributes:
+    config.set_main_option("sqlalchemy.url", settings.resolved_database_url())
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
@@ -64,19 +67,30 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
+    given = config.attributes.get("connection")
+    if given is not None:
+        _run_with(given)
+        return
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
-
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        _run_with(connection)
 
-        with context.begin_transaction():
-            context.run_migrations()
+
+def _run_with(connection) -> None:
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        # SQLite cannot ALTER most things in place; batch mode lets the same
+        # migration scripts run there (tests) and on PostgreSQL.
+        render_as_batch=connection.dialect.name == "sqlite",
+    )
+    with context.begin_transaction():
+        context.run_migrations()
 
 
 if context.is_offline_mode():
