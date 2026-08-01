@@ -18,6 +18,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from . import errors
 from .database import engine, session_scope, try_enable_timescale
 from .models import Base
 from .request_id import RequestIdMiddleware
@@ -54,6 +55,7 @@ app = FastAPI(
 )
 
 app.add_middleware(RequestIdMiddleware)
+errors.install(app)
 
 app.include_router(auth.router)
 app.include_router(sites.router)

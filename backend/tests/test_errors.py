@@ -1,0 +1,32 @@
+"""The shared error envelope: detail + code + request_id on every error."""
+
+from tests.conftest import auth
+
+
+def test_not_found_has_code_and_request_id(client, admin_token):
+    res = client.get("/api/v1/sites/does-not-exist", headers=auth(admin_token))
+    body = res.json()
+    assert res.status_code == 404
+    assert body["detail"] == "Site not found"
+    assert body["code"] == "not_found"
+    assert body["request_id"] == res.headers["X-Request-ID"]
+
+
+def test_unauthorized_and_forbidden_codes(client, school_op_token):
+    assert client.get("/api/v1/sites").json()["code"] == "unauthorized"
+    res = client.get("/api/v1/admin/users", headers=auth(school_op_token))
+    assert res.json()["code"] == "forbidden"
+
+
+def test_validation_errors_keep_the_field_list(client, admin_token):
+    res = client.get("/api/v1/alerts?limit=0", headers=auth(admin_token))
+    body = res.json()
+    assert body["code"] == "validation_error"
+    assert isinstance(body["detail"], list)
+    assert body["detail"][0]["loc"] == ["query", "limit"]
+
+
+def test_unknown_route_uses_the_envelope(client):
+    res = client.get("/api/v1/no-such-endpoint")
+    assert res.status_code == 404
+    assert res.json()["code"] == "not_found"
