@@ -12,6 +12,7 @@ layer not just the user interface.'
 import hashlib
 import os
 import secrets
+from datetime import timedelta
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .database import get_db
-from .models import AuthToken, Role, User
+from .models import AuthToken, Role, User, ensure_utc, utcnow
 
 _SCHEME = "pbkdf2_sha256"
 # Hashes written before the iteration count was stored in the hash itself
@@ -69,9 +70,16 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if not auth.startswith("Bearer "):
         raise HTTPException(401, "Missing bearer token")
     row = db.scalar(select(AuthToken).where(AuthToken.token == auth.removeprefix("Bearer ")))
-    if row is None or not row.user.active:
+    if row is None or not row.user.active or token_expired(row):
         raise HTTPException(401, "Invalid or expired token")
     return row.user
+
+
+def token_expired(row: AuthToken) -> bool:
+    ttl = settings.TOKEN_TTL_HOURS
+    if not ttl:
+        return False
+    return utcnow() - ensure_utc(row.created_at) > timedelta(hours=ttl)
 
 
 def require_roles(*roles: Role):

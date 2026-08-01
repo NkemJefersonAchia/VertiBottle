@@ -65,3 +65,22 @@ def test_oversized_login_fields_are_rejected_before_hashing(client):
 def test_short_wrong_credentials_still_get_generic_401(client):
     res = client.post("/api/v1/auth/login", json={"username": "a", "password": "b"})
     assert res.status_code == 401
+
+
+def test_token_expires_after_ttl(client, seeded_db, monkeypatch):
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import AuthToken, utcnow
+
+    token = login(client, "school_op")
+    assert client.get("/api/v1/auth/me", headers=auth(token)).status_code == 200
+
+    row = seeded_db.get(AuthToken, token)
+    row.created_at = utcnow() - timedelta(hours=settings.TOKEN_TTL_HOURS, minutes=1)
+    seeded_db.commit()
+    assert client.get("/api/v1/auth/me", headers=auth(token)).status_code == 401
+
+    # TTL of 0 disables expiry.
+    monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0)
+    assert client.get("/api/v1/auth/me", headers=auth(token)).status_code == 200
