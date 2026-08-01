@@ -97,3 +97,17 @@ def update_user(user_id: str, body: OperatorUpdate,
               f"{target.username}: {changes}", target.site_id)
     db.commit()
     return target
+
+
+@router.post("/users/{user_id}/unlock", response_model=UserOut)
+def unlock_user(user_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Clear a login lockout early, e.g. when a teacher fat-fingered their
+    password before a lesson and cannot wait out the lock."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(404, "User not found")
+    target.failed_logins = 0
+    target.locked_until = None
+    audit.log(db, user.username, "user_unlocked", target.username, target.site_id)
+    db.commit()
+    return target

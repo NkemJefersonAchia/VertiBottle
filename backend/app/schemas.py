@@ -45,6 +45,7 @@ class UserOut(BaseModel):
     phone: str | None
     email: str | None
     active: bool
+    locked_until: datetime | None = None
 
 
 class LoginResponse(BaseModel):

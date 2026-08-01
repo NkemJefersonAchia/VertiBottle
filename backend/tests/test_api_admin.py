@@ -210,3 +210,28 @@ def test_frontend_and_vendor_assets_served(client):
     # 3D digital-twin assets: the Three.js module and the twin renderer.
     assert client.get("/farm3d.js").status_code == 200
     assert client.get("/vendor/three.module.min.js").status_code == 200
+
+
+def test_admin_can_unlock_a_locked_account(client, admin_token):
+    from app.config import settings
+
+    for _ in range(settings.LOGIN_MAX_FAILURES):
+        client.post("/api/v1/auth/login",
+                    json={"username": "school_op", "password": "wrong-password"})
+    users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
+    op = next(u for u in users if u["username"] == "school_op")
+    assert op["locked_until"] is not None
+
+    res = client.post(f"/api/v1/admin/users/{op['id']}/unlock", headers=auth(admin_token))
+    assert res.status_code == 200 and res.json()["locked_until"] is None
+    assert login(client, "school_op")
+
+
+def test_unlock_is_admin_only(client, coordinator_token, admin_token):
+    users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
+    op = next(u for u in users if u["username"] == "school_op")
+    res = client.post(f"/api/v1/admin/users/{op['id']}/unlock",
+                      headers=auth(coordinator_token))
+    assert res.status_code == 403
+    assert client.post("/api/v1/admin/users/nope/unlock",
+                       headers=auth(admin_token)).status_code == 404
