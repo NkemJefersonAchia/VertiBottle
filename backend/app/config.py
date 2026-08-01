@@ -38,6 +38,8 @@ class Settings(BaseSettings):
         scheme, sep, rest = raw.partition("://")
         if not sep:
             return raw  # not a URL we recognise; hand it through untouched
+        if scheme not in ("postgres", "postgresql") and not scheme.startswith("postgresql+"):
+            return raw  # sqlite:// and friends: nothing to normalise
         # Add a driver if the host gave us a bare postgres/postgresql scheme.
         if "+" not in scheme:
             driver = self._driver()

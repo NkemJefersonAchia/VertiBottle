@@ -1,0 +1,32 @@
+"""Unit tests for DATABASE_URL normalisation (config.Settings)."""
+
+from app.config import Settings
+
+
+def resolve(url: str) -> str:
+    return Settings(DATABASE_URL=url).resolved_database_url()
+
+
+def test_empty_url_points_at_local_postgres():
+    assert resolve("").startswith("postgresql+pg8000://")
+    assert resolve("").endswith("@localhost:5432/vertibottle")
+
+
+def test_bare_postgres_scheme_gets_a_driver():
+    url = resolve("postgres://u:p@db.example.com/vb")
+    assert url.startswith("postgresql+")
+    assert "u:p@db.example.com/vb" in url
+
+
+def test_explicit_driver_is_kept():
+    url = "postgresql+pg8000://u:p@localhost/vb"
+    assert resolve(url) == url
+
+
+def test_non_postgres_urls_pass_through_untouched():
+    assert resolve("sqlite:///tmp/vb.db") == "sqlite:///tmp/vb.db"
+    assert resolve("sqlite://") == "sqlite://"
+
+
+def test_unrecognised_string_passes_through():
+    assert resolve("not a url") == "not a url"
