@@ -31,6 +31,7 @@ from ..schemas import (
     UserOut,
 )
 from ..security import ADMIN_ONLY, THRESHOLD_MANAGERS, current_user
+from ..tenancy import get_site_or_404, org_site_ids
 
 router = APIRouter(prefix="/api/v1", tags=["sites"])
 
@@ -74,8 +75,9 @@ def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
     )
 
 
-def _open_alerts_by_site(db: Session) -> dict[str, list[Alert]]:
-    rows = db.scalars(select(Alert).where(Alert.state.in_(OPEN_STATES))).all()
+def _open_alerts_by_site(db: Session, user: User) -> dict[str, list[Alert]]:
+    rows = db.scalars(select(Alert).where(Alert.state.in_(OPEN_STATES),
+                                          Alert.site_id.in_(org_site_ids(user)))).all()
     grouped: dict[str, list[Alert]] = {}
     for a in rows:
         grouped.setdefault(a.site_id, []).append(a)
@@ -87,18 +89,18 @@ def list_sites(db: Session = Depends(get_db), user: User = Depends(current_user)
     """Multi-site overview (Programme Coordinator landing screen). All roles
     may read it; operators just see their own site highlighted client-side."""
     sites = db.scalars(
-        select(Site).options(selectinload(Site.crop_profile), selectinload(Site.sensor_node))
+        select(Site)
+        .where(Site.organisation_id == user.organisation_id)
+        .options(selectinload(Site.crop_profile), selectinload(Site.sensor_node))
     ).all()
-    grouped = _open_alerts_by_site(db)
+    grouped = _open_alerts_by_site(db, user)
     return [_card(s, grouped.get(s.id, [])) for s in sites]
 
 
 @router.get("/sites/{site_id}", response_model=SiteDetail)
 def site_detail(site_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    site = db.get(Site, site_id)
-    if site is None:
-        raise HTTPException(404, "Site not found")
-    grouped = _open_alerts_by_site(db)
+    site = get_site_or_404(db, site_id, user)
+    grouped = _open_alerts_by_site(db, user)
     card = _card(site, grouped.get(site.id, []))
     return SiteDetail(
         **card.model_dump(),
@@ -139,9 +141,7 @@ def update_thresholds(site_id: str, body: ThresholdUpdate,
     are shared across sites with the same crop, so in this pilot a change
     applies to all sites growing that crop; per-site overrides are a v1.1
     item recorded in ARCHITECTURE.md."""
-    site = db.get(Site, site_id)
-    if site is None:
-        raise HTTPException(404, "Site not found")
+    site = get_site_or_404(db, site_id, user)
 
     crop = None
     if body.crop_name:

@@ -3,7 +3,7 @@ threshold management, including the RBAC business rules."""
 
 from app.models import AlertState, SensorNode
 from app.simulator import Simulator
-from tests.conftest import auth, get_site, make_alert
+from tests.conftest import auth, get_site, login, make_alert
 
 
 def test_overview_lists_five_seeded_sites(client, coordinator_token):
@@ -183,3 +183,32 @@ def test_threshold_unknown_crop_is_400(client, admin_token, seeded_db):
     res = client.patch(f"/api/v1/sites/{site.id}/thresholds",
                        headers=auth(admin_token), json={"crop_name": "cassava"})
     assert res.status_code == 400
+
+
+# --- organisation isolation ---
+
+def test_overview_only_lists_own_organisation(client, other_org):
+    pilot = client.get("/api/v1/sites", headers=auth(login(client, "coordinator"))).json()
+    other = client.get("/api/v1/sites", headers=auth(login(client, "other_coord"))).json()
+    assert len(pilot) == 5 and "Other Co Greenhouse" not in {s["name"] for s in pilot}
+    assert [s["name"] for s in other] == ["Other Co Greenhouse"]
+
+
+def test_other_organisations_sites_are_404(client, other_org, seeded_db):
+    pilot_site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/sites/{pilot_site.id}", headers=h).status_code == 404
+    res = client.patch(f"/api/v1/sites/{pilot_site.id}/thresholds", headers=h,
+                       json={"ph_max": 6.4})
+    assert res.status_code == 404
+
+
+def test_registered_site_joins_the_admins_organisation(client, other_org):
+    h = auth(login(client, "other_admin"))
+    client.post("/api/v1/sites", headers=h, json={
+        "name": "Other Co Field 2", "site_type": "school", "location": "Garoua",
+        "crop_name": "basil"})
+    names = {s["name"] for s in client.get("/api/v1/sites", headers=h).json()}
+    assert names == {"Other Co Greenhouse", "Other Co Field 2"}
+    pilot = client.get("/api/v1/sites", headers=auth(login(client, "admin"))).json()
+    assert "Other Co Field 2" not in {s["name"] for s in pilot}
