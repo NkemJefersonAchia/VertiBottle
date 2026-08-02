@@ -49,7 +49,7 @@ class Base(DeclarativeBase):
     pass
 
 
-class Role(str, enum.Enum):
+class Role(enum.StrEnum):
     school_operator = "school_operator"
     cb_operator = "cb_operator"
     coordinator = "coordinator"
@@ -57,12 +57,12 @@ class Role(str, enum.Enum):
     admin = "admin"
 
 
-class SiteType(str, enum.Enum):
+class SiteType(enum.StrEnum):
     school = "school"
     community = "community"
 
 
-class Parameter(str, enum.Enum):
+class Parameter(enum.StrEnum):
     ph = "ph"
     ec = "ec"
     water_temp = "water_temp"
@@ -72,7 +72,7 @@ class Parameter(str, enum.Enum):
     light = "light"
 
 
-class AlertState(str, enum.Enum):
+class AlertState(enum.StrEnum):
     # Full lifecycle from the SRS state machine diagram. `normal` never
     # appears on a persisted Alert row (no alert exists while readings are
     # in band); it exists here so the state machine module can name it.
@@ -85,7 +85,7 @@ class AlertState(str, enum.Enum):
     closed = "closed"
 
 
-class Channel(str, enum.Enum):
+class Channel(enum.StrEnum):
     dashboard = "dashboard"
     email = "email"
     sms = "sms"
