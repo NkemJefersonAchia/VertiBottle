@@ -20,5 +20,9 @@ ignore = [
     "B008",     # FastAPI's Depends()/Query() in argument defaults is the idiom
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# Alembic's env.py must put the backend on sys.path before importing app.
+"backend/alembic/env.py" = ["E402"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["app", "tests"]
