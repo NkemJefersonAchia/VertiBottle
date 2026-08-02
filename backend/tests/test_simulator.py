@@ -158,7 +158,7 @@ def test_acknowledged_alert_recovers_and_resolves(seeded_db, monkeypatch):
     sim._ensure_channels(seeded_db, [site])
     sim.channels[(site.id, Parameter.humidity.value)].baseline = 30.0
 
-    for ticks in range(1, 16):
+    for _ in range(15):
         sim.step(seeded_db)
         seeded_db.commit()
         seeded_db.expire_all()
@@ -256,6 +256,7 @@ def test_run_survives_a_failing_tick(SessionFactory, seeded_db, monkeypatch):
     loop re-raised and stopped forever — no more readings, no more alerts to
     acknowledge. The loop must log, roll back, and keep ticking."""
     import asyncio
+    import contextlib
 
     import app.simulator as sim_mod
 
@@ -278,10 +279,8 @@ def test_run_survives_a_failing_tick(SessionFactory, seeded_db, monkeypatch):
         task = asyncio.create_task(sim.run())
         await asyncio.sleep(0.2)
         task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await task
-        except asyncio.CancelledError:
-            pass
 
     asyncio.run(drive())
 
