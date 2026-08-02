@@ -203,8 +203,9 @@ def test_prune_drops_old_readings_and_reading_audit(seeded_db, monkeypatch):
     """Retention keeps the readings table small: rows older than the window
     are pruned, along with their per-reading audit entries, while recent
     data and non-reading audit entries are kept."""
-    from app.models import AuditLog
     from datetime import timedelta
+
+    from app.models import AuditLog
 
     monkeypatch.setattr(settings, "RETENTION_HOURS", 12)
     site = get_site(seeded_db, "GSS Maroua")

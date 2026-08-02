@@ -7,7 +7,6 @@ from app.models import SensorNode, utcnow
 from app.simulator import Simulator
 from tests.conftest import auth, get_site, login
 
-
 # --- audit log (FR 8.1) ---
 
 def test_audit_visible_to_admin_and_coordinator(client, admin_token, coordinator_token):

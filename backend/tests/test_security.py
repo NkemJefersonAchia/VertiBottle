@@ -1,6 +1,6 @@
 """White-box unit tests for password hashing and token minting."""
 
-from app.models import User, Role
+from app.models import Role, User
 from app.security import create_token, hash_password, verify_password
 
 
