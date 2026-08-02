@@ -10,7 +10,7 @@ for nothing. docs/ARCHITECTURE.md records this and the other divergences.
 
 import enum
 import uuid
-from datetime import datetime, timezone, UTC
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,

@@ -9,7 +9,7 @@ while handling a request.
 import json
 import logging
 import sys
-from datetime import datetime, timezone, UTC
+from datetime import UTC, datetime
 
 from .request_id import current_request_id
 
