@@ -57,7 +57,7 @@ def acknowledge(alert_id: str, db: Session = Depends(get_db),
     try:
         transition(alert, AlertState.acknowledged)
     except IllegalTransition as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from e
     alert.acknowledged_by = user.id
     audit.log(db, user.username, "alert_acknowledged",
               f"{alert.parameter.value} alert on {alert.site.name}", alert.site_id)
@@ -80,7 +80,7 @@ def close(alert_id: str, db: Session = Depends(get_db),
     try:
         transition(alert, AlertState.closed)
     except IllegalTransition as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from e
     alert.close_reason = "closed_by_staff"
     audit.log(db, user.username, "alert_closed",
               f"{alert.parameter.value} alert on {alert.site.name}", alert.site_id)
