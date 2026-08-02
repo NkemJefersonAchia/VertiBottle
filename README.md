@@ -209,11 +209,16 @@ Other docs:
 ## Tests
 
 ```bash
-cd backend && ../.venv/bin/python -m pytest tests -q                     # 140 tests
-cd backend && ../.venv/bin/python -m pytest tests --cov=app --cov-branch # + coverage (95%)
+pip install -r requirements-dev.txt          # runtime deps + ruff
+.venv/bin/python -m pytest                   # whole suite, from the repo root
+.venv/bin/python -m pytest --cov             # + branch coverage
+.venv/bin/ruff check backend                 # lint
 ```
 
-140 automated tests across three layers (unit, API, one end-to-end scenario), 95% branch coverage, gated at 90% in GitHub Actions on every push. See [docs/TESTING.md](docs/TESTING.md).
+Unit, API and end-to-end tests run on in-memory SQLite in a few seconds,
+with branch coverage gated at 90% and ruff lint in GitHub Actions on every
+push. A migration test also checks that the Alembic history builds exactly
+the schema the models declare. See [docs/TESTING.md](docs/TESTING.md).
 
 ## Project structure
 

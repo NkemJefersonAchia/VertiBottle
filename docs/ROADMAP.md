@@ -18,8 +18,9 @@ Items are ticked as they land on `main`.
 - [x] Login rate limiting / lockout after repeated failures
 - [x] Consistent JSON error envelope
 - [x] Request ID middleware and structured logging
-- [ ] `ruff` lint + format config, wired into CI
-- [ ] `pyproject.toml` with pinned tool configuration
+- [x] `ruff` lint config, wired into CI (format deliberately not enforced: it
+  would undo the hand-aligned seed and test tables)
+- [x] `pyproject.toml` with ruff, pytest and coverage configuration
 
 ## Phase 2 — Data model for growth
 

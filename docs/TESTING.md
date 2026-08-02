@@ -1,17 +1,21 @@
 # VertiBottle test strategy
 
-139 automated tests, 95% branch coverage, running locally (`pytest`) and in
-CI on every push (GitHub Actions). This document explains what is tested at
+The automated suite (branch coverage gated at 90%) runs locally
+(`pytest`) and in CI on every push (GitHub Actions). This document explains what is tested at
 which level, why the overall approach is **grey-box**, and how the suite
 applies the seven principles of testing (ISTQB).
 
 ## How to run
 
 ```bash
-cd backend
-../.venv/bin/python -m pytest tests -q                       # fast run
-../.venv/bin/python -m pytest tests --cov=app --cov-branch   # with coverage
+.venv/bin/python -m pytest -q          # fast run, from the repo root
+.venv/bin/python -m pytest --cov       # with branch coverage
+.venv/bin/ruff check backend           # lint (also a CI job)
 ```
+
+The test settings set `PASSWORD_HASH_ITERATIONS=1000` before the app is
+imported, so the hundreds of fixture logins stay fast; production keeps the
+200k default.
 
 CI runs the same command with `--cov-fail-under=90` on every push and pull
 request (`.github/workflows/ci.yml`), satisfying NFR 7.2 (automated tests on
