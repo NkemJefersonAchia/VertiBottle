@@ -41,8 +41,6 @@ import math
 import random
 from datetime import timedelta
 
-log = logging.getLogger("vertibottle.simulator")
-
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -52,6 +50,8 @@ from .database import session_scope
 from .models import Alert, AlertState, AuditLog, Parameter, Reading, Site, utcnow
 from .security import purge_expired_tokens
 from .state_machine import transition
+
+log = logging.getLogger("vertibottle.simulator")
 
 # Per-parameter noise scale (in parameter units) — roughly the sensor
 # accuracy figures from SRS 3.2.
