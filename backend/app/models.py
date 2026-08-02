@@ -10,7 +10,7 @@ for nothing. docs/ARCHITECTURE.md records this and the other divergences.
 
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 
 from sqlalchemy import (
     Boolean,
@@ -27,7 +27,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def ensure_utc(dt: datetime | None) -> datetime | None:
@@ -37,7 +37,7 @@ def ensure_utc(dt: datetime | None) -> datetime | None:
     (used by the test suite) returns naive ones; arithmetic against
     utcnow() must not depend on which backend is underneath."""
     if dt is not None and dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
+        return dt.replace(tzinfo=UTC)
     return dt
 
 
