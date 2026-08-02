@@ -1,7 +1,7 @@
 """Black-box tests for sites, crops, traffic-light status, registration and
 threshold management, including the RBAC business rules."""
 
-from app.models import AlertState, SensorNode, utcnow
+from app.models import AlertState, SensorNode
 from app.simulator import Simulator
 from tests.conftest import auth, get_site, make_alert
 

@@ -4,7 +4,7 @@ business rule."""
 
 from app import notifier
 from app.config import settings
-from app.models import AlertState, AuditLog, Channel, Notification, Parameter
+from app.models import AlertState, AuditLog, Channel, Parameter
 from tests.conftest import get_site, make_alert
 
 
