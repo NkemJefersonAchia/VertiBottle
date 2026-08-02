@@ -74,6 +74,7 @@ def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User 
         email=body.email,
         language=body.language,
         preferred_channel=body.preferred_channel,
+        organisation_id=user.organisation_id,
     )
     db.add(new)
     audit.log(db, user.username, "operator_created",

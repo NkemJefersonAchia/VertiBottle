@@ -121,7 +121,7 @@ def register_site(body: SiteCreate, db: Session = Depends(get_db), user: User = 
     if crop is None:
         raise HTTPException(400, f"Unknown crop: {body.crop_name}")
     site = Site(name=body.name, site_type=body.site_type, location=body.location,
-                crop_profile=crop, verified=True)
+                crop_profile=crop, organisation_id=user.organisation_id, verified=True)
     db.add(site)
     db.add(SensorNode(site=site, connectivity=body.connectivity))
     audit.log(db, user.username, "site_registered",

@@ -1,6 +1,6 @@
 """White-box unit tests for password hashing and token minting."""
 
-from app.models import Role, User
+from app.models import Organisation, Role, User
 from app.security import create_token, hash_password, verify_password
 
 
@@ -29,7 +29,8 @@ def test_verify_rejects_malformed_stored_hash():
 
 
 def test_tokens_are_unique_and_long(db):
-    user = User(username="u", password_hash="x", name="U", role=Role.admin)
+    user = User(username="u", password_hash="x", name="U", role=Role.admin,
+                organisation=Organisation(name="Org"))
     db.add(user)
     db.flush()
     t1 = create_token(db, user)
@@ -78,7 +79,8 @@ def test_purge_expired_tokens_keeps_live_ones(db, monkeypatch):
     from app.models import AuthToken, utcnow
     from app.security import purge_expired_tokens
 
-    user = User(username="p", password_hash="x", name="P", role=Role.admin)
+    user = User(username="p", password_hash="x", name="P", role=Role.admin,
+                organisation=Organisation(name="Org"))
     db.add(user)
     db.flush()
     live, stale = create_token(db, user), create_token(db, user)

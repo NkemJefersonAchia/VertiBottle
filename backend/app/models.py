@@ -121,6 +121,9 @@ class User(Base):
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    organisation_id: Mapped[str] = mapped_column(ForeignKey("organisations.id"), index=True)
+    organisation: Mapped[Organisation] = relationship()
+
     site_id: Mapped[str | None] = mapped_column(
         ForeignKey("sites.id"), nullable=True
     )  # operators are assigned to one site; staff roles have none
@@ -176,8 +179,10 @@ class Site(Base):
     location: Mapped[str] = mapped_column(String(128))
     verified: Mapped[bool] = mapped_column(Boolean, default=True)
     crop_profile_id: Mapped[str] = mapped_column(ForeignKey("crop_profiles.id"))
+    organisation_id: Mapped[str] = mapped_column(ForeignKey("organisations.id"), index=True)
 
     crop_profile: Mapped[CropProfile] = relationship()
+    organisation: Mapped[Organisation] = relationship()
     sensor_node: Mapped["SensorNode"] = relationship(back_populates="site", uselist=False)
     operators: Mapped[list[User]] = relationship(back_populates="site")
     alerts: Mapped[list["Alert"]] = relationship(back_populates="site")

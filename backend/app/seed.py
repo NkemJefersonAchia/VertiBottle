@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from .models import (
     Channel,
     CropProfile,
+    Organisation,
     Role,
     SensorNode,
     Site,
@@ -33,6 +34,11 @@ CROPS = {
     "basil":    dict(ph=(5.5, 6.5), ec=(1000, 1600), water_temp=(20, 27), air_temp=(18, 30),
                      humidity=(45, 75), water_level=(10, 30), light=(12000, 45000)),
 }
+
+# Every pre-organisation install is migrated into this organisation too
+# (see the b52e8f1a9c33/c7d3 migrations), so a fresh seed and an upgraded
+# database end up in the same shape.
+DEFAULT_ORG_NAME = "VertiBottle Pilot Programme"
 
 SITES = [
     # (name, type, location, crop, connectivity)
@@ -71,6 +77,9 @@ def seed(db: Session) -> bool:
     if db.scalar(select(Site).limit(1)) is not None:
         return False
 
+    org = Organisation(name=DEFAULT_ORG_NAME)
+    db.add(org)
+
     crops: dict[str, CropProfile] = {}
     for name, bands in CROPS.items():
         crop = CropProfile(
@@ -89,7 +98,7 @@ def seed(db: Session) -> bool:
     sites: list[Site] = []
     for name, site_type, location, crop_name, connectivity in SITES:
         site = Site(name=name, site_type=site_type, location=location,
-                    crop_profile=crops[crop_name], verified=True)
+                    crop_profile=crops[crop_name], organisation=org, verified=True)
         db.add(site)
         db.add(SensorNode(site=site, connectivity=connectivity))
         sites.append(site)
@@ -105,6 +114,7 @@ def seed(db: Session) -> bool:
             email=email,
             language=lang,
             preferred_channel=channel,
+            organisation=org,
         ))
 
     db.commit()

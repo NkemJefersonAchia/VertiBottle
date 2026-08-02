@@ -11,6 +11,7 @@ from app.models import (
     Base,
     Channel,
     CropProfile,
+    Organisation,
     Parameter,
     Reading,
     Role,
@@ -39,10 +40,11 @@ def site(db):
         humidity_min=50, humidity_max=80, water_level_min=10, water_level_max=30,
         light_min=10000, light_max=40000,
     )
+    org = Organisation(name="Test Org")
     s = Site(name="Test Farm", site_type=SiteType.school, location="Maroua",
-             crop_profile=crop)
+             crop_profile=crop, organisation=org)
     node = SensorNode(site=s)
-    op = User(username="op", password_hash="x", name="Op",
+    op = User(username="op", password_hash="x", name="Op", organisation=org,
               role=Role.school_operator, site=s, email="op@x.example",
               phone="+237000", language="en", preferred_channel=Channel.email)
     db.add_all([crop, s, node, op])

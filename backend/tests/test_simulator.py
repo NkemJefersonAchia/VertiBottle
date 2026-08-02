@@ -296,7 +296,7 @@ def test_new_site_gets_channels_on_next_tick(seeded_db):
     sim.step(seeded_db)
     site = get_site(seeded_db, "GSS Maroua")
     new = Site(name="New Farm", site_type=SiteType.school, location="Mora",
-               crop_profile=site.crop_profile)
+               crop_profile=site.crop_profile, organisation_id=site.organisation_id)
     seeded_db.add(new)
     seeded_db.add(SensorNode(site=new))
     seeded_db.commit()
