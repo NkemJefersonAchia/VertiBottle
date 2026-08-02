@@ -9,7 +9,6 @@ Create Date: 2026-08-02 13:40:00
 
 """
 import uuid
-from datetime import UTC, datetime
 from typing import Sequence, Union
 
 from alembic import op
@@ -35,8 +34,9 @@ def upgrade() -> None:
     if has_rows:
         org_id = str(uuid.uuid4())
         conn.execute(
-            sa.text("INSERT INTO organisations (id, name, created_at) VALUES (:id, :name, :ts)"),
-            {"id": org_id, "name": DEFAULT_ORG_NAME, "ts": datetime.now(UTC)},
+            sa.text("INSERT INTO organisations (id, name, created_at) "
+                    "VALUES (:id, :name, CURRENT_TIMESTAMP)"),
+            {"id": org_id, "name": DEFAULT_ORG_NAME},
         )
         for table in ("sites", "users"):
             conn.execute(sa.text(f"UPDATE {table} SET organisation_id = :id"), {"id": org_id})
