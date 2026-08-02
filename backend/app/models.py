@@ -92,6 +92,18 @@ class Channel(enum.StrEnum):
     ussd = "ussd"
 
 
+class Organisation(Base):
+    """A farm network: an NGO programme, a cooperative, a single farm owner.
+    Sites and users belong to exactly one organisation, and nobody can see
+    or change anything outside their own."""
+
+    __tablename__ = "organisations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(128), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class User(Base):
     __tablename__ = "users"
 
