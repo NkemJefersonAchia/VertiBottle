@@ -24,7 +24,20 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Alert, AlertState, Base, Parameter, Site, User, utcnow  # noqa: E402
+from app.models import (  # noqa: E402
+    Alert,
+    AlertState,
+    Base,
+    Organisation,
+    Parameter,
+    Role,
+    SensorNode,
+    Site,
+    SiteType,
+    User,
+    utcnow,
+)
+from app.security import hash_password  # noqa: E402
 from app.seed import seed  # noqa: E402
 
 
@@ -138,3 +151,23 @@ def make_alert(db, site: Site, state=AlertState.notification_sent,
     db.add(alert)
     db.commit()
     return alert
+
+
+@pytest.fixture()
+def other_org(seeded_db):
+    """A second, unrelated organisation with one site and one user per
+    role, for proving that tenants cannot see each other."""
+    pilot_site = get_site(seeded_db, "GSS Maroua")
+    org = Organisation(name="Other Farm Co")
+    site = Site(name="Other Co Greenhouse", site_type=SiteType.community,
+                location="Garoua", crop_profile=pilot_site.crop_profile,
+                organisation=org)
+    seeded_db.add_all([org, site, SensorNode(site=site)])
+    for username, role, assigned in (("other_admin", Role.admin, None),
+                                     ("other_coord", Role.coordinator, None),
+                                     ("other_op", Role.school_operator, site)):
+        seeded_db.add(User(username=username, password_hash=hash_password("demo1234"),
+                           name=username, role=role, site=assigned,
+                           phone=None, email=None, organisation=org))
+    seeded_db.commit()
+    return org
