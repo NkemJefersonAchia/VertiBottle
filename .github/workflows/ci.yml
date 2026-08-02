@@ -10,6 +10,17 @@ on:
   pull_request:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff>=0.17"
+      - name: Ruff lint
+        run: ruff check backend
+
   test:
     runs-on: ubuntu-latest
     strategy:
