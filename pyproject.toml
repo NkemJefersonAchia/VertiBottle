@@ -26,3 +26,18 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "tests"]
+
+[tool.pytest.ini_options]
+# Lets `pytest` run from the repo root as well as from backend/.
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
