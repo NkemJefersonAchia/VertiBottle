@@ -44,11 +44,12 @@ def test_audit_is_append_only_no_mutation_routes_exist(client, admin_token):
     admins. The API must not even have the routes."""
     # 405 (method not routed; the static-files catch-all only serves GET)
     # or 404 (no such path) both prove the mutation surface doesn't exist.
-    assert client.delete("/api/v1/admin/audit", headers=auth(admin_token)).status_code in (404, 405)
-    assert client.delete("/api/v1/admin/audit/1", headers=auth(admin_token)).status_code in (404, 405)
-    assert client.patch("/api/v1/admin/audit/1", headers=auth(admin_token),
+    h = auth(admin_token)
+    assert client.delete("/api/v1/admin/audit", headers=h).status_code in (404, 405)
+    assert client.delete("/api/v1/admin/audit/1", headers=h).status_code in (404, 405)
+    assert client.patch("/api/v1/admin/audit/1", headers=h,
                         json={"detail": "x"}).status_code in (404, 405)
-    assert client.post("/api/v1/admin/audit", headers=auth(admin_token),
+    assert client.post("/api/v1/admin/audit", headers=h,
                        json={"action": "fake"}).status_code in (404, 405)
 
 

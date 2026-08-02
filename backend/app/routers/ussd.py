@@ -39,7 +39,8 @@ MENU = {
 T = {
     "no_operator": {
         "en": "This number is not registered with VertiBottle. Contact your administrator.",
-        "fr": "Ce numero n'est pas enregistre aupres de VertiBottle. Contactez votre administrateur.",
+        "fr": ("Ce numero n'est pas enregistre aupres de VertiBottle. "
+               "Contactez votre administrateur."),
     },
     "no_site": {
         "en": "No farm is assigned to your account yet.",

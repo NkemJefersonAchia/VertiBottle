@@ -95,10 +95,10 @@ def test_rate_limit_is_per_site(seeded_db, monkeypatch):
     monkeypatch.setattr(settings, "NOTIFICATION_DAILY_LIMIT", 1)
     maroua = get_site(seeded_db, "GSS Maroua")
     salak = get_site(seeded_db, "Salak")
-    notifier.dispatch(seeded_db, make_alert(seeded_db, maroua, state=AlertState.alert_raised), maroua)
+    notifier.dispatch(seeded_db, _raised(seeded_db, maroua), maroua)
     seeded_db.commit()
     # Maroua's cap must not affect Salak.
-    created = notifier.dispatch(seeded_db, make_alert(seeded_db, salak, state=AlertState.alert_raised), salak)
+    created = notifier.dispatch(seeded_db, _raised(seeded_db, salak), salak)
     assert len(created) > 0
 
 
@@ -107,5 +107,9 @@ def test_inactive_operator_gets_nothing(seeded_db):
     for op in site.operators:
         op.active = False
     seeded_db.commit()
-    created = notifier.dispatch(seeded_db, make_alert(seeded_db, site, state=AlertState.alert_raised), site)
+    created = notifier.dispatch(seeded_db, _raised(seeded_db, site), site)
     assert created == []
+
+
+def _raised(db, site):
+    return make_alert(db, site, state=AlertState.alert_raised)
