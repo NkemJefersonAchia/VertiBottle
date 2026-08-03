@@ -249,3 +249,18 @@ def test_crop_switch_clears_overrides(client, admin_token, seeded_db):
     res = client.patch(url, headers=h, json={"crop_name": "basil"})
     assert res.json()["overridden"] == []
     assert res.json()["humidity_max"] == 75   # basil's default
+
+
+def test_reset_threshold_returns_to_crop_default(client, admin_token, coordinator_token,
+                                                 school_op_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(admin_token)
+    client.patch(f"/api/v1/sites/{site.id}/thresholds", headers=h, json={"ph_max": 6.9})
+    url = f"/api/v1/sites/{site.id}/thresholds/ph"
+    assert client.delete(url, headers=auth(school_op_token)).status_code == 403
+    res = client.delete(url, headers=auth(coordinator_token))
+    assert res.status_code == 200
+    assert res.json()["ph_max"] == 6.5 and res.json()["overridden"] == []
+    assert client.delete(url, headers=h).status_code == 200   # idempotent
+    assert client.delete(f"/api/v1/sites/{site.id}/thresholds/nonsense",
+                         headers=h).status_code == 422

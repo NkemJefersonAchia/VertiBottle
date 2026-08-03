@@ -210,3 +210,22 @@ def update_thresholds(site_id: str, body: ThresholdUpdate,
     db.commit()
     db.refresh(site)
     return site_bands(site)
+
+
+@router.delete("/sites/{site_id}/thresholds/{parameter}", response_model=SiteBands)
+def reset_threshold(site_id: str, parameter: Parameter,
+                    db: Session = Depends(get_db), user: User = THRESHOLD_MANAGERS):
+    """Drop this site's override for one parameter so it follows the crop
+    default again. Resetting a parameter that has no override is a no-op."""
+    site = get_site_or_404(db, site_id, user)
+    existing = next((o for o in site.threshold_overrides if o.parameter == parameter), None)
+    if existing is not None:
+        old = (existing.band_min, existing.band_max)
+        site.threshold_overrides.remove(existing)
+        new = site.crop_profile.band(parameter)
+        audit.log(db, user.username, "threshold_changed",
+                  f"{site.name} {parameter.value} reset to crop default: "
+                  f"{old[0]:g}-{old[1]:g} -> {new[0]:g}-{new[1]:g}", site.id)
+        db.commit()
+        db.refresh(site)
+    return site_bands(site)
