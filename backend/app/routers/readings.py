@@ -5,15 +5,16 @@ import csv
 import io
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Parameter, Reading, Role, Site, User, utcnow
+from ..models import Parameter, Reading, Role, User, utcnow
 from ..schemas import ParameterSeries, ReadingPoint
 from ..security import current_user, require_roles
+from ..tenancy import get_site_or_404
 
 router = APIRouter(prefix="/api/v1/readings", tags=["readings"])
 
@@ -31,9 +32,7 @@ def series(site_id: str,
     """Time series per parameter for one site — the endpoint the dashboard
     polls every ~30 s (SRS 2.1 step 10). Returns every parameter with its
     target band so the frontend can shade the healthy zone."""
-    site = db.get(Site, site_id)
-    if site is None:
-        raise HTTPException(404, "Site not found")
+    site = get_site_or_404(db, site_id, user)
     since = utcnow() - timedelta(hours=hours)
 
     rows = db.scalars(
@@ -72,9 +71,7 @@ def export_csv(site_id: str,
                    Role.agronomist, Role.coordinator, Role.admin))):
     """CSV export of raw readings (agronomist/researcher use case). Limited
     to the staff roles; operators work from the charts."""
-    site = db.get(Site, site_id)
-    if site is None:
-        raise HTTPException(404, "Site not found")
+    site = get_site_or_404(db, site_id, user)
     since = utcnow() - timedelta(days=days)
     rows = db.scalars(
         select(Reading)

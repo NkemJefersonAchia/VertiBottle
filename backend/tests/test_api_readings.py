@@ -75,3 +75,14 @@ def test_export_window_is_bounded(client, agronomist_token, seeded_db):
     assert client.get(f"{base}&days=366", headers=h).status_code == 200
     assert client.get(f"{base}&days=367", headers=h).status_code == 422
     assert client.get(f"{base}&days=-5", headers=h).status_code == 422
+
+
+def test_readings_and_export_of_another_organisation_are_404(client, other_org, seeded_db):
+    from tests.conftest import login
+
+    pilot_site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/readings?site_id={pilot_site.id}",
+                      headers=h).status_code == 404
+    assert client.get(f"/api/v1/readings/export.csv?site_id={pilot_site.id}",
+                      headers=h).status_code == 404
