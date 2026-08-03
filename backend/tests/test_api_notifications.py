@@ -121,3 +121,33 @@ def test_outbox_is_admin_only(client, coordinator_token, school_op_token):
     for token in (coordinator_token, school_op_token):
         assert client.get("/api/v1/notifications/outbox",
                           headers=auth(token)).status_code == 403
+
+
+# --- organisation isolation ---
+
+def test_staff_feeds_and_outbox_stay_inside_their_organisation(client, other_org, seeded_db):
+    _dispatch(seeded_db, "GSS Maroua")
+    other_alert = make_alert(seeded_db, get_site(seeded_db, "Other Co"),
+                             state=AlertState.alert_raised)
+    notifier.dispatch(seeded_db, other_alert, get_site(seeded_db, "Other Co"))
+    seeded_db.commit()
+
+    pilot_feed = client.get("/api/v1/notifications",
+                            headers=auth(login(client, "coordinator"))).json()
+    other_feed = client.get("/api/v1/notifications",
+                            headers=auth(login(client, "other_coord"))).json()
+    assert {n["site_name"] for n in pilot_feed} == {"GSS Maroua Bottle Farm"}
+    assert {n["site_name"] for n in other_feed} == {"Other Co Greenhouse"}
+
+    outbox = client.get("/api/v1/notifications/outbox",
+                        headers=auth(login(client, "other_admin"))).json()
+    assert outbox and all(n["site_name"] == "Other Co Greenhouse" for n in outbox)
+
+
+def test_cannot_mark_another_organisations_banner_read(client, other_org, seeded_db):
+    _dispatch(seeded_db, "GSS Maroua")
+    note = client.get("/api/v1/notifications",
+                      headers=auth(login(client, "coordinator"))).json()[0]
+    res = client.post(f"/api/v1/notifications/{note['id']}/read",
+                      headers=auth(login(client, "other_coord")))
+    assert res.status_code == 404

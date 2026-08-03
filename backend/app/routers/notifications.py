@@ -12,14 +12,16 @@ from ..models import Channel, Notification, Role, Site, User
 from ..pagination import Page, paginate
 from ..schemas import NotificationOut
 from ..security import ADMIN_ONLY, current_user
+from ..tenancy import org_site_ids
 
 router = APIRouter(prefix="/api/v1/notifications", tags=["notifications"])
 
 
-def _enrich(db: Session, notes: list[Notification]) -> list[NotificationOut]:
+def _enrich(db: Session, notes: list[Notification], user: User) -> list[NotificationOut]:
     """Attach the alert's structured facts and the site name so clients can
     localise the text themselves (see NotificationOut)."""
-    site_names = {s.id: s.name for s in db.scalars(select(Site)).all()}
+    site_names = {s.id: s.name for s in db.scalars(
+        select(Site).where(Site.organisation_id == user.organisation_id)).all()}
     out = []
     for n in notes:
         item = NotificationOut.model_validate(n)
@@ -41,13 +43,14 @@ def my_banner_feed(unread_only: bool = True, page: Page = Depends(paginate(20, 2
     skipped for them since they oversee the whole programme)."""
     q = (select(Notification)
          .options(selectinload(Notification.alert))
-         .where(Notification.channel == Channel.dashboard)
+         .where(Notification.channel == Channel.dashboard,
+                Notification.site_id.in_(org_site_ids(user)))
          .order_by(Notification.sent_at.desc(), Notification.id))
     if user.role not in (Role.admin, Role.coordinator):
         q = q.where(Notification.recipient == user.username)
     if unread_only:
         q = q.where(Notification.read.is_(False))
-    return _enrich(db, db.scalars(page.apply(q)).all())
+    return _enrich(db, db.scalars(page.apply(q)).all(), user)
 
 
 @router.post("/{notification_id}/read", status_code=204)
@@ -58,7 +61,8 @@ def mark_read(notification_id: str, db: Session = Depends(get_db),
     # the same 404 as a missing one, so ids can't be probed. Staff see every
     # banner in their feed, so they may mark any of them.
     is_staff = user.role in (Role.admin, Role.coordinator)
-    if note is None or (not is_staff and note.recipient != user.username):
+    if note is None or (not is_staff and note.recipient != user.username) \
+            or db.get(Site, note.site_id).organisation_id != user.organisation_id:
         raise HTTPException(404, "Notification not found")
     note.read = True
     db.commit()
@@ -72,7 +76,8 @@ def outbox(channel: Channel | None = None, page: Page = Depends(paginate(100)),
     sends ('would have sent' log)."""
     q = (select(Notification)
          .options(selectinload(Notification.alert))
+         .where(Notification.site_id.in_(org_site_ids(user)))
          .order_by(Notification.sent_at.desc(), Notification.id))
     if channel:
         q = q.where(Notification.channel == channel)
-    return _enrich(db, db.scalars(page.apply(q)).all())
+    return _enrich(db, db.scalars(page.apply(q)).all(), user)
