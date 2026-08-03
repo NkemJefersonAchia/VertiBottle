@@ -277,7 +277,13 @@ def test_run_survives_a_failing_tick(SessionFactory, seeded_db, monkeypatch):
 
     async def drive():
         task = asyncio.create_task(sim.run())
-        await asyncio.sleep(0.2)
+        # Wait for the condition, not a fixed time: a tick's duration grows
+        # with the seed data and the machine, and a fixed 0.2 s window made
+        # this test flaky. The 5 s ceiling only matters if the loop is dead.
+        for _ in range(500):
+            if calls["n"] >= 3:
+                break
+            await asyncio.sleep(0.01)
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
