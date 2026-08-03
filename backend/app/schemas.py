@@ -57,6 +57,7 @@ class CropProfileOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     crop_name: str
+    organisation_id: str | None = None  # None = built-in, read-only
     ph_min: float
     ph_max: float
     ec_min: float

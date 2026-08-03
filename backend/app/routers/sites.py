@@ -13,7 +13,6 @@ from ..database import get_db
 from ..models import (
     Alert,
     AlertState,
-    CropProfile,
     Parameter,
     SensorNode,
     Site,
@@ -33,7 +32,7 @@ from ..schemas import (
     UserOut,
 )
 from ..security import ADMIN_ONLY, THRESHOLD_MANAGERS, current_user
-from ..tenancy import get_site_or_404, org_site_ids
+from ..tenancy import find_crop, get_site_or_404, org_site_ids
 
 router = APIRouter(prefix="/api/v1", tags=["sites"])
 
@@ -121,17 +120,12 @@ def site_detail(site_id: str, db: Session = Depends(get_db), user: User = Depend
     )
 
 
-@router.get("/crops", response_model=list[CropProfileOut])
-def list_crops(db: Session = Depends(get_db), user: User = Depends(current_user)):
-    return db.scalars(select(CropProfile)).all()
-
-
 @router.post("/sites", response_model=SiteDetail, status_code=201)
 def register_site(body: SiteCreate, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
     """Business rule: only an administrator may register a site. Registering
     always configures crop thresholds (use-case «include» relationship) —
     here by attaching the chosen crop profile."""
-    crop = db.scalar(select(CropProfile).where(CropProfile.crop_name == body.crop_name))
+    crop = find_crop(db, body.crop_name, user)
     if crop is None:
         raise HTTPException(400, f"Unknown crop: {body.crop_name}")
     site = Site(name=body.name, site_type=body.site_type, location=body.location,
@@ -162,7 +156,7 @@ def update_thresholds(site_id: str, body: ThresholdUpdate,
 
     crop = None
     if body.crop_name:
-        crop = db.scalar(select(CropProfile).where(CropProfile.crop_name == body.crop_name))
+        crop = find_crop(db, body.crop_name, user)
         if crop is None:
             raise HTTPException(400, f"Unknown crop: {body.crop_name}")
 

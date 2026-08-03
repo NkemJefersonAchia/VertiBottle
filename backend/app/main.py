@@ -23,7 +23,7 @@ from .config import settings
 from .database import engine, session_scope, try_enable_timescale
 from .models import Base
 from .request_id import RequestIdMiddleware
-from .routers import admin, alerts, auth, notifications, readings, sites, ussd
+from .routers import admin, alerts, auth, crops, notifications, readings, sites, ussd
 from .seed import seed
 from .simulator import simulator
 
@@ -61,6 +61,7 @@ errors.install(app)
 
 app.include_router(auth.router)
 app.include_router(sites.router)
+app.include_router(crops.router)
 app.include_router(readings.router)
 app.include_router(alerts.router)
 app.include_router(notifications.router)
