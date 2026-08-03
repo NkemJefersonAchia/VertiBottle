@@ -271,3 +271,7 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(64), index=True)
     detail: Mapped[str] = mapped_column(Text)
     site_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Which tenant the entry belongs to. Plain string, not a foreign key,
+    # for the same reason as site_id: the trail must outlive what it
+    # describes. Null only for events with no tenant at all.
+    organisation_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
