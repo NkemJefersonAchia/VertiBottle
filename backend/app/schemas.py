@@ -134,6 +134,37 @@ Celsius = Annotated[float, Field(ge=-20, le=60)]
 Percent = Annotated[float, Field(ge=0, le=100)]
 
 
+CropName = Annotated[str, Field(min_length=1, max_length=64,
+                                pattern=r"^[a-z0-9][a-z0-9 _-]*$")]
+
+
+class CropCreate(BaseModel):
+    """A new organisation-owned crop profile: every band is required."""
+    crop_name: CropName
+    ph_min: PH
+    ph_max: PH
+    ec_min: NonNegative
+    ec_max: NonNegative
+    water_temp_min: Celsius
+    water_temp_max: Celsius
+    air_temp_min: Celsius
+    air_temp_max: Celsius
+    humidity_min: Percent
+    humidity_max: Percent
+    water_level_min: NonNegative
+    water_level_max: NonNegative
+    light_min: NonNegative
+    light_max: NonNegative
+
+    @model_validator(mode="after")
+    def _bands_not_inverted(self):
+        for param in Parameter:
+            lo, hi = getattr(self, f"{param.value}_min"), getattr(self, f"{param.value}_max")
+            if lo > hi:
+                raise ValueError(f"{param.value}_min must not exceed {param.value}_max")
+        return self
+
+
 class ThresholdUpdate(BaseModel):
     """Partial update of the site's crop band. Only provided fields change;
     every change is tamper-logged with old and new values (SRS 5.4)."""
