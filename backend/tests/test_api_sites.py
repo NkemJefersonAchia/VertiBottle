@@ -264,3 +264,27 @@ def test_reset_threshold_returns_to_crop_default(client, admin_token, coordinato
     assert client.delete(url, headers=h).status_code == 200   # idempotent
     assert client.delete(f"/api/v1/sites/{site.id}/thresholds/nonsense",
                          headers=h).status_code == 422
+
+
+# --- deactivation (soft delete) ---
+
+def test_deactivated_site_leaves_the_overview_but_keeps_its_detail(client, admin_token,
+                                                                   seeded_db):
+    site = get_site(seeded_db, "Salak")
+    h = auth(admin_token)
+    res = client.post(f"/api/v1/sites/{site.id}/deactivate", headers=h)
+    assert res.status_code == 200 and res.json()["status"] == "inactive"
+    names = {s["name"] for s in client.get("/api/v1/sites", headers=h).json()}
+    assert "EP Salak School Garden" not in names
+    every = client.get("/api/v1/sites?include_inactive=true", headers=h).json()
+    assert len(every) == 5
+    assert client.get(f"/api/v1/sites/{site.id}", headers=h).status_code == 200
+
+    client.post(f"/api/v1/sites/{site.id}/reactivate", headers=h)
+    assert len(client.get("/api/v1/sites", headers=h).json()) == 5
+
+
+def test_only_admins_deactivate(client, coordinator_token, seeded_db):
+    site = get_site(seeded_db, "Salak")
+    res = client.post(f"/api/v1/sites/{site.id}/deactivate", headers=auth(coordinator_token))
+    assert res.status_code == 403

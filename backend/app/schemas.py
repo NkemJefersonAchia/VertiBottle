@@ -81,10 +81,11 @@ class SiteCard(BaseModel):
     site_type: SiteType
     location: str
     crop_name: str
-    status: str  # green | amber | red | offline
+    status: str  # green | amber | red | offline | inactive
     active_alerts: int
     last_updated: datetime | None
     node_online: bool
+    active: bool = True
 
 
 class SiteBands(BaseModel):

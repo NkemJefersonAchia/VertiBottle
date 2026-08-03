@@ -78,10 +78,11 @@ def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
         site_type=site.site_type,
         location=site.location,
         crop_name=site.crop_profile.crop_name,
-        status=status,
+        status=status if site.active else "inactive",
         active_alerts=len(open_alerts),
         last_updated=node.last_seen if node else None,
         node_online=online,
+        active=site.active,
     )
 
 
@@ -95,12 +96,16 @@ def _open_alerts_by_site(db: Session, user: User) -> dict[str, list[Alert]]:
 
 
 @router.get("/sites", response_model=list[SiteCard])
-def list_sites(db: Session = Depends(get_db), user: User = Depends(current_user)):
+def list_sites(include_inactive: bool = False,
+               db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Multi-site overview (Programme Coordinator landing screen). All roles
-    may read it; operators just see their own site highlighted client-side."""
+    may read it; operators just see their own site highlighted client-side.
+    Deactivated sites are left out unless `include_inactive=true`."""
+    q = select(Site).where(Site.organisation_id == user.organisation_id)
+    if not include_inactive:
+        q = q.where(Site.active.is_(True))
     sites = db.scalars(
-        select(Site)
-        .where(Site.organisation_id == user.organisation_id)
+        q
         .options(selectinload(Site.crop_profile), selectinload(Site.sensor_node))
     ).all()
     grouped = _open_alerts_by_site(db, user)
@@ -223,3 +228,26 @@ def reset_threshold(site_id: str, parameter: Parameter,
         db.commit()
         db.refresh(site)
     return site_bands(site)
+
+
+def _set_active(db: Session, site_id: str, user: User, active: bool) -> SiteDetail:
+    site = get_site_or_404(db, site_id, user)
+    if site.active != active:
+        site.active = active
+        audit.log(db, user.username, "site_reactivated" if active else "site_deactivated",
+                  site.name, site.id)
+        db.commit()
+    return site_detail(site.id, db, user)
+
+
+@router.post("/sites/{site_id}/deactivate", response_model=SiteDetail)
+def deactivate_site(site_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Soft delete. The site's history stays; it stops being simulated and
+    drops out of the overview. Nothing is ever hard-deleted, because the
+    audit trail must keep pointing at real sites."""
+    return _set_active(db, site_id, user, False)
+
+
+@router.post("/sites/{site_id}/reactivate", response_model=SiteDetail)
+def reactivate_site(site_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    return _set_active(db, site_id, user, True)
