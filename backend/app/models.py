@@ -186,6 +186,29 @@ class Site(Base):
     sensor_node: Mapped["SensorNode"] = relationship(back_populates="site", uselist=False)
     operators: Mapped[list[User]] = relationship(back_populates="site")
     alerts: Mapped[list["Alert"]] = relationship(back_populates="site")
+    threshold_overrides: Mapped[list["SiteThreshold"]] = relationship(
+        cascade="all, delete-orphan")
+
+    def band(self, parameter: Parameter) -> tuple[float, float]:
+        """Effective band: the site's override if it has one, otherwise the
+        crop profile's."""
+        for o in self.threshold_overrides:
+            if o.parameter == parameter:
+                return o.band_min, o.band_max
+        return self.crop_profile.band(parameter)
+
+
+class SiteThreshold(Base):
+    """A per-site override of one parameter's band. Where none exists the
+    site uses its crop profile's band, so crop defaults stay shared while
+    one greenhouse can still run, say, a slightly wider humidity band."""
+
+    __tablename__ = "site_thresholds"
+
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), primary_key=True)
+    parameter: Mapped[Parameter] = mapped_column(Enum(Parameter), primary_key=True)
+    band_min: Mapped[float] = mapped_column(Float)
+    band_max: Mapped[float] = mapped_column(Float)
 
 
 class SensorNode(Base):
