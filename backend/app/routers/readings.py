@@ -47,7 +47,7 @@ def series(site_id: str,
 
     out: list[ParameterSeries] = []
     for param in Parameter:
-        band_min, band_max = site.crop_profile.band(param)
+        band_min, band_max = site.band(param)
         points = by_param[param]
         latest = points[-1] if points else None
         out.append(ParameterSeries(

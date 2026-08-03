@@ -95,7 +95,7 @@ def _latest_readings_text(db: Session, site: Site, lang: str) -> str:
         )
         if r is None:
             continue
-        lo, hi = site.crop_profile.band(param)
+        lo, hi = site.band(param)
         flag = "" if lo <= r.value <= hi else " !"
         label = PARAM_LABELS[param.value][lang]
         lines.append(f"{label}: {_fmt_value(param.value, r.value)}{flag}")

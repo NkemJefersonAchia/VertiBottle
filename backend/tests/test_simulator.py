@@ -131,7 +131,7 @@ def test_raised_alert_sustains_out_of_band(seeded_db, monkeypatch):
         sim.step(seeded_db)
     seeded_db.commit()
 
-    lo, hi = site.crop_profile.band(Parameter.humidity)
+    lo, hi = site.band(Parameter.humidity)
     readings = seeded_db.query(Reading).filter_by(
         site_id=site.id, parameter=Parameter.humidity).all()
     out_of_band = [r for r in readings if not lo <= r.value <= hi]
@@ -195,7 +195,7 @@ def test_timeout_reset_prevents_realert_loop(seeded_db, monkeypatch):
     last = (seeded_db.query(Reading)
             .filter_by(site_id=site.id, parameter=Parameter.humidity)
             .order_by(Reading.ts.desc()).first())
-    lo, hi = site.crop_profile.band(Parameter.humidity)
+    lo, hi = site.band(Parameter.humidity)
     assert lo <= last.value <= hi
 
 

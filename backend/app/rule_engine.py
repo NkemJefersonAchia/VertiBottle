@@ -50,7 +50,7 @@ def _open_alert(db: Session, site_id: str, parameter) -> Alert | None:
 def evaluate(db: Session, reading: Reading, site: Site) -> Alert | None:
     """Run after every reading insert (SRS 2.1 step 8: 'immediately after a
     write'). Returns the alert it touched, if any. Caller commits."""
-    band_min, band_max = site.crop_profile.band(reading.parameter)
+    band_min, band_max = site.band(reading.parameter)
     in_band = band_min <= reading.value <= band_max
     alert = _open_alert(db, site.id, reading.parameter)
 

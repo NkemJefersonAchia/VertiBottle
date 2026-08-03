@@ -130,7 +130,7 @@ def make_alert(db, site: Site, state=AlertState.notification_sent,
                parameter=Parameter.ph, trigger_value=4.8) -> Alert:
     """Insert an alert directly in a given lifecycle state, with the
     timestamp columns a real alert would have accumulated on the way."""
-    lo, hi = site.crop_profile.band(parameter)
+    lo, hi = site.band(parameter)
     now = utcnow()
     alert = Alert(
         site_id=site.id, parameter=parameter, state=state,

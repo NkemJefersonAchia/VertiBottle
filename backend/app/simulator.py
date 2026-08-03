@@ -181,7 +181,7 @@ class Simulator:
             for param in Parameter:
                 key = (site.id, param.value)
                 if key not in self.channels:
-                    lo, hi = site.crop_profile.band(param)
+                    lo, hi = site.band(param)
                     self.channels[key] = ChannelSim(lo, hi, param)
 
     def _alert_modes(self, db: Session) -> dict[tuple[str, str], tuple[str, int]]:
@@ -208,6 +208,7 @@ class Simulator:
         sites = db.scalars(
             select(Site).options(
                 selectinload(Site.crop_profile),
+                selectinload(Site.threshold_overrides),
                 selectinload(Site.sensor_node),
                 selectinload(Site.operators),
             )
