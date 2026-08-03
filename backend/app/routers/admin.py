@@ -15,6 +15,7 @@ from ..models import AuditLog, Role, SensorNode, Site, User, ensure_utc, utcnow
 from ..pagination import Page, paginate
 from ..schemas import AuditEntry, NodeHealth, OperatorCreate, OperatorUpdate, UserOut
 from ..security import ADMIN_ONLY, current_user, hash_password, require_roles
+from ..tenancy import org_site_ids
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
@@ -38,7 +39,9 @@ def audit_log(action: str | None = None, site_id: str | None = None,
 def node_health(db: Session = Depends(get_db), user: User = Depends(current_user)):
     """FR 8.2: which nodes are up and when they last reported. Any logged-in
     role may check this — reliability is everyone's problem (SRS 5.5)."""
-    nodes = db.scalars(select(SensorNode).options(selectinload(SensorNode.site))).all()
+    nodes = db.scalars(select(SensorNode)
+                       .where(SensorNode.site_id.in_(org_site_ids(user)))
+                       .options(selectinload(SensorNode.site))).all()
     out = []
     for n in nodes:
         last_seen = ensure_utc(n.last_seen)
@@ -53,16 +56,29 @@ def node_health(db: Session = Depends(get_db), user: User = Depends(current_user
     return out
 
 
+def _site_in_org(db: Session, site_id: str, user: User) -> bool:
+    site = db.get(Site, site_id)
+    return site is not None and site.organisation_id == user.organisation_id
+
+
+def _user_in_org_or_404(db: Session, user_id: str, user: User) -> User:
+    target = db.get(User, user_id)
+    if target is None or target.organisation_id != user.organisation_id:
+        raise HTTPException(404, "User not found")
+    return target
+
+
 @router.get("/users", response_model=list[UserOut])
 def list_users(db: Session = Depends(get_db), user: User = ADMIN_ONLY):
-    return db.scalars(select(User)).all()
+    return db.scalars(select(User).where(User.organisation_id == user.organisation_id)
+                      .order_by(User.username)).all()
 
 
 @router.post("/users", response_model=UserOut, status_code=201)
 def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
     if db.scalar(select(User).where(User.username == body.username)):
         raise HTTPException(409, "Username already exists")
-    if body.site_id is not None and db.get(Site, body.site_id) is None:
+    if body.site_id is not None and not _site_in_org(db, body.site_id, user):
         raise HTTPException(400, "Unknown site_id")
     new = User(
         username=body.username,
@@ -86,11 +102,9 @@ def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User 
 @router.patch("/users/{user_id}", response_model=UserOut)
 def update_user(user_id: str, body: OperatorUpdate,
                 db: Session = Depends(get_db), user: User = ADMIN_ONLY):
-    target = db.get(User, user_id)
-    if target is None:
-        raise HTTPException(404, "User not found")
+    target = _user_in_org_or_404(db, user_id, user)
     changes = body.model_dump(exclude_none=True)
-    if "site_id" in changes and db.get(Site, changes["site_id"]) is None:
+    if "site_id" in changes and not _site_in_org(db, changes["site_id"], user):
         raise HTTPException(400, "Unknown site_id")
     for field, value in changes.items():
         setattr(target, field, value)
@@ -104,9 +118,7 @@ def update_user(user_id: str, body: OperatorUpdate,
 def unlock_user(user_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
     """Clear a login lockout early, e.g. when a teacher fat-fingered their
     password before a lesson and cannot wait out the lock."""
-    target = db.get(User, user_id)
-    if target is None:
-        raise HTTPException(404, "User not found")
+    target = _user_in_org_or_404(db, user_id, user)
     target.failed_logins = 0
     target.locked_until = None
     audit.log(db, user.username, "user_unlocked", target.username, target.site_id)

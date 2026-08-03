@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from app.models import SensorNode, utcnow
 from app.simulator import Simulator
-from tests.conftest import auth, get_site, login
+from tests.conftest import auth, get_site, get_user, login
 
 # --- audit log (FR 8.1) ---
 
@@ -235,3 +235,28 @@ def test_unlock_is_admin_only(client, coordinator_token, admin_token):
     assert res.status_code == 403
     assert client.post("/api/v1/admin/users/nope/unlock",
                        headers=auth(admin_token)).status_code == 404
+
+
+# --- organisation isolation ---
+
+def test_user_management_stays_inside_the_organisation(client, other_org, seeded_db):
+    h = auth(login(client, "other_admin"))
+    names = {u["username"] for u in client.get("/api/v1/admin/users", headers=h).json()}
+    assert names == {"other_admin", "other_coord", "other_op"}
+
+    pilot_op = get_user(seeded_db, "school_op")
+    assert client.patch(f"/api/v1/admin/users/{pilot_op.id}", headers=h,
+                        json={"active": False}).status_code == 404
+    assert client.post(f"/api/v1/admin/users/{pilot_op.id}/unlock",
+                       headers=h).status_code == 404
+
+    pilot_site = get_site(seeded_db, "GSS Maroua")
+    res = client.post("/api/v1/admin/users", headers=h, json={
+        "username": "sneaky_op", "password": "longenough", "name": "S",
+        "role": "school_operator", "site_id": pilot_site.id})
+    assert res.status_code == 400
+
+
+def test_node_health_lists_only_own_nodes(client, other_org):
+    res = client.get("/api/v1/admin/health", headers=auth(login(client, "other_op")))
+    assert [n["site_name"] for n in res.json()] == ["Other Co Greenhouse"]
