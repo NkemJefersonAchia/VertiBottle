@@ -271,3 +271,10 @@ def test_audit_entries_carry_their_organisation(client, seeded_db, other_org):
             .filter(AuditLog.action == "login").all()}
     assert rows["other_coord"] == other_org.id
     assert rows["school_op"] == get_site(seeded_db, "GSS Maroua").organisation_id
+
+
+def test_audit_log_shows_only_own_organisation(client, other_org):
+    login(client, "school_op")
+    entries = client.get("/api/v1/admin/audit?action=login",
+                         headers=auth(login(client, "other_admin"))).json()
+    assert {e["actor"] for e in entries} == {"other_admin"}

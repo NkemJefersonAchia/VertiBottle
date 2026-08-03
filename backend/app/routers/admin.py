@@ -27,7 +27,9 @@ def audit_log(action: str | None = None, site_id: str | None = None,
               user: User = Depends(require_roles(Role.admin, Role.coordinator))):
     """Append-only audit trail (FR 8.1). Filterable by action type so the
     demo can show e.g. only threshold changes or only acknowledgements."""
-    q = page.apply(select(AuditLog).order_by(AuditLog.ts.desc(), AuditLog.id.desc()))
+    q = page.apply(select(AuditLog)
+                   .where(AuditLog.organisation_id == user.organisation_id)
+                   .order_by(AuditLog.ts.desc(), AuditLog.id.desc()))
     if action:
         q = q.where(AuditLog.action == action)
     if site_id:
