@@ -82,8 +82,26 @@ Drops the site's override for one parameter (`ph`, `ec`, `water_temp`,
 `air_temp`, `humidity`, `water_level`, `light`) so it follows the crop
 default again. Returns the effective bands.
 
+## Crops
+
 ### GET /crops — any
-The four crop profiles with their bands.
+The built-in crop library (`organisation_id: null`, read-only) plus your
+organisation's own profiles, own ones first.
+
+### POST /crops — admin, coordinator
+Create a profile private to your organisation: `crop_name` (lowercase
+letters, digits, space, `_`, `-`) and all 14 band values, each within its
+physical limits and with `min <= max`. A name may shadow a built-in one;
+your own then wins wherever that name is used (site registration, crop
+switches). 409 if your organisation already has that name.
+
+### PATCH /crops/{id} — admin, coordinator
+Edit bands of one of your own profiles (same fields as the thresholds
+endpoint). Moves every site of yours on that crop, except where a site
+has its own override. Built-in profiles answer 403.
+
+### DELETE /crops/{id} — admin, coordinator
+Delete one of your own profiles. 409 while any site still uses it.
 
 ## Readings
 
