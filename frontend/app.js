@@ -59,7 +59,8 @@ const STR = {
     admin_title: "Administration", admin_sub: "Sites, operators, audit and the notification outbox",
     register_site: "Register a site", site_name: "Site name", location: "Location",
     crop: "Crop", connectivity: "Connectivity", create: "Create site",
-    thresholds: "Crop thresholds", save: "Save", pick_site: "Site",
+    thresholds: "Site thresholds", save: "Save", pick_site: "Site",
+    th_custom: "Custom for this site", th_reset: "Reset", th_crop_default: "Crop default",
     operators: "Operators", col_user: "User", col_role: "Role", col_contact: "Contact", col_lang: "Lang", col_site2: "Site",
     locked_until: "Locked until", unlock: "Unlock",
     outbox: "Notification outbox", outbox_sub: "Email, SMS and USSD sends are simulated — this is what would have gone out.",
@@ -122,7 +123,8 @@ const STR = {
     admin_title: "Administration", admin_sub: "Sites, opérateurs, audit et boîte d'envoi",
     register_site: "Enregistrer un site", site_name: "Nom du site", location: "Localité",
     crop: "Culture", connectivity: "Connectivité", create: "Créer le site",
-    thresholds: "Seuils de culture", save: "Enregistrer", pick_site: "Site",
+    thresholds: "Seuils du site", save: "Enregistrer", pick_site: "Site",
+    th_custom: "Personnalisé pour ce site", th_reset: "Réinitialiser", th_crop_default: "Valeur de la culture",
     operators: "Opérateurs", col_user: "Utilisateur", col_role: "Rôle", col_contact: "Contact", col_lang: "Langue", col_site2: "Site",
     locked_until: "Bloqué jusqu'à", unlock: "Débloquer",
     outbox: "Boîte d'envoi", outbox_sub: "Les envois email, SMS et USSD sont simulés — voici ce qui serait parti.",
@@ -769,7 +771,7 @@ async function renderAdmin(view) {
       <div class="filter-row">
         <select id="th-site">${siteOpts}</select>
       </div>
-      <form id="th-form"><div class="form-grid" id="th-fields"></div>
+      <form id="th-form"><div class="th-grid" id="th-fields"></div>
         <button class="btn-secondary">${t("save")}</button>
         <div id="th-msg"></div>
       </form>
@@ -860,14 +862,29 @@ async function renderAdmin(view) {
   // thresholds editor
   const thFields = document.getElementById("th-fields");
   const thSite = document.getElementById("th-site");
+  const TH_PARAMS = ["ph", "ec", "water_temp", "air_temp", "humidity", "water_level", "light"];
   async function loadThresholds() {
     const detail = await api(`/sites/${thSite.value}`);
-    const p = detail.crop_profile;
-    const fields = ["ph_min","ph_max","ec_min","ec_max","water_temp_min","water_temp_max",
-      "air_temp_min","air_temp_max","humidity_min","humidity_max",
-      "water_level_min","water_level_max","light_min","light_max"];
-    thFields.innerHTML = fields.map((f) =>
-      `<input name="${f}" type="number" step="any" value="${p[f]}" title="${f}" placeholder="${f}">`).join("");
+    const b = detail.thresholds;
+    const custom = new Set(b.overridden);
+    // One labelled row per parameter: min, max, and — when this site differs
+    // from its crop's default — a badge and a reset button.
+    thFields.innerHTML = TH_PARAMS.map((p) => `
+      <div class="th-row">
+        <label for="th-${p}-min">${t("param")[p] || p}</label>
+        <input id="th-${p}-min" name="${p}_min" type="number" step="any" value="${b[`${p}_min`]}"
+          aria-label="${t("param")[p] || p} min">
+        <input name="${p}_max" type="number" step="any" value="${b[`${p}_max`]}"
+          aria-label="${t("param")[p] || p} max">
+        <div class="th-status">${custom.has(p)
+          ? `<span class="state-pill acknowledged">${t("th_custom")}</span>
+             <button type="button" class="btn-secondary th-reset" data-param="${p}">${t("th_reset")}</button>`
+          : `<span class="muted">${t("th_crop_default")} (${escapeHtml(b.crop_name)})</span>`}</div>
+      </div>`).join("");
+    thFields.querySelectorAll(".th-reset").forEach((btn) => btn.addEventListener("click", async () => {
+      await api(`/sites/${thSite.value}/thresholds/${btn.dataset.param}`, { method: "DELETE" });
+      loadThresholds();
+    }));
   }
   thSite.addEventListener("change", loadThresholds);
   await loadThresholds();
@@ -880,6 +897,7 @@ async function renderAdmin(view) {
     try {
       await api(`/sites/${thSite.value}/thresholds`, { method: "PATCH", body: JSON.stringify(body) });
       msg.innerHTML = `<p class="notice">✓</p>`;
+      loadThresholds();
     } catch (err) {
       msg.innerHTML = `<p class="notice error">${escapeHtml(err.message)}</p>`;
     }

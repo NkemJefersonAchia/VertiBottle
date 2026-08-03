@@ -236,6 +236,15 @@ main { max-width: 1080px; margin: 0 auto; padding: 40px 28px 80px; }
   font: inherit; background: var(--bg); outline: none; width: 100%;
 }
 .form-grid input:focus, .form-grid select:focus { border-color: var(--blue); }
+
+/* Site thresholds editor: one row per parameter. */
+.th-grid { display: grid; gap: 8px; margin-bottom: 16px; }
+.th-row { display: grid; grid-template-columns: 160px 110px 110px 1fr; gap: 10px; align-items: center; }
+.th-row label { font-weight: 600; }
+.th-row input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.th-row input:focus { outline: none; border-color: var(--blue); }
+.th-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.th-status .th-reset { margin: 0; padding: 6px 14px; }
 .btn-secondary {
   padding: 10px 22px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600;
 }
@@ -504,6 +513,8 @@ html, body { overflow-x: hidden; }
   .ussd-side { max-width: 100%; }
   .twin-sensors { grid-template-columns: 1fr 1fr; }
   .form-grid { grid-template-columns: 1fr; }
+  .th-row { grid-template-columns: 1fr 1fr; }
+  .th-row label { grid-column: 1 / -1; }
   .section h2 { font-size: 1.1rem; }
 }
 
