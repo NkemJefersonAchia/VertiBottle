@@ -70,6 +70,18 @@ def _user_in_org_or_404(db: Session, user_id: str, user: User) -> User:
     return target
 
 
+def _phone_taken(db: Session, phone: str | None, exclude_id: str | None = None) -> bool:
+    """A phone number is the caller's identity on USSD (and the SMS
+    recipient), so two active accounts may never share one, across all
+    organisations: the gateway only tells us the number."""
+    if not phone:
+        return False
+    q = select(User.id).where(User.phone == phone, User.active.is_(True))
+    if exclude_id:
+        q = q.where(User.id != exclude_id)
+    return db.scalar(q.limit(1)) is not None
+
+
 @router.get("/users", response_model=list[UserOut])
 def list_users(db: Session = Depends(get_db), user: User = ADMIN_ONLY):
     return db.scalars(select(User).where(User.organisation_id == user.organisation_id)
@@ -82,6 +94,8 @@ def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User 
         raise HTTPException(409, "Username already exists")
     if body.site_id is not None and not _site_in_org(db, body.site_id, user):
         raise HTTPException(400, "Unknown site_id")
+    if _phone_taken(db, body.phone):
+        raise HTTPException(409, "Phone number already belongs to another account")
     new = User(
         username=body.username,
         password_hash=hash_password(body.password),
@@ -109,6 +123,10 @@ def update_user(user_id: str, body: OperatorUpdate,
     changes = body.model_dump(exclude_none=True)
     if "site_id" in changes and not _site_in_org(db, changes["site_id"], user):
         raise HTTPException(400, "Unknown site_id")
+    phone_after = changes.get("phone", target.phone)
+    active_after = changes.get("active", target.active)
+    if active_after and _phone_taken(db, phone_after, exclude_id=target.id):
+        raise HTTPException(409, "Phone number already belongs to another account")
     for field, value in changes.items():
         setattr(target, field, value)
     audit.log(db, user.username, "operator_updated",

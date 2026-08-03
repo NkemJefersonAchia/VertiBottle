@@ -278,3 +278,22 @@ def test_audit_log_shows_only_own_organisation(client, other_org):
     entries = client.get("/api/v1/admin/audit?action=login",
                          headers=auth(login(client, "other_admin"))).json()
     assert {e["actor"] for e in entries} == {"other_admin"}
+
+
+def test_phone_numbers_are_unique_among_active_accounts(client, admin_token, seeded_db):
+    h = auth(admin_token)
+    taken = "+237650000001"  # school_op
+    res = client.post("/api/v1/admin/users", headers=h, json={
+        "username": "copycat", "password": "longenough", "name": "C",
+        "role": "agronomist", "phone": taken})
+    assert res.status_code == 409
+
+    agro = get_user(seeded_db, "agronomist")
+    res = client.patch(f"/api/v1/admin/users/{agro.id}", headers=h, json={"phone": taken})
+    assert res.status_code == 409
+
+    # Once the original holder is deactivated the number can be reassigned.
+    op = get_user(seeded_db, "school_op")
+    client.patch(f"/api/v1/admin/users/{op.id}", headers=h, json={"active": False})
+    res = client.patch(f"/api/v1/admin/users/{agro.id}", headers=h, json={"phone": taken})
+    assert res.status_code == 200
