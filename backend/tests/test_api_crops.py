@@ -46,3 +46,37 @@ def test_own_crop_shadows_built_in_of_the_same_name(client, admin_token, seeded_
     res = client.patch(f"/api/v1/sites/{site.id}/thresholds", headers=h,
                        json={"crop_name": "lettuce"})
     assert res.json()["air_temp_max"] == 24
+
+
+def _create(client, token, **overrides):
+    res = client.post("/api/v1/crops", headers=auth(token), json={**CASSAVA, **overrides})
+    assert res.status_code == 201
+    return res.json()
+
+
+def test_update_own_crop(client, coordinator_token):
+    crop = _create(client, coordinator_token)
+    url, h = f"/api/v1/crops/{crop['id']}", auth(coordinator_token)
+    assert client.patch(url, headers=h, json={"ph_max": 7.0}).json()["ph_max"] == 7.0
+    assert client.patch(url, headers=h, json={"ph_min": 7.5}).status_code == 422
+
+
+def test_built_in_and_foreign_crops_are_not_editable(client, coordinator_token, other_org):
+    h = auth(coordinator_token)
+    built_in = client.get("/api/v1/crops", headers=h).json()[0]
+    res = client.patch(f"/api/v1/crops/{built_in['id']}", headers=h, json={"ph_max": 7})
+    assert res.status_code == 403
+    foreign = _create(client, login(client, "other_coord"))
+    res = client.patch(f"/api/v1/crops/{foreign['id']}", headers=h, json={"ph_max": 7})
+    assert res.status_code == 404
+    assert client.delete(f"/api/v1/crops/{foreign['id']}", headers=h).status_code == 404
+
+
+def test_delete_refuses_crops_in_use(client, admin_token, seeded_db):
+    crop = _create(client, admin_token)
+    h = auth(admin_token)
+    site = get_site(seeded_db, "Salak")
+    client.patch(f"/api/v1/sites/{site.id}/thresholds", headers=h, json={"crop_name": "cassava"})
+    assert client.delete(f"/api/v1/crops/{crop['id']}", headers=h).status_code == 409
+    client.patch(f"/api/v1/sites/{site.id}/thresholds", headers=h, json={"crop_name": "basil"})
+    assert client.delete(f"/api/v1/crops/{crop['id']}", headers=h).status_code == 204
