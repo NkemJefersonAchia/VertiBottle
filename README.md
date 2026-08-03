@@ -161,6 +161,19 @@ Open **http://127.0.0.1:8000**. On first launch the app creates its tables and s
 
 **Re-seed from scratch** at any time by dropping and recreating the database, then restarting (`dropdb vertibottle && createdb vertibottle`).
 
+### Quick look without PostgreSQL
+
+For a throwaway local run (trying the UI, demoing on a laptop with no
+database server), point the app at a SQLite file instead:
+
+```bash
+cd backend
+DATABASE_URL=sqlite:///./vertibottle-demo.db ../.venv/bin/python -m uvicorn app.main:app --port 8000
+```
+
+Delete the file to start over. PostgreSQL remains the supported database
+for anything real: SQLite has no TimescaleDB and serialises writes.
+
 ## Deploy your own public URL (free)
 
 The repo includes a **Render Blueprint** (`render.yaml`) — no Docker, no credit card.
