@@ -17,6 +17,7 @@ from ..models import (
     Parameter,
     SensorNode,
     Site,
+    SiteThreshold,
     User,
     ensure_utc,
     utcnow,
@@ -24,6 +25,7 @@ from ..models import (
 from ..rule_engine import OPEN_STATES
 from ..schemas import (
     CropProfileOut,
+    SiteBands,
     SiteCard,
     SiteCreate,
     SiteDetail,
@@ -57,6 +59,15 @@ def _site_status(site: Site, open_alerts: list[Alert]) -> tuple[str, bool]:
     if states & AMBER_STATES:
         return "amber", True
     return "green", True
+
+
+def site_bands(site: Site) -> SiteBands:
+    """The bands the rule engine actually uses for this site."""
+    values: dict = {"crop_name": site.crop_profile.crop_name,
+                    "overridden": sorted(o.parameter.value for o in site.threshold_overrides)}
+    for param in Parameter:
+        values[f"{param.value}_min"], values[f"{param.value}_max"] = site.band(param)
+    return SiteBands(**values)
 
 
 def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
@@ -105,6 +116,7 @@ def site_detail(site_id: str, db: Session = Depends(get_db), user: User = Depend
     return SiteDetail(
         **card.model_dump(),
         crop_profile=CropProfileOut.model_validate(site.crop_profile),
+        thresholds=site_bands(site),
         operators=[UserOut.model_validate(u) for u in site.operators],
     )
 
@@ -134,15 +146,18 @@ def register_site(body: SiteCreate, db: Session = Depends(get_db), user: User = 
     return site_detail(site.id, db, user)
 
 
-@router.patch("/sites/{site_id}/thresholds", response_model=CropProfileOut)
+@router.patch("/sites/{site_id}/thresholds", response_model=SiteBands)
 def update_thresholds(site_id: str, body: ThresholdUpdate,
                       db: Session = Depends(get_db), user: User = THRESHOLD_MANAGERS):
-    """Business rule: crop/threshold changes are admin or coordinator only.
-    Every field change is tamper-logged with operator id, old and new value
-    (SRS 5.4). Note this edits the site's crop profile in place — profiles
-    are shared across sites with the same crop, so in this pilot a change
-    applies to all sites growing that crop; per-site overrides are a v1.1
-    item recorded in ARCHITECTURE.md."""
+    """Business rule: threshold changes are admin or coordinator only, and
+    every change is tamper-logged with operator id, old and new value
+    (SRS 5.4).
+
+    Changes are stored as overrides on this site only. The crop profile is
+    shared by every site (in every organisation) growing that crop, so
+    editing it in place would silently move other farms' alert bands.
+    Switching crop clears the site's overrides: they were tuned for the old
+    crop."""
     site = get_site_or_404(db, site_id, user)
 
     crop = None
@@ -151,29 +166,47 @@ def update_thresholds(site_id: str, body: ThresholdUpdate,
         if crop is None:
             raise HTTPException(400, f"Unknown crop: {body.crop_name}")
 
-    # Validate the band as it would look after the update, before touching
-    # anything: an inverted band (min > max) makes every reading
-    # out-of-band and would page every operator on the crop.
-    profile = crop or site.crop_profile
     changes = body.model_dump(exclude_none=True, exclude={"crop_name"})
+    overrides = {} if crop is not None else {
+        o.parameter: (o.band_min, o.band_max) for o in site.threshold_overrides}
+    base = crop or site.crop_profile
+
+    def effective(param: Parameter) -> tuple[float, float]:
+        return overrides.get(param, base.band(param))
+
+    # Validate the bands as they would look after the update, before
+    # touching anything: an inverted band (min > max) makes every reading
+    # out-of-band and would page every operator at the site.
+    new_bands: dict[Parameter, tuple[float, float]] = {}
     for param in Parameter:
-        lo_key, hi_key = f"{param.value}_min", f"{param.value}_max"
-        lo = changes.get(lo_key, getattr(profile, lo_key))
-        hi = changes.get(hi_key, getattr(profile, hi_key))
+        lo, hi = effective(param)
+        lo = changes.get(f"{param.value}_min", lo)
+        hi = changes.get(f"{param.value}_max", hi)
         if lo > hi:
-            raise HTTPException(422, f"{lo_key} ({lo:g}) must not exceed {hi_key} ({hi:g})")
+            raise HTTPException(422, f"{param.value}_min ({lo:g}) must not exceed "
+                                     f"{param.value}_max ({hi:g})")
+        new_bands[param] = (lo, hi)
 
     if crop is not None:
         audit.log(db, user.username, "threshold_changed",
                   f"crop switched {site.crop_profile.crop_name} -> {crop.crop_name}", site.id)
         site.crop_profile = crop
+        site.threshold_overrides.clear()
 
-    for field, new_value in changes.items():
-        old_value = getattr(profile, field)
-        if old_value != new_value:
-            setattr(profile, field, new_value)
-            audit.log(db, user.username, "threshold_changed",
-                      f"{profile.crop_name}.{field}: {old_value:g} -> {new_value:g}", site.id)
+    for param in Parameter:
+        old, new = effective(param), new_bands[param]
+        if old == new:
+            continue
+        for end, before, after in (("min", old[0], new[0]), ("max", old[1], new[1])):
+            if before != after:
+                audit.log(db, user.username, "threshold_changed",
+                          f"{site.name} {param.value}_{end}: {before:g} -> {after:g}", site.id)
+        existing = next((o for o in site.threshold_overrides if o.parameter == param), None)
+        if existing is None:
+            site.threshold_overrides.append(
+                SiteThreshold(parameter=param, band_min=new[0], band_max=new[1]))
+        else:
+            existing.band_min, existing.band_max = new
     db.commit()
-    db.refresh(profile)
-    return profile
+    db.refresh(site)
+    return site_bands(site)

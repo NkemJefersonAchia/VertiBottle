@@ -212,3 +212,40 @@ def test_registered_site_joins_the_admins_organisation(client, other_org):
     assert names == {"Other Co Greenhouse", "Other Co Field 2"}
     pilot = client.get("/api/v1/sites", headers=auth(login(client, "admin"))).json()
     assert "Other Co Field 2" not in {s["name"] for s in pilot}
+
+
+# --- per-site overrides ---
+
+def test_threshold_edit_only_affects_that_site(client, admin_token, seeded_db):
+    maroua = get_site(seeded_db, "GSS Maroua")      # lettuce
+    jeunesse = get_site(seeded_db, "Jeunesse")      # also lettuce
+    h = auth(admin_token)
+    res = client.patch(f"/api/v1/sites/{maroua.id}/thresholds", headers=h,
+                       json={"ph_max": 6.8})
+    assert res.json()["ph_max"] == 6.8 and res.json()["overridden"] == ["ph"]
+    other = client.get(f"/api/v1/sites/{jeunesse.id}", headers=h).json()
+    assert other["thresholds"]["ph_max"] == 6.5
+    assert other["crop_profile"]["ph_max"] == 6.5   # shared crop untouched
+
+
+def test_override_drives_the_rule_engine(seeded_db):
+    from app import rule_engine
+    from app.models import Parameter, Reading, SiteThreshold
+
+    site = get_site(seeded_db, "GSS Maroua")
+    site.threshold_overrides.append(
+        SiteThreshold(parameter=Parameter.ph, band_min=4.0, band_max=7.0))
+    seeded_db.commit()
+    reading = Reading(site_id=site.id, node_id=site.sensor_node.id,
+                      parameter=Parameter.ph, value=4.8)  # outside 5.5-6.5, inside 4-7
+    seeded_db.add(reading)
+    assert rule_engine.evaluate(seeded_db, reading, site) is None
+
+
+def test_crop_switch_clears_overrides(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/thresholds", auth(admin_token)
+    client.patch(url, headers=h, json={"humidity_max": 85})
+    res = client.patch(url, headers=h, json={"crop_name": "basil"})
+    assert res.json()["overridden"] == []
+    assert res.json()["humidity_max"] == 75   # basil's default

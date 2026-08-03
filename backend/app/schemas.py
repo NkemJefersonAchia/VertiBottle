@@ -86,8 +86,31 @@ class SiteCard(BaseModel):
     node_online: bool
 
 
+class SiteBands(BaseModel):
+    """The effective bands for one site: its crop profile with any per-site
+    overrides applied. `overridden` lists the parameters that differ from
+    the crop default."""
+    crop_name: str
+    ph_min: float
+    ph_max: float
+    ec_min: float
+    ec_max: float
+    water_temp_min: float
+    water_temp_max: float
+    air_temp_min: float
+    air_temp_max: float
+    humidity_min: float
+    humidity_max: float
+    water_level_min: float
+    water_level_max: float
+    light_min: float
+    light_max: float
+    overridden: list[str] = []
+
+
 class SiteDetail(SiteCard):
     crop_profile: CropProfileOut
+    thresholds: SiteBands
     operators: list[UserOut]
 
 
