@@ -29,7 +29,8 @@ def _record_failure(db: Session, user: User) -> None:
         user.failed_logins = 0
         audit.log(db, "system", "login_locked",
                   f"{user.username} locked for {settings.LOGIN_LOCKOUT_MINUTES} min "
-                  f"after {settings.LOGIN_MAX_FAILURES} failed logins", user.site_id)
+                  f"after {settings.LOGIN_MAX_FAILURES} failed logins", user.site_id,
+                  organisation_id=user.organisation_id)
     db.commit()
 
 
@@ -47,7 +48,8 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
     user.failed_logins = 0
     user.locked_until = None
     token = create_token(db, user)
-    audit.log(db, user.username, "login", f"{user.role.value} logged in")
+    audit.log(db, user.username, "login", f"{user.role.value} logged in",
+              organisation_id=user.organisation_id)
     db.commit()
     return LoginResponse(token=token, user=UserOut.model_validate(user))
 
@@ -64,5 +66,6 @@ def logout(request: Request, user: User = Depends(current_user),
     has open (another tablet, the phone) stay signed in."""
     token = request.headers["Authorization"].removeprefix("Bearer ")
     db.execute(delete(AuthToken).where(AuthToken.token == token))
-    audit.log(db, user.username, "logout", f"{user.role.value} logged out")
+    audit.log(db, user.username, "logout", f"{user.role.value} logged out",
+              organisation_id=user.organisation_id)
     db.commit()

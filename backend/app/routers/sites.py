@@ -126,8 +126,10 @@ def register_site(body: SiteCreate, db: Session = Depends(get_db), user: User = 
                 crop_profile=crop, organisation_id=user.organisation_id, verified=True)
     db.add(site)
     db.add(SensorNode(site=site, connectivity=body.connectivity))
+    db.flush()  # assigns site.id for the audit entry
     audit.log(db, user.username, "site_registered",
-              f"{body.name} ({body.site_type.value}) in {body.location}, crop={body.crop_name}")
+              f"{body.name} ({body.site_type.value}) in {body.location}, crop={body.crop_name}",
+              site.id)
     db.commit()
     return site_detail(site.id, db, user)
 

@@ -94,7 +94,8 @@ def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User 
     )
     db.add(new)
     audit.log(db, user.username, "operator_created",
-              f"{body.username} ({body.role.value}) site={body.site_id}", body.site_id)
+              f"{body.username} ({body.role.value}) site={body.site_id}", body.site_id,
+              organisation_id=user.organisation_id)
     db.commit()
     return new
 
@@ -109,7 +110,8 @@ def update_user(user_id: str, body: OperatorUpdate,
     for field, value in changes.items():
         setattr(target, field, value)
     audit.log(db, user.username, "operator_updated",
-              f"{target.username}: {changes}", target.site_id)
+              f"{target.username}: {changes}", target.site_id,
+              organisation_id=user.organisation_id)
     db.commit()
     return target
 
@@ -121,6 +123,7 @@ def unlock_user(user_id: str, db: Session = Depends(get_db), user: User = ADMIN_
     target = _user_in_org_or_404(db, user_id, user)
     target.failed_logins = 0
     target.locked_until = None
-    audit.log(db, user.username, "user_unlocked", target.username, target.site_id)
+    audit.log(db, user.username, "user_unlocked", target.username, target.site_id,
+              organisation_id=user.organisation_id)
     db.commit()
     return target

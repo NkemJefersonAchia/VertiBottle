@@ -184,7 +184,8 @@ def ussd(body: UssdRequest, db: Session = Depends(get_db)):
         if new_lang is None:
             return UssdResponse(message=_clip(T["bad_input"][lang]), end=True)
         operator.language = new_lang
-        audit.log(db, operator.username, "language_changed", f"to {new_lang}")
+        audit.log(db, operator.username, "language_changed", f"to {new_lang}",
+                  organisation_id=operator.organisation_id)
         db.commit()
         return UssdResponse(message=_clip(T["lang_set"][new_lang]), end=True)
 

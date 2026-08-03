@@ -260,3 +260,14 @@ def test_user_management_stays_inside_the_organisation(client, other_org, seeded
 def test_node_health_lists_only_own_nodes(client, other_org):
     res = client.get("/api/v1/admin/health", headers=auth(login(client, "other_op")))
     assert [n["site_name"] for n in res.json()] == ["Other Co Greenhouse"]
+
+
+def test_audit_entries_carry_their_organisation(client, seeded_db, other_org):
+    from app.models import AuditLog
+
+    login(client, "other_coord")       # no site: org passed explicitly
+    login(client, "school_op")          # operator of a pilot site
+    rows = {r.actor: r.organisation_id for r in seeded_db.query(AuditLog)
+            .filter(AuditLog.action == "login").all()}
+    assert rows["other_coord"] == other_org.id
+    assert rows["school_op"] == get_site(seeded_db, "GSS Maroua").organisation_id
