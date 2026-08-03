@@ -67,3 +67,29 @@ def test_existing_rows_are_backfilled_into_the_default_organisation(tmp_path):
         org_id = orgs[0].id
         assert conn.execute(text("SELECT organisation_id FROM sites")).scalar() == org_id
         assert conn.execute(text("SELECT organisation_id FROM users")).scalar() == org_id
+
+
+
+_BAND_COLS = [f"{p}_{end}" for p in ("ph", "ec", "water_temp", "air_temp", "humidity",
+                                     "water_level", "light") for end in ("min", "max")]
+_INSERT_CROP = (f"INSERT INTO crop_profiles (id, crop_name, organisation_id, "
+                f"{', '.join(_BAND_COLS)}) VALUES (:id, :name, :org, "
+                f"{', '.join(['1'] * len(_BAND_COLS))})")
+
+
+def test_crop_names_are_unique_per_organisation_after_upgrade(tmp_path):
+    import pytest
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'crops.db'}")
+    with engine.begin() as conn:
+        command.upgrade(_alembic_config(conn), "head")
+        for org in ("o1", "o2"):
+            conn.execute(text("INSERT INTO organisations VALUES (:o, :o, CURRENT_TIMESTAMP)"),
+                         {"o": org})
+            # The same name in two organisations is fine...
+            conn.execute(text(_INSERT_CROP), {"id": f"c-{org}", "name": "cassava", "org": org})
+    # ...twice in one organisation is not.
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(text(_INSERT_CROP), {"id": "dup", "name": "cassava", "org": "o1"})

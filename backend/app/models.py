@@ -22,6 +22,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -145,10 +146,19 @@ class AuthToken(Base):
 
 
 class CropProfile(Base):
+    """Target bands for a crop. Profiles with no organisation are the
+    built-in library every tenant can use but nobody can edit; a tenant's
+    own profiles are private to it and its coordinators manage them."""
+
     __tablename__ = "crop_profiles"
+    __table_args__ = (
+        UniqueConstraint("organisation_id", "crop_name", name="uq_crop_profiles_org_name"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    crop_name: Mapped[str] = mapped_column(String(64), unique=True)
+    crop_name: Mapped[str] = mapped_column(String(64))
+    organisation_id: Mapped[str | None] = mapped_column(
+        ForeignKey("organisations.id"), nullable=True, index=True)
     # Target bands per parameter. Readings outside [min, max] are out-of-band.
     ph_min: Mapped[float] = mapped_column(Float)
     ph_max: Mapped[float] = mapped_column(Float)
