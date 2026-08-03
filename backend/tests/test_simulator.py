@@ -308,3 +308,22 @@ def test_new_site_gets_channels_on_next_tick(seeded_db):
     seeded_db.commit()
     written = sim.step(seeded_db)
     assert written == 6 * len(Parameter)
+
+
+def test_channels_follow_threshold_edits(seeded_db):
+    from app.models import SiteThreshold
+
+    site = get_site(seeded_db, "GSS Maroua")
+    sim = Simulator()
+    sim.step(seeded_db)
+    channel = sim.channels[(site.id, Parameter.ph.value)]
+    rel_before = (channel.baseline - channel.band_min) / (channel.band_max - channel.band_min)
+
+    site.threshold_overrides.append(
+        SiteThreshold(parameter=Parameter.ph, band_min=6.0, band_max=7.0))
+    seeded_db.commit()
+    sim.step(seeded_db)
+
+    assert (channel.band_min, channel.band_max) == (6.0, 7.0)
+    rel_after = (channel.baseline - 6.0) / 1.0
+    assert abs(rel_after - rel_before) < 0.5  # same region of the band, not reset

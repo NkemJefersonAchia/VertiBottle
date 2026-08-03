@@ -92,6 +92,17 @@ class ChannelSim:
         self.drift_direction = 1
         self.settle_ticks_left = 0
 
+    def retarget(self, band_min: float, band_max: float) -> None:
+        """Follow a threshold edit. The baseline keeps its relative position
+        in the band, so a channel that was healthy stays healthy rather than
+        suddenly sitting outside (or deep inside) the new band."""
+        if (band_min, band_max) == (self.band_min, self.band_max):
+            return
+        old_width = self.band_max - self.band_min
+        rel = (self.baseline - self.band_min) / old_width if old_width else 0.5
+        self.band_min, self.band_max = band_min, band_max
+        self.baseline = band_min + rel * (band_max - band_min)
+
     def _finish(self, value: float) -> float:
         # Physical floors: no negative lux, level, EC, humidity or pH.
         if self.param is not Parameter.water_temp and self.param is not Parameter.air_temp:
@@ -180,9 +191,11 @@ class Simulator:
         for site in sites:
             for param in Parameter:
                 key = (site.id, param.value)
+                lo, hi = site.band(param)
                 if key not in self.channels:
-                    lo, hi = site.band(param)
                     self.channels[key] = ChannelSim(lo, hi, param)
+                else:
+                    self.channels[key].retarget(lo, hi)
 
     def _alert_modes(self, db: Session) -> dict[tuple[str, str], tuple[str, int]]:
         """Map (site_id, parameter) -> ("sustain"|"recover", direction).
