@@ -24,8 +24,8 @@ Items are ticked as they land on `main`.
 
 ## Phase 2 — Data model for growth
 
-- [ ] Farms / organisations above sites (multi-tenant)
-- [ ] Per-site threshold overrides on top of shared crop profiles
+- [x] Farms / organisations above sites (multi-tenant)
+- [x] Per-site threshold overrides on top of shared crop profiles
 - [ ] Multiple sensor nodes per site
 - [ ] Crop profile CRUD for coordinators
 - [ ] Site deactivation (soft delete) instead of hard removal

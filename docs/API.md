@@ -11,6 +11,11 @@ server-side; the table below says who may call what.
 Roles: `school_operator`, `cb_operator`, `coordinator`, `agronomist`, `admin`.
 "any" means any authenticated user.
 
+**Organisations:** every site, user, alert, reading, notification and audit
+entry belongs to one organisation, and every endpoint only ever shows or
+changes the caller's own. An id from another organisation gets the same 404
+as an id that does not exist.
+
 **Paging:** list endpoints take `limit` and `offset`. `limit` must be at
 least 1 and at most 1000 (200 for the banner feed); anything outside that
 range, or a negative `offset`, is a 422. Results are newest first, so walk
@@ -51,7 +56,9 @@ Acknowledged open), `red` (Alert Raised / Notification Sent open),
 `offline` (node silent past the freshness window).
 
 ### GET /sites/{id} — any
-Card fields plus the full `crop_profile` (all 14 band values) and the
+Card fields plus the full `crop_profile` (all 14 band values), the
+effective `thresholds` (the crop profile with this site's overrides
+applied, and an `overridden` list of the parameters that differ) and the
 assigned `operators`.
 
 ### POST /sites — admin only
@@ -64,9 +71,16 @@ Creates the site and its sensor node; the simulator picks it up on the next
 tick, so a new site has live data within seconds.
 
 ### PATCH /sites/{id}/thresholds — admin, coordinator
-Partial update of the site's crop band; any subset of the 14 `*_min`/`*_max`
-fields, or `crop_name` to switch crop. Every change is tamper-logged with
-old and new values. Note: profiles are shared per crop (see ARCHITECTURE.md).
+Partial update of this site's bands: any subset of the 14 `*_min`/`*_max`
+fields, or `crop_name` to switch crop (which clears the site's overrides).
+Changes are stored as per-site overrides; the shared crop profile is never
+modified. Returns the effective bands. Every change is tamper-logged with
+old and new values.
+
+### DELETE /sites/{id}/thresholds/{parameter} — admin, coordinator
+Drops the site's override for one parameter (`ph`, `ec`, `water_temp`,
+`air_temp`, `humidity`, `water_level`, `light`) so it follows the crop
+default again. Returns the effective bands.
 
 ### GET /crops — any
 The four crop profiles with their bands.

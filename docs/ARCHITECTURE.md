@@ -148,11 +148,19 @@ Implemented in `backend/app/models.py`. Differences from Appendix B:
    implementation stamps `raised_at`, `notified_at`, `acknowledged_at`,
    `resolved_at`, `closed_at` so the audit story (and the NFR latency
    budgets) can be inspected per alert.
-5. **CropProfile is shared by sites growing the same crop** (association
-   is Site *→1* CropProfile as in the diagram). Consequence: editing
-   thresholds affects every site on that crop. Acceptable at pilot scale
-   (5 sites, 4 crops); per-site profile copies are the obvious v1.1 change
-   and would only touch `seed.py` and the thresholds endpoint.
+5. **CropProfile is shared; sites override it.** Site *→1* CropProfile as
+   in the diagram, plus a `site_thresholds` table of per-site overrides
+   (one row per parameter that differs). `Site.band()` returns the
+   effective band and is the only thing the rule engine, charts, USSD and
+   simulator read. Threshold edits write overrides and never touch the
+   shared profile, because the profile is shared by every site on that
+   crop in every organisation.
+6. **Organisations above sites.** Not in the diagram. Every site, user and
+   audit entry belongs to one organisation; every endpoint is scoped to
+   the caller's organisation (`app/tenancy.py`), and anything outside it
+   answers 404 exactly as a missing id would. Usernames and phone numbers
+   stay globally unique: logins and USSD calls arrive with nothing else
+   that says which tenant they are for.
 
 ## Alert state machine as implemented
 
