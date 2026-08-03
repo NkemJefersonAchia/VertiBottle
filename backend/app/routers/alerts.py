@@ -12,6 +12,7 @@ from ..rule_engine import OPEN_STATES
 from ..schemas import AlertOut
 from ..security import current_user, require_roles
 from ..state_machine import IllegalTransition, transition
+from ..tenancy import org_site_ids
 
 router = APIRouter(prefix="/api/v1/alerts", tags=["alerts"])
 
@@ -26,13 +27,16 @@ def _with_site_name(alert: Alert, site_names: dict[str, str]) -> AlertOut:
 def list_alerts(site_id: str | None = None, active: bool = False,
                 page: Page = Depends(paginate(100)),
                 db: Session = Depends(get_db), user: User = Depends(current_user)):
-    q = page.apply(select(Alert).order_by(Alert.created_at.desc()))
+    q = page.apply(select(Alert)
+                   .where(Alert.site_id.in_(org_site_ids(user)))
+                   .order_by(Alert.created_at.desc()))
     if site_id:
         q = q.where(Alert.site_id == site_id)
     if active:
         q = q.where(Alert.state.in_(OPEN_STATES))
     alerts = db.scalars(q).all()
-    site_names = {s.id: s.name for s in db.scalars(select(Site)).all()}
+    site_names = {s.id: s.name for s in db.scalars(
+        select(Site).where(Site.organisation_id == user.organisation_id)).all()}
     return [_with_site_name(a, site_names) for a in alerts]
 
 
@@ -47,7 +51,7 @@ def acknowledge(alert_id: str, db: Session = Depends(get_db),
     alert = db.scalar(
         select(Alert).where(Alert.id == alert_id).options(selectinload(Alert.site))
     )
-    if alert is None:
+    if alert is None or alert.site.organisation_id != user.organisation_id:
         raise HTTPException(404, "Alert not found")
 
     is_staff = user.role in (Role.admin, Role.coordinator)
@@ -75,7 +79,7 @@ def close(alert_id: str, db: Session = Depends(get_db),
     alert = db.scalar(
         select(Alert).where(Alert.id == alert_id).options(selectinload(Alert.site))
     )
-    if alert is None:
+    if alert is None or alert.site.organisation_id != user.organisation_id:
         raise HTTPException(404, "Alert not found")
     try:
         transition(alert, AlertState.closed)

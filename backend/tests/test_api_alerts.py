@@ -2,7 +2,7 @@
 closure, with every RBAC and state-machine refusal the API promises."""
 
 from app.models import AlertState
-from tests.conftest import auth, get_site, make_alert
+from tests.conftest import auth, get_site, login, make_alert
 
 
 def test_list_alerts_includes_site_name_and_state(client, coordinator_token, seeded_db):
@@ -125,3 +125,23 @@ def test_close_unresolved_alert_is_409(client, admin_token, seeded_db):
                        state=AlertState.acknowledged)
     res = client.post(f"/api/v1/alerts/{alert.id}/close", headers=auth(admin_token))
     assert res.status_code == 409
+
+
+# --- organisation isolation ---
+
+def test_alert_list_hides_other_organisations(client, other_org, seeded_db):
+    make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    make_alert(seeded_db, get_site(seeded_db, "Other Co"))
+    pilot = client.get("/api/v1/alerts", headers=auth(login(client, "coordinator"))).json()
+    other = client.get("/api/v1/alerts", headers=auth(login(client, "other_coord"))).json()
+    assert [a["site_name"] for a in pilot] == ["GSS Maroua Bottle Farm"]
+    assert [a["site_name"] for a in other] == ["Other Co Greenhouse"]
+
+
+def test_cannot_ack_or_close_another_organisations_alert(client, other_org, seeded_db):
+    sent = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    resolved = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"),
+                          state=AlertState.resolved)
+    h = auth(login(client, "other_admin"))
+    assert client.post(f"/api/v1/alerts/{sent.id}/ack", headers=h).status_code == 404
+    assert client.post(f"/api/v1/alerts/{resolved.id}/close", headers=h).status_code == 404
