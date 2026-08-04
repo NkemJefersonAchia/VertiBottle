@@ -230,7 +230,10 @@ class Simulator:
 
         for site in sites:
             node = site.sensor_node
-            if node is None:
+            # A node with a device key is real hardware posting through the
+            # ingest API; inventing readings for it would mix fake data into
+            # a real farm's history and alerts.
+            if node is None or node.key_hash is not None:
                 continue
             node.last_seen = utcnow()
             for param in Parameter:

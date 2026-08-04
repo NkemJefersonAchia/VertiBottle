@@ -337,3 +337,14 @@ def test_inactive_sites_are_not_simulated(seeded_db):
     written = Simulator().step(seeded_db)
     assert written == 4 * len(Parameter)
     assert seeded_db.query(Reading).filter_by(site_id=site.id).count() == 0
+
+
+def test_nodes_with_a_device_key_are_not_simulated(seeded_db):
+    from app.device_auth import issue_key
+
+    site = get_site(seeded_db, "GSS Maroua")
+    issue_key(site.sensor_node)
+    seeded_db.commit()
+    written = Simulator().step(seeded_db)
+    assert written == 4 * len(Parameter)
+    assert seeded_db.query(Reading).filter_by(site_id=site.id).count() == 0
