@@ -44,9 +44,10 @@ from datetime import timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import audit, rule_engine
+from . import audit
 from .config import settings
 from .database import session_scope
+from .ingest import record_reading
 from .models import Alert, AlertState, AuditLog, Parameter, Reading, Site, utcnow
 from .security import purge_expired_tokens
 from .state_machine import transition
@@ -244,14 +245,7 @@ class Simulator:
                     value = sim.recover_value()
                 else:
                     value = sim.sustain_value(mode[1])
-                reading = Reading(
-                    site_id=site.id, node_id=node.id, parameter=param, value=value
-                )
-                db.add(reading)
-                # FR 8.1 wants every reading in the audit trail.
-                audit.log(db, "system", "reading",
-                          f"{param.value}={value:g}", site.id)
-                rule_engine.evaluate(db, reading, site)
+                record_reading(db, site, node, param, value)
                 written += 1
 
         self._sweep_ack_timeouts(db)
