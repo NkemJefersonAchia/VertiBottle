@@ -9,6 +9,7 @@ Postgres.app install.
 | Variable | Default | What it does |
 |---|---|---|
 | `DATABASE_URL` | *(empty → auto)* | SQLAlchemy connection URL. When empty, resolves to `postgresql+pg8000://<your-macos-user>@localhost:5432/vertibottle`, which matches Postgres.app's trust setup. Set explicitly for Homebrew/remote Postgres, e.g. `postgresql+pg8000://user:pass@host:5432/vertibottle`. |
+| `SIM_ENABLED` | `true` | Run the sensor simulator. Set `false` for an installation with only real hardware. Even when on, the simulator never writes for a node that has a device key, so demo and real sites can share one deployment. |
 | `SIM_INTERVAL_SECONDS` | `10.0` | Seconds between simulator ticks. Real hardware samples every 5–30 min (FR 1.2); the compressed default keeps a demo visibly alive. Raise it to reduce data volume. |
 | `SIM_DRIFT_PROBABILITY` | `0.005` | Per tick, per (site, parameter) chance that a drift episode starts. 0.005 ≈ one new excursion somewhere every ~5–6 ticks across 35 channels: enough for a demo alert within a couple of minutes without the whole board turning red. Set to `0` for a perfectly calm board, `0.02` for a stress demo. |
 | `SIM_DRIFT_DURATION_TICKS` | `6` | How many ticks a drift episode lasts before the value recovers. At the default interval that's ~1 minute out of band — long enough to walk through Watch → Alert → acknowledge → Resolved. |
@@ -19,6 +20,7 @@ Postgres.app install.
 | `TOKEN_TTL_HOURS` | `168` | How long a login token stays valid (one week). Expired tokens get a 401 and are deleted during the periodic housekeeping pass. `0` disables expiry. |
 | `LOGIN_MAX_FAILURES` | `5` | Consecutive wrong passwords before an account is locked. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | How long the lock lasts. Admins can clear it early with `POST /admin/users/{id}/unlock`. |
+| `MAINTENANCE_INTERVAL_SECONDS` | `10` | How often the maintenance loop runs the alert-timeout sweep; every 50th pass also prunes old readings and expired tokens. Runs whether or not the simulator does. |
 | `INGEST_MAX_CLOCK_SKEW_SECONDS` | `300` | How far in the future a device reading's timestamp may be before it is rejected as a broken node clock. |
 | `LOG_FORMAT` | `text` | `text` for readable terminal lines, `json` for one JSON object per line (log collectors). Every line written while serving a request carries its request id. |
 | `LOG_LEVEL` | `INFO` | Minimum level for the app's own loggers (`vertibottle.*`). One `vertibottle.access` line is written per API request. |

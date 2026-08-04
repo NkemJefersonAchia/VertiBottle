@@ -26,6 +26,10 @@ working at once). `DELETE` on the same URL revokes it, for a lost or stolen
 device. The site page shows only a key's prefix (`vbk_Ab3xYz…`) and when it
 was issued.
 
+Once a node has a key, the simulator stops generating data for it: from
+then on its readings come only from the device. For an installation with
+no demo sites at all, set `SIM_ENABLED=false`.
+
 ## 2. Post readings
 
 ```http
