@@ -171,3 +171,17 @@ def other_org(seeded_db):
                            phone=None, email=None, organisation=org))
     seeded_db.commit()
     return org
+
+
+@pytest.fixture(autouse=True)
+def calm_simulator(monkeypatch):
+    """Deterministic simulation for every test. Random drift episodes made
+    any test that ticks the simulator occasionally fail (an unexpected
+    Watch or alert on some site). Tests about drift turn it back on
+    explicitly with monkeypatch."""
+    import random
+
+    from app.config import settings
+
+    random.seed(20260804)
+    monkeypatch.setattr(settings, "SIM_DRIFT_PROBABILITY", 0.0)
