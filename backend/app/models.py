@@ -23,6 +23,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
     true,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -197,11 +198,24 @@ class Site(Base):
 
     crop_profile: Mapped[CropProfile] = relationship()
     organisation: Mapped[Organisation] = relationship()
-    sensor_node: Mapped["SensorNode"] = relationship(back_populates="site", uselist=False)
+    sensor_nodes: Mapped[list["SensorNode"]] = relationship(
+        back_populates="site", order_by="SensorNode.created_at")
     operators: Mapped[list[User]] = relationship(back_populates="site")
     alerts: Mapped[list["Alert"]] = relationship(back_populates="site")
     threshold_overrides: Mapped[list["SiteThreshold"]] = relationship(
         cascade="all, delete-orphan")
+
+    @property
+    def sensor_node(self) -> "SensorNode | None":
+        """The site's primary node (the first registered one). Sites start
+        with exactly one; extra nodes are added for bigger installations."""
+        return self.sensor_nodes[0] if self.sensor_nodes else None
+
+    @property
+    def last_seen(self) -> datetime | None:
+        """Most recent contact from any of the site's nodes."""
+        seen = [ensure_utc(n.last_seen) for n in self.sensor_nodes if n.last_seen]
+        return max(seen) if seen else None
 
     def band(self, parameter: Parameter) -> tuple[float, float]:
         """Effective band: the site's override if it has one, otherwise the
@@ -229,11 +243,15 @@ class SensorNode(Base):
     __tablename__ = "sensor_nodes"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), unique=True)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    label: Mapped[str] = mapped_column(String(64), default="Main node",
+                                       server_default="Main node")
     connectivity: Mapped[str] = mapped_column(String(16), default="wifi")  # wifi | gsm
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow,
+                                                 server_default=func.now())
 
-    site: Mapped[Site] = relationship(back_populates="sensor_node")
+    site: Mapped[Site] = relationship(back_populates="sensor_nodes")
 
 
 class Reading(Base):

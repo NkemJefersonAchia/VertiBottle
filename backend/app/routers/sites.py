@@ -18,7 +18,6 @@ from ..models import (
     Site,
     SiteThreshold,
     User,
-    ensure_utc,
     utcnow,
 )
 from ..rule_engine import OPEN_STATES
@@ -45,8 +44,7 @@ AMBER_STATES = {AlertState.watch, AlertState.acknowledged}
 
 
 def _site_status(site: Site, open_alerts: list[Alert]) -> tuple[str, bool]:
-    node = site.sensor_node
-    last_seen = ensure_utc(node.last_seen) if node else None
+    last_seen = site.last_seen
     online = bool(
         last_seen
         and (utcnow() - last_seen) < timedelta(seconds=settings.NODE_OFFLINE_AFTER_SECONDS)
@@ -72,7 +70,6 @@ def site_bands(site: Site) -> SiteBands:
 
 def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
     status, online = _site_status(site, open_alerts)
-    node = site.sensor_node
     return SiteCard(
         id=site.id,
         name=site.name,
@@ -81,7 +78,7 @@ def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
         crop_name=site.crop_profile.crop_name,
         status=status if site.active else "inactive",
         active_alerts=len(open_alerts),
-        last_updated=node.last_seen if node else None,
+        last_updated=site.last_seen,
         node_online=online,
         active=site.active,
     )
@@ -107,7 +104,7 @@ def list_sites(include_inactive: bool = False,
         q = q.where(Site.active.is_(True))
     sites = db.scalars(
         q
-        .options(selectinload(Site.crop_profile), selectinload(Site.sensor_node))
+        .options(selectinload(Site.crop_profile), selectinload(Site.sensor_nodes))
     ).all()
     grouped = _open_alerts_by_site(db, user)
     return [_card(s, grouped.get(s.id, [])) for s in sites]

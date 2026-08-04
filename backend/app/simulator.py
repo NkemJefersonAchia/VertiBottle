@@ -222,7 +222,7 @@ class Simulator:
             select(Site).where(Site.active.is_(True)).options(
                 selectinload(Site.crop_profile),
                 selectinload(Site.threshold_overrides),
-                selectinload(Site.sensor_node),
+                selectinload(Site.sensor_nodes),
                 selectinload(Site.operators),
             )
         ).all()
