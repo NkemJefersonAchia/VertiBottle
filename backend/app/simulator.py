@@ -300,6 +300,7 @@ class Simulator:
     def stop(self):
         if self._task:
             self._task.cancel()
+            self._task = None
 
 
 simulator = Simulator()

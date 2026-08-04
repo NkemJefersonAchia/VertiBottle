@@ -51,6 +51,11 @@ class Settings(BaseSettings):
             raw += ("&" if "?" in raw else "?") + "sslmode=require"
         return raw
 
+    # Turn the sensor simulator off for an installation that only has real
+    # hardware. With it on, it still never touches nodes that have a device
+    # key, so demo sites and real sites can share one deployment.
+    SIM_ENABLED: bool = True
+
     # Simulator cadence. Real hardware samples air params every 5 min and
     # water quality every 15 min (FR 1.2); we compress that to a few seconds
     # so the demo dashboard is visibly alive.

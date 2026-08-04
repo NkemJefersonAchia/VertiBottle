@@ -5,8 +5,9 @@ Startup sequence (one command, per the deliverable requirement):
      makes the first run frictionless),
   2. try to enable TimescaleDB (falls back silently — see database.py),
   3. seed the 5 pilot sites / 4 crops / demo users if the DB is empty,
-  4. start the sensor simulator so the dashboard has live data within
-     seconds of launching.
+  4. start the maintenance loop (alert timeouts, retention),
+  5. start the sensor simulator (unless SIM_ENABLED=false) so the dashboard
+     has live data within seconds of launching.
 
 The frontend is plain static files served straight from FastAPI, so the
 whole app is a single process on one port.
@@ -52,7 +53,8 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     maintenance.start()
-    simulator.start()
+    if settings.SIM_ENABLED:
+        simulator.start()
     yield
     simulator.stop()
     maintenance.stop()

@@ -297,3 +297,23 @@ def test_phone_numbers_are_unique_among_active_accounts(client, admin_token, see
     client.patch(f"/api/v1/admin/users/{op.id}", headers=h, json={"active": False})
     res = client.patch(f"/api/v1/admin/users/{agro.id}", headers=h, json={"phone": taken})
     assert res.status_code == 200
+
+
+def test_lifespan_respects_sim_enabled(monkeypatch, engine):
+    """Booting with SIM_ENABLED=false starts maintenance but no simulator."""
+    from fastapi.testclient import TestClient
+
+    from app import main
+    from app.config import settings
+
+    started = []
+    monkeypatch.setattr(settings, "SIM_ENABLED", False)
+    monkeypatch.setattr(main, "engine", engine)
+    monkeypatch.setattr(main, "try_enable_timescale", lambda: False)
+    monkeypatch.setattr(main.simulator, "start", lambda: started.append("sim"))
+    monkeypatch.setattr(main.maintenance, "start", lambda: started.append("maintenance"))
+    monkeypatch.setattr(main, "session_scope", lambda: __import__(
+        "sqlalchemy.orm", fromlist=["Session"]).Session(engine))
+    with TestClient(main.app):
+        pass
+    assert started == ["maintenance"]
