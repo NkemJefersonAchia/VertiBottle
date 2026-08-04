@@ -329,3 +329,27 @@ class OperatorUpdate(BaseModel):
     language: Language | None = None
     preferred_channel: Channel | None = None
     active: bool | None = None
+
+
+# --- device ingestion -----------------------------------------------------
+
+class IngestReading(BaseModel):
+    parameter: Parameter
+    # allow_inf_nan=False: a probe glitch that sends NaN must never be
+    # stored, it would poison every chart and comparison downstream.
+    value: float = Field(allow_inf_nan=False)
+    ts: datetime | None = None  # measurement time; defaults to arrival time
+
+
+class IngestBatch(BaseModel):
+    readings: list[IngestReading] = Field(min_length=1, max_length=200)
+
+
+class IngestRejection(BaseModel):
+    index: int
+    reason: str
+
+
+class IngestResult(BaseModel):
+    accepted: int
+    rejected: list[IngestRejection] = []
