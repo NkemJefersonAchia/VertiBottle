@@ -266,6 +266,13 @@ class NodeOut(BaseModel):
     label: str
     connectivity: str
     last_seen: datetime | None
+    key_prefix: str | None = None     # e.g. "vbk_Ab3xYz"; the key itself is never shown again
+    key_created_at: datetime | None = None
+
+
+class NodeKey(BaseModel):
+    node_id: str
+    device_key: str  # shown exactly once
 
 
 class NodeHealth(BaseModel):

@@ -335,3 +335,33 @@ def test_site_is_online_if_any_node_reports(client, admin_token, seeded_db):
     seeded_db.commit()
     card = client.get(f"/api/v1/sites/{site.id}", headers=auth(admin_token)).json()
     assert card["node_online"] is True and card["status"] == "green"
+
+
+def test_issue_rotate_and_revoke_a_node_key(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    node = site.sensor_node
+    url, h = f"/api/v1/sites/{site.id}/nodes/{node.id}/key", auth(admin_token)
+
+    first = client.post(url, headers=h).json()["device_key"]
+    detail = client.get(f"/api/v1/sites/{site.id}", headers=h).json()
+    shown = detail["nodes"][0]
+    assert first.startswith(shown["key_prefix"]) and "device_key" not in shown
+
+    second = client.post(url, headers=h).json()["device_key"]
+    assert second != first
+    assert client.delete(url, headers=h).status_code == 204
+    assert client.get(f"/api/v1/sites/{site.id}",
+                      headers=h).json()["nodes"][0]["key_prefix"] is None
+
+    actions = [e["action"] for e in client.get(
+        "/api/v1/admin/audit", headers=h).json() if e["action"].startswith("node_key")]
+    assert actions == ["node_key_revoked", "node_key_rotated", "node_key_issued"]
+
+
+def test_node_keys_are_admin_only_and_scoped(client, coordinator_token, other_org, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/key"
+    assert client.post(url, headers=auth(coordinator_token)).status_code == 403
+    assert client.post(url, headers=auth(login(client, "other_admin"))).status_code == 404
+    assert client.post(f"/api/v1/sites/{site.id}/nodes/nope/key",
+                       headers=auth(login(client, "admin"))).status_code == 404

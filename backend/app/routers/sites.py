@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import audit
 from ..config import settings
 from ..database import get_db
+from ..device_auth import issue_key, revoke_key
 from ..models import (
     Alert,
     AlertState,
@@ -24,6 +25,7 @@ from ..rule_engine import OPEN_STATES
 from ..schemas import (
     CropProfileOut,
     NodeCreate,
+    NodeKey,
     NodeOut,
     SiteBands,
     SiteCard,
@@ -275,3 +277,38 @@ def add_node(site_id: str, body: NodeCreate, db: Session = Depends(get_db),
     audit.log(db, user.username, "node_added", f"{site.name}: {body.label}", site.id)
     db.commit()
     return node
+
+
+def _node_or_404(db: Session, site_id: str, node_id: str, user: User) -> SensorNode:
+    site = get_site_or_404(db, site_id, user)
+    node = next((n for n in site.sensor_nodes if n.id == node_id), None)
+    if node is None:
+        raise HTTPException(404, "Node not found")
+    return node
+
+
+@router.post("/sites/{site_id}/nodes/{node_id}/key", response_model=NodeKey)
+def issue_node_key(site_id: str, node_id: str, db: Session = Depends(get_db),
+                   user: User = ADMIN_ONLY):
+    """Issue (or rotate) the key a physical node uses to post readings. The
+    response is the only time the key is ever visible; flash it onto the
+    device then. Rotating immediately invalidates the old key."""
+    node = _node_or_404(db, site_id, node_id, user)
+    rotated = node.key_hash is not None
+    key = issue_key(node)
+    audit.log(db, user.username, "node_key_rotated" if rotated else "node_key_issued",
+              f"{node.site.name}: {node.label} ({node.key_prefix}…)", node.site_id)
+    db.commit()
+    return NodeKey(node_id=node.id, device_key=key)
+
+
+@router.delete("/sites/{site_id}/nodes/{node_id}/key", status_code=204)
+def revoke_node_key(site_id: str, node_id: str, db: Session = Depends(get_db),
+                    user: User = ADMIN_ONLY):
+    """Revoke a node's key, e.g. when a device is lost or stolen."""
+    node = _node_or_404(db, site_id, node_id, user)
+    if node.key_hash is not None:
+        revoke_key(node)
+        audit.log(db, user.username, "node_key_revoked",
+                  f"{node.site.name}: {node.label}", node.site_id)
+        db.commit()
