@@ -327,3 +327,12 @@ def test_channels_follow_threshold_edits(seeded_db):
     assert (channel.band_min, channel.band_max) == (6.0, 7.0)
     rel_after = (channel.baseline - 6.0) / 1.0
     assert abs(rel_after - rel_before) < 0.5  # same region of the band, not reset
+
+
+def test_inactive_sites_are_not_simulated(seeded_db):
+    site = get_site(seeded_db, "Salak")
+    site.active = False
+    seeded_db.commit()
+    written = Simulator().step(seeded_db)
+    assert written == 4 * len(Parameter)
+    assert seeded_db.query(Reading).filter_by(site_id=site.id).count() == 0

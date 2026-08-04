@@ -219,7 +219,7 @@ class Simulator:
         """One simulation tick: emit readings for every site, run the rule
         engine, sweep acknowledgement timeouts. Returns readings written."""
         sites = db.scalars(
-            select(Site).options(
+            select(Site).where(Site.active.is_(True)).options(
                 selectinload(Site.crop_profile),
                 selectinload(Site.threshold_overrides),
                 selectinload(Site.sensor_node),
