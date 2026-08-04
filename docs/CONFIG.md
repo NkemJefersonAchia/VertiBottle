@@ -19,6 +19,7 @@ Postgres.app install.
 | `TOKEN_TTL_HOURS` | `168` | How long a login token stays valid (one week). Expired tokens get a 401 and are deleted during the periodic housekeeping pass. `0` disables expiry. |
 | `LOGIN_MAX_FAILURES` | `5` | Consecutive wrong passwords before an account is locked. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | How long the lock lasts. Admins can clear it early with `POST /admin/users/{id}/unlock`. |
+| `INGEST_MAX_CLOCK_SKEW_SECONDS` | `300` | How far in the future a device reading's timestamp may be before it is rejected as a broken node clock. |
 | `LOG_FORMAT` | `text` | `text` for readable terminal lines, `json` for one JSON object per line (log collectors). Every line written while serving a request carries its request id. |
 | `LOG_LEVEL` | `INFO` | Minimum level for the app's own loggers (`vertibottle.*`). One `vertibottle.access` line is written per API request. |
 | `HOST` | `127.0.0.1` | Bind address (used by run.sh). Use `0.0.0.0` to demo to other devices on your network. |

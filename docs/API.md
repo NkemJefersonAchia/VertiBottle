@@ -132,6 +132,21 @@ already been pruned, so a long window only helps if retention is raised.
 CSV download (`timestamp_utc,site,parameter,value`). The researcher/export
 use case; operators use the charts.
 
+## Devices
+
+### POST /ingest — sensor node (`X-Device-Key`)
+Batch of up to 200 readings from a physical node. Returns
+`{"accepted": n, "rejected": [{"index": i, "reason": "…"}]}`.
+
+### POST /ingest/heartbeat — sensor node (`X-Device-Key`)
+Keeps the node online and records `battery_pct`, `rssi_dbm`, `firmware`.
+
+### POST · DELETE /sites/{id}/nodes/{node_id}/key — admin only
+Issue/rotate (shown once) or revoke a node's device key.
+
+The full device protocol, validation rules and an ESP32 example are in
+[DEVICES.md](DEVICES.md).
+
 ## Alerts
 
 ### GET /alerts?site_id=…&active=true&limit=100&offset=0 — any

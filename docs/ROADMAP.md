@@ -33,12 +33,12 @@ Items are ticked as they land on `main`.
 
 ## Phase 3 — Real sensor ingestion
 
-- [ ] Device API keys per sensor node
-- [ ] `POST /api/v1/ingest` batch endpoint for real nodes
-- [ ] Plausibility checks (reject physically impossible values)
-- [ ] Duplicate / out-of-order reading handling
-- [ ] Node heartbeat endpoint and battery/RSSI telemetry
-- [ ] Simulator rewritten as a client of the ingest API
+- [x] Device API keys per sensor node
+- [x] `POST /api/v1/ingest` batch endpoint for real nodes
+- [x] Plausibility checks (reject physically impossible values)
+- [x] Duplicate / out-of-order reading handling
+- [x] Node heartbeat endpoint and battery/RSSI telemetry
+- [x] Simulator and device API share one ingestion path (`app/ingest.py`)
 
 ## Phase 4 — Insight
 
