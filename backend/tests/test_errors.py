@@ -54,3 +54,12 @@ def test_unexpected_errors_are_logged_and_hidden(client, admin_token, monkeypatc
     assert "secret internals" not in res.text
     assert body["request_id"] and body["request_id"] == res.headers["X-Request-ID"]
     assert any("unhandled error" in r.getMessage() for r in caplog.records)
+
+
+def test_validation_errors_never_echo_the_submitted_value(client, admin_token):
+    secret = "tiny"
+    res = client.post("/api/v1/admin/users", headers=auth(admin_token), json={
+        "username": "echo_test", "password": secret, "name": "E", "role": "agronomist"})
+    assert res.status_code == 422
+    assert secret not in res.text
+    assert {"loc", "msg", "type"} <= set(res.json()["detail"][0])

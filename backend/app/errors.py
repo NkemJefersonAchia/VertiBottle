@@ -40,6 +40,15 @@ def error_body(status: int, detail) -> dict:
     }
 
 
+def field_errors(exc: RequestValidationError) -> list[dict]:
+    """The 422 field list without FastAPI's echo of the submitted value.
+    The echo can leak secrets (a password that failed a length check ends
+    up in the response and any log of it) and can be unserialisable (a NaN
+    reading made the error handler itself crash with a 500)."""
+    return [{k: v for k, v in err.items() if k not in ("input", "ctx", "url")}
+            for err in jsonable_encoder(exc.errors(), custom_encoder={float: repr})]
+
+
 def install(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):
@@ -49,6 +58,5 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
-        return JSONResponse(error_body(422, jsonable_encoder(exc.errors())),
-                            status_code=422)
+        return JSONResponse(error_body(422, field_errors(exc)), status_code=422)
 
