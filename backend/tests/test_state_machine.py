@@ -64,3 +64,24 @@ def test_timestamps_stamped_per_state():
     transition(a, AlertState.alert_raised)
     assert a.raised_at is not None
     assert a.notified_at is None
+
+
+@pytest.mark.parametrize("start", [AlertState.watch, AlertState.alert_raised,
+                                   AlertState.notification_sent, AlertState.acknowledged,
+                                   AlertState.resolved])
+def test_retire_reaches_closed_through_legal_steps(start):
+    from app.state_machine import retire
+
+    alert = Alert(state=start)
+    retire(alert, "site_deactivated")
+    assert alert.state is AlertState.closed
+    assert alert.close_reason == "site_deactivated"
+    assert alert.closed_at is not None
+
+
+def test_path_to_closed_is_shortest():
+    from app.state_machine import path_to_closed
+
+    assert path_to_closed(AlertState.notification_sent) == [AlertState.closed]
+    assert path_to_closed(AlertState.acknowledged) == [AlertState.resolved, AlertState.closed]
+    assert path_to_closed(AlertState.closed) == []

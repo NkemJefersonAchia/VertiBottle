@@ -56,3 +56,28 @@ def transition(alert: Alert, to_state: AlertState, *, when: datetime | None = No
     elif to_state is AlertState.closed:
         alert.closed_at = now
     return alert
+
+
+def path_to_closed(state: AlertState) -> list[AlertState]:
+    """Shortest sequence of legal transitions from `state` to Closed."""
+    frontier: list[list[AlertState]] = [[state]]
+    seen = {state}
+    while frontier:
+        path = frontier.pop(0)
+        if path[-1] is AlertState.closed:
+            return path[1:]
+        for nxt in sorted(TRANSITIONS[path[-1]], key=lambda s: s.value):
+            if nxt not in seen:
+                seen.add(nxt)
+                frontier.append([*path, nxt])
+    raise IllegalTransition(f"no path from {state.value} to closed")
+
+
+def retire(alert: Alert, reason: str, *, when: datetime | None = None) -> Alert:
+    """Close an alert administratively (e.g. its site was deactivated),
+    stepping through every intermediate state so the timestamps stay
+    consistent and the state machine is never bypassed."""
+    for state in path_to_closed(alert.state):
+        transition(alert, state, when=when)
+    alert.close_reason = reason
+    return alert
