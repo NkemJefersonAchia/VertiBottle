@@ -54,6 +54,7 @@ def node_health(db: Session = Depends(get_db), user: User = Depends(current_user
         out.append(NodeHealth(
             site_id=n.site_id, site_name=n.site.name, node_id=n.id, label=n.label,
             connectivity=n.connectivity, last_seen=n.last_seen, online=online,
+            battery_pct=n.battery_pct, rssi_dbm=n.rssi_dbm, firmware=n.firmware,
         ))
     return out
 

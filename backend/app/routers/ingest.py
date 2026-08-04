@@ -12,7 +12,7 @@ from .. import audit, ingest
 from ..database import get_db
 from ..device_auth import current_node
 from ..models import SensorNode, utcnow
-from ..schemas import IngestBatch, IngestRejection, IngestResult
+from ..schemas import Heartbeat, IngestBatch, IngestRejection, IngestResult
 
 router = APIRouter(prefix="/api/v1/ingest", tags=["ingest"])
 
@@ -52,3 +52,16 @@ def ingest_readings(body: IngestBatch, node: SensorNode = Depends(current_node),
     node.last_seen = utcnow()
     db.commit()
     return IngestResult(accepted=accepted, rejected=rejected)
+
+
+@router.post("/heartbeat", status_code=204)
+def heartbeat(body: Heartbeat, node: SensorNode = Depends(current_node),
+              db: Session = Depends(get_db)):
+    """'Still alive' plus device telemetry. Lets a node that has nothing to
+    report (sensor warm-up, a reading cadence slower than the offline
+    window) stay online, and tells admins about flat batteries and weak
+    signal before the node goes silent."""
+    node.last_seen = utcnow()
+    for field, value in body.model_dump(exclude_none=True).items():
+        setattr(node, field, value)
+    db.commit()

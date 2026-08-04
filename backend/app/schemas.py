@@ -283,6 +283,9 @@ class NodeHealth(BaseModel):
     connectivity: str
     last_seen: datetime | None
     online: bool
+    battery_pct: float | None = None
+    rssi_dbm: int | None = None
+    firmware: str | None = None
 
 
 class UssdRequest(BaseModel):
@@ -353,3 +356,9 @@ class IngestRejection(BaseModel):
 class IngestResult(BaseModel):
     accepted: int
     rejected: list[IngestRejection] = []
+
+
+class Heartbeat(BaseModel):
+    battery_pct: float | None = Field(None, ge=0, le=100)
+    rssi_dbm: int | None = Field(None, ge=-130, le=0)
+    firmware: str | None = Field(None, max_length=32)

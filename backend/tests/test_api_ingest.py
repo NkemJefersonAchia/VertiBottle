@@ -122,3 +122,23 @@ def test_late_reading_is_stored_but_does_not_move_alert_state(client, device, se
     post(client, h, {"parameter": "ph", "value": 4.0, "ts": _iso(-600)})
     assert seeded_db.query(Reading).filter_by(site_id=site.id).count() == 2
     assert seeded_db.query(Alert).filter_by(site_id=site.id).count() == 0
+
+
+def test_heartbeat_reports_telemetry_and_keeps_node_online(client, device, admin_token):
+    site, h = device
+    res = client.post("/api/v1/ingest/heartbeat", headers=h,
+                      json={"battery_pct": 41.5, "rssi_dbm": -97, "firmware": "1.4.2"})
+    assert res.status_code == 204
+    node = next(n for n in client.get("/api/v1/admin/health", headers=auth(admin_token)).json()
+                if n["site_id"] == site.id)
+    assert node["online"] is True
+    assert (node["battery_pct"], node["rssi_dbm"], node["firmware"]) == (41.5, -97, "1.4.2")
+
+
+def test_heartbeat_validates_telemetry(client, device):
+    _, h = device
+    assert client.post("/api/v1/ingest/heartbeat", headers=h,
+                       json={"battery_pct": 140}).status_code == 422
+    assert client.post("/api/v1/ingest/heartbeat", headers=h,
+                       json={"rssi_dbm": 20}).status_code == 422
+    assert client.post("/api/v1/ingest/heartbeat", json={}).status_code == 401

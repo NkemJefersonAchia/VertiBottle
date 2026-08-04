@@ -257,6 +257,10 @@ class SensorNode(Base):
     key_prefix: Mapped[str | None] = mapped_column(String(12), nullable=True)
     key_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
                                                             nullable=True)
+    # Last self-reported device telemetry (heartbeat endpoint).
+    battery_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rssi_dbm: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    firmware: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     site: Mapped[Site] = relationship(back_populates="sensor_nodes")
 
