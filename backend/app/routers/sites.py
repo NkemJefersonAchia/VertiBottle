@@ -32,6 +32,7 @@ from ..schemas import (
     UserOut,
 )
 from ..security import ADMIN_ONLY, THRESHOLD_MANAGERS, current_user
+from ..state_machine import retire
 from ..tenancy import find_crop, get_site_or_404, org_site_ids
 
 router = APIRouter(prefix="/api/v1", tags=["sites"])
@@ -236,6 +237,14 @@ def _set_active(db: Session, site_id: str, user: User, active: bool) -> SiteDeta
         site.active = active
         audit.log(db, user.username, "site_reactivated" if active else "site_deactivated",
                   site.name, site.id)
+        if not active:
+            # Nobody is going to act on these any more; leaving them open
+            # would keep banners up and the site's channels "sustained".
+            for alert in db.scalars(select(Alert).where(Alert.site_id == site.id,
+                                                        Alert.state.in_(OPEN_STATES))):
+                retire(alert, "site_deactivated")
+                audit.log(db, user.username, "alert_closed",
+                          f"{alert.parameter.value} alert closed: site deactivated", site.id)
         db.commit()
     return site_detail(site.id, db, user)
 

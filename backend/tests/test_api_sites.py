@@ -288,3 +288,17 @@ def test_only_admins_deactivate(client, coordinator_token, seeded_db):
     site = get_site(seeded_db, "Salak")
     res = client.post(f"/api/v1/sites/{site.id}/deactivate", headers=auth(coordinator_token))
     assert res.status_code == 403
+
+
+def test_deactivation_closes_the_sites_open_alerts(client, admin_token, seeded_db):
+    from app.models import Alert
+
+    site = get_site(seeded_db, "Salak")
+    sent = make_alert(seeded_db, site)
+    acked = make_alert(seeded_db, site, state=AlertState.acknowledged)
+    client.post(f"/api/v1/sites/{site.id}/deactivate", headers=auth(admin_token))
+    seeded_db.expire_all()
+    for alert_id in (sent.id, acked.id):
+        alert = seeded_db.get(Alert, alert_id)
+        assert alert.state is AlertState.closed
+        assert alert.close_reason == "site_deactivated"
