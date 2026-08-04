@@ -6,19 +6,21 @@ place the implementation deviates from the SRS design and why.
 
 ## The 11 steps, mapped to code
 
-The SRS describes one reading travelling from a probe to the dashboard. In
-this build the field and transport layers are simulated in software, but the
-reading still passes through every backend stage a hardware reading would.
+The SRS describes one reading travelling from a probe to the dashboard.
+Readings come either from real nodes through the device API or from the
+built-in simulator (for demo sites and nodes without a device key); both
+enter through the same `record_reading()` call, so every backend stage is
+identical for the two.
 
 | # | SRS step | Where it lives here | Notes |
 |---|---|---|---|
 | 1 | Sensing | `backend/app/simulator.py`, `ChannelSim.next_value()` | Generates a plausible value per (site, parameter): wandering baseline, day-curve for air temp/light/humidity, sensor-accuracy noise from SRS 3.2, occasional out-of-band drift episodes. |
 | 2 | Signal conditioning | folded into `ChannelSim` | The gaussian noise term stands in for ADC jitter; there is no analog electronics to condition. |
 | 3 | Control (firmware loop) | `Simulator.run()` | The tick loop plays the role of the ESP32 wake schedule. Real cadence (5/15/30 min) is compressed to `SIM_INTERVAL_SECONDS` (default 10 s) so a demo is watchable. |
-| 4 | Validation | `ChannelSim.next_value()` clamps physical floors | Real firmware discards out-of-range/disconnected-probe values; the simulator never produces them, so this stage is thin by construction. |
-| 5 | Local buffering (SD card) | **not implemented** | Meaningless without hardware or a network that can fail. The schema doesn't preclude it: readings carry their own timestamps, so late-arriving buffered data would ingest cleanly. |
-| 6 | Transmission (MQTT/TLS) | **replaced** by a direct function call | `Simulator.step()` writes `Reading` rows through the same session a paho-mqtt subscriber callback would use. Swapping in real MQTT means adding a subscriber that does exactly what `step()` does per message. |
-| 7 | Ingestion | `Simulator.step()` + `models.Reading` | Validates site/node existence implicitly via FKs, stamps `last_seen` on the node (feeds FR 8.2 health), writes the reading and an audit row (FR 8.1). |
+| 4 | Validation | `backend/app/ingest.py`, `implausible()` / `bad_timestamp()` | Readings from real nodes are checked against physical ranges, DS18B20 error codes, clock skew and retention; failures are rejected per reading and audited, never evaluated. The simulator clamps its own output to physical floors. |
+| 5 | Local buffering (SD card) | device firmware; server side in `routers/ingest.py` | Nodes buffer while offline and flush timestamped batches. The server replays each batch oldest first, drops exact duplicates, and stores late readings without evaluating them so stale data can't move alert state. |
+| 6 | Transmission (MQTT/TLS) | **HTTPS** `POST /api/v1/ingest` with an `X-Device-Key` | Per-node keys (`device_auth.py`) are stored as SHA-256 digests and can be rotated or revoked. HTTPS over WiFi/GSM replaced MQTT: one less broker to run on a small farm. See [DEVICES.md](DEVICES.md). |
+| 7 | Ingestion | `backend/app/ingest.py`, `record_reading()` | The one write path shared by the simulator and the device API: stores the reading, writes the audit row (FR 8.1), runs the rule engine. `last_seen` and heartbeat telemetry feed FR 8.2 health. |
 | 8 | Rule evaluation | `backend/app/rule_engine.py`, `evaluate()` | Runs synchronously right after each write, per SRS "immediately after a write". Fetches the site's crop band, decides Normal/Watch/Alert. |
 | 9 | Alert routing | `backend/app/notifier.py`, `dispatch()` | Fans out to every active operator of the site: dashboard banner always; email/SMS/USSD per the operator's contact details. Enforces the 20-per-channel-per-site-per-day rate limit. |
 | 10 | Visualization | `frontend/app.js` (`renderSite`, `bandPlugin`), `frontend/farm3d.js` | Polls `/api/v1/readings?site_id=…&hours=24` every 30 s, one Chart.js chart per parameter, target band shaded green, out-of-band badge in red. The 3D digital twin (below) renders the same readings as a live WebGL model of the node. |
@@ -214,3 +216,16 @@ The full transition table is `TRANSITIONS` in `state_machine.py`;
 | USSD interactive menu | Real logic, fake gateway (the phone-shaped page plays aggregator) |
 | Auth | Real tokens + RBAC; PBKDF2 instead of the SRS's bcrypt-12, no 2FA — demo-grade on purpose |
 | TLS 1.3, mTLS, HSTS (NFR 3.1) | Out of scope for localhost; nothing in the code assumes plaintext-only |
+
+
+## Background loops
+
+Two asyncio tasks start with the app (`main.lifespan`):
+
+| Loop | Module | Every | Does |
+|---|---|---|---|
+| Maintenance | `app/maintenance.py` | `MAINTENANCE_INTERVAL_SECONDS` | Closes unacknowledged alerts past `ALERT_ACK_TIMEOUT_SECONDS`; every 50th pass prunes readings past retention and expired tokens. Always runs. |
+| Simulator | `app/simulator.py` | `SIM_INTERVAL_SECONDS` | Generates readings for active sites whose node has no device key. Off when `SIM_ENABLED=false`. |
+
+Both survive a failing pass (log, roll back, continue) so a dropped
+managed-database connection can't silently stop alert timeouts or the feed.
