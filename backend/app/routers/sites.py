@@ -23,6 +23,8 @@ from ..models import (
 from ..rule_engine import OPEN_STATES
 from ..schemas import (
     CropProfileOut,
+    NodeCreate,
+    NodeOut,
     SiteBands,
     SiteCard,
     SiteCreate,
@@ -119,6 +121,7 @@ def site_detail(site_id: str, db: Session = Depends(get_db), user: User = Depend
         **card.model_dump(),
         crop_profile=CropProfileOut.model_validate(site.crop_profile),
         thresholds=site_bands(site),
+        nodes=[NodeOut.model_validate(n) for n in site.sensor_nodes],
         operators=[UserOut.model_validate(u) for u in site.operators],
     )
 
@@ -257,3 +260,18 @@ def deactivate_site(site_id: str, db: Session = Depends(get_db), user: User = AD
 @router.post("/sites/{site_id}/reactivate", response_model=SiteDetail)
 def reactivate_site(site_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
     return _set_active(db, site_id, user, True)
+
+
+@router.post("/sites/{site_id}/nodes", response_model=NodeOut, status_code=201)
+def add_node(site_id: str, body: NodeCreate, db: Session = Depends(get_db),
+             user: User = ADMIN_ONLY):
+    """Register an extra sensor node, e.g. a second reservoir or a separate
+    air-quality box in a bigger greenhouse."""
+    site = get_site_or_404(db, site_id, user)
+    if any(n.label == body.label for n in site.sensor_nodes):
+        raise HTTPException(409, f"{site.name} already has a node called {body.label}")
+    node = SensorNode(site=site, label=body.label, connectivity=body.connectivity)
+    db.add(node)
+    audit.log(db, user.username, "node_added", f"{site.name}: {body.label}", site.id)
+    db.commit()
+    return node

@@ -52,7 +52,7 @@ def node_health(db: Session = Depends(get_db), user: User = Depends(current_user
             and (utcnow() - last_seen) < timedelta(seconds=settings.NODE_OFFLINE_AFTER_SECONDS)
         )
         out.append(NodeHealth(
-            site_id=n.site_id, site_name=n.site.name, node_id=n.id,
+            site_id=n.site_id, site_name=n.site.name, node_id=n.id, label=n.label,
             connectivity=n.connectivity, last_seen=n.last_seen, online=online,
         ))
     return out

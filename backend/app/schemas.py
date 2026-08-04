@@ -113,6 +113,7 @@ class SiteBands(BaseModel):
 class SiteDetail(SiteCard):
     crop_profile: CropProfileOut
     thresholds: SiteBands
+    nodes: list["NodeOut"] = []
     operators: list[UserOut]
 
 
@@ -254,10 +255,24 @@ class AuditEntry(BaseModel):
     site_id: str | None
 
 
+class NodeCreate(BaseModel):
+    label: str = Field(min_length=1, max_length=64)
+    connectivity: Connectivity = "wifi"
+
+
+class NodeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    label: str
+    connectivity: str
+    last_seen: datetime | None
+
+
 class NodeHealth(BaseModel):
     site_id: str
     site_name: str
     node_id: str
+    label: str = "Main node"
     connectivity: str
     last_seen: datetime | None
     online: bool

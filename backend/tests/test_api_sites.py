@@ -302,3 +302,36 @@ def test_deactivation_closes_the_sites_open_alerts(client, admin_token, seeded_d
         alert = seeded_db.get(Alert, alert_id)
         assert alert.state is AlertState.closed
         assert alert.close_reason == "site_deactivated"
+
+
+# --- sensor nodes ---
+
+def test_admin_adds_a_second_node(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(admin_token)
+    res = client.post(f"/api/v1/sites/{site.id}/nodes", headers=h,
+                      json={"label": "Air box", "connectivity": "gsm"})
+    assert res.status_code == 201
+    detail = client.get(f"/api/v1/sites/{site.id}", headers=h).json()
+    assert [n["label"] for n in detail["nodes"]] == ["Main node", "Air box"]
+    health = client.get("/api/v1/admin/health", headers=h).json()
+    assert sum(1 for n in health if n["site_name"] == "GSS Maroua Bottle Farm") == 2
+
+
+def test_node_labels_are_unique_per_site(client, admin_token, coordinator_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/nodes"
+    assert client.post(url, headers=auth(admin_token),
+                       json={"label": "Main node"}).status_code == 409
+    assert client.post(url, headers=auth(coordinator_token),
+                       json={"label": "X"}).status_code == 403
+
+
+def test_site_is_online_if_any_node_reports(client, admin_token, seeded_db):
+    from app.models import utcnow
+
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(SensorNode(site=site, label="Air box", last_seen=utcnow()))
+    seeded_db.commit()
+    card = client.get(f"/api/v1/sites/{site.id}", headers=auth(admin_token)).json()
+    assert card["node_online"] is True and card["status"] == "green"
