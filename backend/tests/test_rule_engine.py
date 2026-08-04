@@ -118,3 +118,15 @@ def test_parameters_are_independent_channels(db, site):
     # EC's first excursion is its own Watch, not an escalation of pH's.
     assert alert.state is AlertState.watch
     assert alert.parameter is Parameter.ec
+
+
+def test_plausibility_ranges_cover_every_crop_band():
+    """No built-in crop band may sit outside what a probe can report, or
+    readings needed to leave that band would be rejected at ingestion."""
+    from app.ingest import PLAUSIBLE
+    from app.seed import CROPS
+
+    for crop, bands in CROPS.items():
+        for param, (lo, hi) in bands.items():
+            plo, phi = PLAUSIBLE[Parameter(param)]
+            assert plo <= lo and hi <= phi, (crop, param)
