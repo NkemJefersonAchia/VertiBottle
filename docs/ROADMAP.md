@@ -28,8 +28,8 @@ Items are ticked as they land on `main`.
 - [x] Per-site threshold overrides on top of shared crop profiles
 - [ ] Multiple sensor nodes per site
 - [x] Crop profile CRUD for coordinators
-- [ ] Site deactivation (soft delete) instead of hard removal
-- [ ] Alembic migrations for every schema change
+- [x] Site deactivation (soft delete) instead of hard removal
+- [x] Alembic migrations for every schema change (enforced by a test)
 
 ## Phase 3 — Real sensor ingestion
 

@@ -70,6 +70,13 @@ Register a site (business rule: only administrators).
 Creates the site and its sensor node; the simulator picks it up on the next
 tick, so a new site has live data within seconds.
 
+### POST /sites/{id}/deactivate · POST /sites/{id}/reactivate — admin only
+Soft delete and undo. A deactivated site keeps all its history but drops
+out of `GET /sites` (pass `include_inactive=true` to list it, with
+`status: "inactive"`), is no longer simulated, and has its open alerts
+closed with `close_reason: "site_deactivated"`. Sites are never
+hard-deleted: the audit trail must keep pointing at real rows.
+
 ### PATCH /sites/{id}/thresholds — admin, coordinator
 Partial update of this site's bands: any subset of the 14 `*_min`/`*_max`
 fields, or `crop_name` to switch crop (which clears the site's overrides).
