@@ -6,6 +6,7 @@ from datetime import timedelta
 
 import pytest
 
+from app import maintenance
 from app.config import settings
 from app.models import (
     Alert,
@@ -222,7 +223,7 @@ def test_prune_drops_old_readings_and_reading_audit(seeded_db, monkeypatch):
                            detail="kept", ts=old))
     seeded_db.commit()
 
-    Simulator()._prune_old_data(seeded_db)
+    maintenance.prune_old_data(seeded_db)
     seeded_db.commit()
 
     values = [r.value for r in seeded_db.query(Reading).all()]

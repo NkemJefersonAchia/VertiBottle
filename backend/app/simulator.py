@@ -39,18 +39,15 @@ import asyncio
 import logging
 import math
 import random
-from datetime import timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from . import audit
+from . import maintenance
 from .config import settings
 from .database import session_scope
 from .ingest import record_reading
-from .models import Alert, AlertState, AuditLog, Parameter, Reading, Site, utcnow
-from .security import purge_expired_tokens
-from .state_machine import transition
+from .models import Alert, AlertState, Parameter, Site, utcnow
 
 log = logging.getLogger("vertibottle.simulator")
 
@@ -259,34 +256,10 @@ class Simulator:
         return written
 
     def _housekeeping(self, db: Session) -> None:
-        if settings.RETENTION_HOURS:
-            self._prune_old_data(db)
-        purge_expired_tokens(db)
-
-    def _prune_old_data(self, db: Session) -> None:
-        cutoff = utcnow() - timedelta(hours=settings.RETENTION_HOURS)
-        db.execute(delete(Reading).where(Reading.ts < cutoff))
-        # The per-reading audit rows are the bulk of the audit table; alert and
-        # operator-action audit entries are kept regardless of age.
-        db.execute(delete(AuditLog).where(
-            AuditLog.action == "reading", AuditLog.ts < cutoff))
+        maintenance.housekeeping(db)
 
     def _sweep_ack_timeouts(self, db: Session) -> None:
-        """timeoutExpired: Notification Sent -> Closed when nobody responds
-        within the configured window, so alerts don't sit open forever."""
-        deadline = utcnow() - timedelta(seconds=settings.ALERT_ACK_TIMEOUT_SECONDS)
-        stale = db.scalars(
-            select(Alert).where(
-                Alert.state == AlertState.notification_sent,
-                Alert.notified_at < deadline,
-            )
-        ).all()
-        for alert in stale:
-            transition(alert, AlertState.closed)
-            alert.close_reason = "timeout_expired"
-            audit.log(db, "system", "alert_timeout_closed",
-                      f"{alert.parameter.value} alert unacknowledged for "
-                      f"{settings.ALERT_ACK_TIMEOUT_SECONDS}s", alert.site_id)
+        for alert in maintenance.sweep_ack_timeouts(db):
             # Without an acknowledgement there is no recovery ramp; reset the
             # channel toward its band centre so a timed-out alert doesn't
             # immediately re-raise in an endless unattended loop.
@@ -294,11 +267,6 @@ class Simulator:
             if channel:
                 channel.baseline = (channel.band_min + channel.band_max) / 2
                 channel.drift_ticks_left = 0
-        if stale:
-            # Same invariant as rule_engine: sessions run autoflush=False, so
-            # make the closures visible to the next tick's queries even when
-            # several ticks share one transaction (as the test suite does).
-            db.flush()
 
     async def run(self):
         # The feed must survive a single bad tick. Managed Postgres (e.g.
