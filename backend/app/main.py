@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from . import errors, logging_setup
 from .config import settings
 from .database import engine, session_scope, try_enable_timescale
+from .maintenance import maintenance
 from .models import Base
 from .request_id import RequestIdMiddleware
 from .routers import (
@@ -50,9 +51,11 @@ async def lifespan(app: FastAPI):
         seed(db)
     finally:
         db.close()
+    maintenance.start()
     simulator.start()
     yield
     simulator.stop()
+    maintenance.stop()
 
 
 app = FastAPI(

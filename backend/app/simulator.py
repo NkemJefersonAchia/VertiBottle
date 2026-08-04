@@ -43,7 +43,6 @@ import random
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from . import maintenance
 from .config import settings
 from .database import session_scope
 from .ingest import record_reading
@@ -182,6 +181,7 @@ class ChannelSim:
 class Simulator:
     def __init__(self):
         self.channels: dict[tuple[str, str], ChannelSim] = {}
+        self._sustained: set[tuple[str, str]] = set()
         self.tick = 0
         self._task: asyncio.Task | None = None
 
@@ -214,8 +214,9 @@ class Simulator:
         return modes
 
     def step(self, db: Session) -> int:
-        """One simulation tick: emit readings for every site, run the rule
-        engine, sweep acknowledgement timeouts. Returns readings written."""
+        """One simulation tick: emit readings for every simulated site
+        through the shared ingestion path. Returns readings written.
+        Timeouts and retention are app/maintenance.py's job."""
         sites = db.scalars(
             select(Site).where(Site.active.is_(True)).options(
                 selectinload(Site.crop_profile),
@@ -226,6 +227,16 @@ class Simulator:
         ).all()
         self._ensure_channels(db, sites)
         alert_modes = self._alert_modes(db)
+        # A channel that was sustaining an alert last tick and now has no
+        # alert at all was closed without an acknowledgement (timeout, site
+        # admin). There is no recovery ramp for it, so reset it toward band
+        # centre; otherwise it sits out of band and re-raises forever.
+        for key in self._sustained - alert_modes.keys():
+            channel = self.channels.get(key)
+            if channel:
+                channel.baseline = (channel.band_min + channel.band_max) / 2
+                channel.drift_ticks_left = 0
+        self._sustained = {k for k, (mode, _) in alert_modes.items() if mode == "sustain"}
         written = 0
 
         for site in sites:
@@ -248,28 +259,8 @@ class Simulator:
                 record_reading(db, site, node, param, value)
                 written += 1
 
-        self._sweep_ack_timeouts(db)
-        # Periodically discard readings older than the retention window so the
-        # readings table (and its per-reading audit rows) stays small and
-        # chart queries stay fast on a long-running deployment. Runs every
-        # ~50 ticks, not every tick, to keep the delete cost off the hot path.
-        if self.tick % 50 == 0:
-            self._housekeeping(db)
         self.tick += 1
         return written
-
-    def _housekeeping(self, db: Session) -> None:
-        maintenance.housekeeping(db)
-
-    def _sweep_ack_timeouts(self, db: Session) -> None:
-        for alert in maintenance.sweep_ack_timeouts(db):
-            # Without an acknowledgement there is no recovery ramp; reset the
-            # channel toward its band centre so a timed-out alert doesn't
-            # immediately re-raise in an endless unattended loop.
-            channel = self.channels.get((alert.site_id, alert.parameter.value))
-            if channel:
-                channel.baseline = (channel.band_min + channel.band_max) / 2
-                channel.drift_ticks_left = 0
 
     async def run(self):
         # The feed must survive a single bad tick. Managed Postgres (e.g.

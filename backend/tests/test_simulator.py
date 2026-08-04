@@ -97,7 +97,7 @@ def test_timeout_sweep_closes_stale_notification_sent(seeded_db):
     fresh = make_alert(seeded_db, site, parameter=Parameter.ec, trigger_value=2500)
     seeded_db.commit()
 
-    Simulator()._sweep_ack_timeouts(seeded_db)
+    maintenance.sweep_ack_timeouts(seeded_db)
     seeded_db.commit()
 
     seeded_db.refresh(stale)
@@ -114,7 +114,7 @@ def test_timeout_sweep_ignores_acknowledged(seeded_db):
     acked = make_alert(seeded_db, site, state=AlertState.acknowledged)
     acked.notified_at = utcnow() - timedelta(days=2)
     seeded_db.commit()
-    Simulator()._sweep_ack_timeouts(seeded_db)
+    maintenance.sweep_ack_timeouts(seeded_db)
     seeded_db.commit()
     seeded_db.refresh(acked)
     assert acked.state is AlertState.acknowledged
@@ -190,6 +190,7 @@ def test_timeout_reset_prevents_realert_loop(seeded_db, monkeypatch):
     sim = Simulator()
     for _ in range(4):
         sim.step(seeded_db)
+        maintenance.sweep_ack_timeouts(seeded_db)
     seeded_db.commit()
     seeded_db.expire_all()
     assert seeded_db.get(Alert, stale.id).state is AlertState.closed
@@ -233,7 +234,7 @@ def test_prune_drops_old_readings_and_reading_audit(seeded_db, monkeypatch):
     assert "alert_acknowledged" in actions     # action audit kept regardless
 
 
-def test_housekeeping_runs_on_the_first_tick_and_purges_tokens(seeded_db, monkeypatch):
+def test_housekeeping_runs_on_the_first_pass_and_purges_tokens(seeded_db, monkeypatch):
     from datetime import timedelta
 
     from app.models import AuthToken, User
@@ -246,7 +247,7 @@ def test_housekeeping_runs_on_the_first_tick_and_purges_tokens(seeded_db, monkey
         utcnow() - timedelta(hours=settings.TOKEN_TTL_HOURS + 1))
     seeded_db.commit()
 
-    Simulator().step(seeded_db)  # tick 0 is a housekeeping tick
+    maintenance.Maintenance().run_once(seeded_db)  # pass 0 runs housekeeping
     seeded_db.commit()
     assert seeded_db.get(AuthToken, token) is None
 

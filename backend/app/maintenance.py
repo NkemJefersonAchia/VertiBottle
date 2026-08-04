@@ -5,6 +5,8 @@ come from the simulator, from real nodes, or from both, so they live here
 rather than inside the simulator.
 """
 
+import asyncio
+import logging
 from datetime import timedelta
 
 from sqlalchemy import delete, select
@@ -12,9 +14,16 @@ from sqlalchemy.orm import Session
 
 from . import audit
 from .config import settings
+from .database import session_scope
 from .models import Alert, AlertState, AuditLog, Reading, utcnow
 from .security import purge_expired_tokens
 from .state_machine import transition
+
+log = logging.getLogger("vertibottle.maintenance")
+
+# Bulk deletes are comparatively expensive; run them every this many
+# maintenance passes rather than every pass.
+HOUSEKEEPING_EVERY = 50
 
 
 def sweep_ack_timeouts(db: Session) -> list[Alert]:
@@ -56,3 +65,47 @@ def housekeeping(db: Session) -> None:
     """The slow, bulk-delete part of maintenance; run it rarely."""
     prune_old_data(db)
     purge_expired_tokens(db)
+
+
+class Maintenance:
+    """Background loop: the timeout sweep every pass, housekeeping every
+    HOUSEKEEPING_EVERY passes (including the first, so a restart cleans up
+    straight away)."""
+
+    def __init__(self):
+        self.passes = 0
+        self._task: asyncio.Task | None = None
+
+    def run_once(self, db: Session) -> None:
+        sweep_ack_timeouts(db)
+        if self.passes % HOUSEKEEPING_EVERY == 0:
+            housekeeping(db)
+        self.passes += 1
+
+    async def run(self):
+        # Same resilience as the simulator loop: one failing pass (a dropped
+        # managed-Postgres connection) must not stop alert timeouts forever.
+        while True:
+            db = session_scope()
+            try:
+                self.run_once(db)
+                db.commit()
+            except asyncio.CancelledError:
+                db.rollback()
+                raise
+            except Exception:
+                db.rollback()
+                log.warning("maintenance pass failed; continuing", exc_info=True)
+            finally:
+                db.close()
+            await asyncio.sleep(settings.MAINTENANCE_INTERVAL_SECONDS)
+
+    def start(self):
+        self._task = asyncio.create_task(self.run())
+
+    def stop(self):
+        if self._task:
+            self._task.cancel()
+
+
+maintenance = Maintenance()
