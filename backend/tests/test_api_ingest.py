@@ -77,3 +77,48 @@ def test_implausible_values_are_rejected_individually(client, device, seeded_db)
     assert seeded_db.query(Reading).filter_by(site_id=site.id).count() == 2
     # A broken probe must not open an alert.
     assert seeded_db.query(Alert).filter_by(site_id=site.id).count() == 0
+
+
+def _iso(delta_seconds=0):
+    from datetime import timedelta
+
+    from app.models import utcnow
+    return (utcnow() + timedelta(seconds=delta_seconds)).isoformat()
+
+
+def test_future_and_stale_timestamps_are_rejected(client, device):
+    _, h = device
+    body = post(client, h, {"parameter": "ph", "value": 6.0, "ts": _iso(3600)},
+                {"parameter": "ph", "value": 6.0, "ts": _iso(-100 * 3600)},
+                {"parameter": "ph", "value": 6.0, "ts": _iso(-60)}).json()
+    assert body["accepted"] == 1
+    reasons = {r["index"]: r["reason"] for r in body["rejected"]}
+    assert "future" in reasons[0] and "retention" in reasons[1]
+
+
+def test_duplicates_are_rejected(client, device):
+    _, h = device
+    ts = _iso(-30)
+    assert post(client, h, {"parameter": "ph", "value": 6.0, "ts": ts}).json()["accepted"] == 1
+    again = post(client, h, {"parameter": "ph", "value": 6.0, "ts": ts}).json()
+    assert again["accepted"] == 0 and again["rejected"][0]["reason"] == "duplicate reading"
+
+
+def test_backlog_is_replayed_in_time_order(client, device, seeded_db):
+    site, h = device
+    # Sent newest-first, as a naive buffer flush might: two out-of-band
+    # readings that only escalate if evaluated oldest -> newest.
+    post(client, h, {"parameter": "ph", "value": 4.7, "ts": _iso(-60)},
+         {"parameter": "ph", "value": 4.8, "ts": _iso(-120)})
+    alert = seeded_db.query(Alert).filter_by(site_id=site.id).one()
+    assert alert.state is AlertState.notification_sent
+    assert alert.trigger_value == 4.7
+
+
+def test_late_reading_is_stored_but_does_not_move_alert_state(client, device, seeded_db):
+    site, h = device
+    post(client, h, {"parameter": "ph", "value": 6.0, "ts": _iso(-10)})
+    # An out-of-band value from before the newest reading arrives late.
+    post(client, h, {"parameter": "ph", "value": 4.0, "ts": _iso(-600)})
+    assert seeded_db.query(Reading).filter_by(site_id=site.id).count() == 2
+    assert seeded_db.query(Alert).filter_by(site_id=site.id).count() == 0

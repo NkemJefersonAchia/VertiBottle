@@ -22,16 +22,31 @@ def ingest_readings(body: IngestBatch, node: SensorNode = Depends(current_node),
                     db: Session = Depends(get_db)):
     site = node.site
     accepted, rejected = 0, []
-    for index, item in enumerate(body.readings):
-        reason = ingest.implausible(item.parameter, item.value)
+    # Oldest first, so a node flushing a backlog after a GSM outage replays
+    # history in the order it happened.
+    order = sorted(range(len(body.readings)),
+                   key=lambda i: ingest.normalise_ts(body.readings[i].ts))
+    for index in order:
+        item = body.readings[index]
+        ts = ingest.normalise_ts(item.ts)
+        reason = (ingest.implausible(item.parameter, item.value)
+                  or ingest.bad_timestamp(ts)
+                  or ("duplicate reading" if ingest.is_duplicate(db, node, item.parameter, ts)
+                      else None))
         if reason:
             rejected.append(IngestRejection(index=index, reason=reason))
             continue
-        ingest.record_reading(db, site, node, item.parameter, item.value, item.ts)
+        # A reading older than the newest one on its channel is history: keep
+        # it for the charts and export, but don't let stale data move the
+        # alert state machine backwards.
+        newest = ingest.latest_ts(db, site.id, item.parameter)
+        ingest.record_reading(db, site, node, item.parameter, item.value, ts,
+                              evaluate=newest is None or ts >= newest)
         accepted += 1
+    rejected.sort(key=lambda r: r.index)
     if rejected:
         audit.log(db, "system", "readings_rejected",
-                  f"{node.label}: {len(rejected)} implausible value(s), first: "
+                  f"{node.label}: {len(rejected)} reading(s) rejected, first: "
                   f"{rejected[0].reason}", site.id)
     # Even an all-rejected batch proves the node is alive and talking.
     node.last_seen = utcnow()

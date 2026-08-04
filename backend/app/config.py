@@ -99,6 +99,10 @@ class Settings(BaseSettings):
     LOGIN_MAX_FAILURES: int = 5
     LOGIN_LOCKOUT_MINUTES: int = 15
 
+    # Device ingestion: how far ahead of server time a reading's timestamp
+    # may be before it is treated as a node with a broken clock.
+    INGEST_MAX_CLOCK_SKEW_SECONDS: int = 300
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"

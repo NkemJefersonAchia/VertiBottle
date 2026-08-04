@@ -5,11 +5,13 @@ from a real ESP32 is stored, audited and evaluated exactly like a
 simulated one: sense -> store -> evaluate -> alert -> notify.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import audit, rule_engine
+from .config import settings
 from .models import Parameter, Reading, SensorNode, Site, utcnow
 
 # Values a working probe can physically report. Anything outside is a
@@ -41,13 +43,46 @@ def implausible(parameter: Parameter, value: float) -> str | None:
     return None
 
 
+def normalise_ts(ts: datetime | None) -> datetime:
+    """Arrival time when absent; naive timestamps are taken as UTC (nodes
+    run on UTC, and ESP32 NTP clients have no time zone)."""
+    if ts is None:
+        return utcnow()
+    return ts.replace(tzinfo=UTC) if ts.tzinfo is None else ts.astimezone(UTC)
+
+
+def bad_timestamp(ts: datetime) -> str | None:
+    now = utcnow()
+    if ts > now + timedelta(seconds=settings.INGEST_MAX_CLOCK_SKEW_SECONDS):
+        return "timestamp is in the future (check the node's clock)"
+    if settings.RETENTION_HOURS and ts < now - timedelta(hours=settings.RETENTION_HOURS):
+        return "timestamp is older than the retention window"
+    return None
+
+
+def latest_ts(db: Session, site_id: str, parameter: Parameter) -> datetime | None:
+    ts = db.scalar(select(func.max(Reading.ts)).where(Reading.site_id == site_id,
+                                                      Reading.parameter == parameter))
+    return ts.replace(tzinfo=UTC) if ts is not None and ts.tzinfo is None else ts
+
+
+def is_duplicate(db: Session, node: SensorNode, parameter: Parameter, ts: datetime) -> bool:
+    return db.scalar(select(Reading.id).where(Reading.node_id == node.id,
+                                              Reading.parameter == parameter,
+                                              Reading.ts == ts).limit(1)) is not None
+
+
 def record_reading(db: Session, site: Site, node: SensorNode, parameter: Parameter,
-                   value: float, ts: datetime | None = None) -> Reading:
-    """Store one reading, audit it (FR 8.1) and run the rule engine on it
-    (immediately after the write, SRS 2.1 step 8). Caller commits."""
+                   value: float, ts: datetime | None = None, *,
+                   evaluate: bool = True) -> Reading:
+    """Store one reading, audit it (FR 8.1) and, unless told otherwise, run
+    the rule engine on it (immediately after the write, SRS 2.1 step 8).
+    Caller commits."""
     reading = Reading(site_id=site.id, node_id=node.id, parameter=parameter, value=value,
                       ts=ts or utcnow())
     db.add(reading)
     audit.log(db, "system", "reading", f"{parameter.value}={value:g}", site.id)
-    rule_engine.evaluate(db, reading, site)
+    if evaluate:
+        rule_engine.evaluate(db, reading, site)
+    db.flush()  # later readings in the same batch must see this one
     return reading
