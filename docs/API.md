@@ -77,6 +77,12 @@ out of `GET /sites` (pass `include_inactive=true` to list it, with
 closed with `close_reason: "site_deactivated"`. Sites are never
 hard-deleted: the audit trail must keep pointing at real rows.
 
+### POST /sites/{id}/nodes — admin only
+`{"label": "Air box", "connectivity": "wifi|gsm"}` registers an extra
+sensor node (labels are unique per site). Site detail lists every node
+under `nodes`; a site counts as online when any of its nodes has reported
+recently, and `last_updated` is the most recent contact from any node.
+
 ### PATCH /sites/{id}/thresholds — admin, coordinator
 Partial update of this site's bands: any subset of the 14 `*_min`/`*_max`
 fields, or `crop_name` to switch crop (which clears the site's overrides).

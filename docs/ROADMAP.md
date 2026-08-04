@@ -26,7 +26,7 @@ Items are ticked as they land on `main`.
 
 - [x] Farms / organisations above sites (multi-tenant)
 - [x] Per-site threshold overrides on top of shared crop profiles
-- [ ] Multiple sensor nodes per site
+- [x] Multiple sensor nodes per site
 - [x] Crop profile CRUD for coordinators
 - [x] Site deactivation (soft delete) instead of hard removal
 - [x] Alembic migrations for every schema change (enforced by a test)
