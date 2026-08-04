@@ -250,6 +250,13 @@ class SensorNode(Base):
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow,
                                                  server_default=func.now())
+    # Device credential. Only a SHA-256 of the key is stored (the key is 32
+    # random bytes, so a slow hash adds nothing); the prefix lets an admin
+    # tell keys apart without ever seeing one again.
+    key_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    key_prefix: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    key_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
+                                                            nullable=True)
 
     site: Mapped[Site] = relationship(back_populates="sensor_nodes")
 
