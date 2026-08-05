@@ -11,8 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Parameter, Reading, Role, User, utcnow
-from ..schemas import ParameterSeries, ReadingPoint
+from ..models import Parameter, Reading, ReadingRollup, Role, User, utcnow
+from ..schemas import ParameterSeries, ReadingPoint, RollupPoint, RollupSeries
 from ..security import current_user, require_roles
 from ..tenancy import get_site_or_404
 
@@ -60,6 +60,26 @@ def series(site_id: str,
             points=[ReadingPoint(ts=r.ts, value=r.value) for r in points],
         ))
     return out
+
+
+@router.get("/rollups", response_model=list[RollupSeries])
+def rollup_series(site_id: str,
+                  period: str = Query("hour", pattern="^(hour|day)$"),
+                  days: int = Query(30, ge=1, le=MAX_EXPORT_DAYS),
+                  db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Hourly or daily min/max/mean per parameter, for long-range charts."""
+    get_site_or_404(db, site_id, user)
+    since = utcnow() - timedelta(days=days)
+    rows = db.scalars(
+        select(ReadingRollup)
+        .where(ReadingRollup.site_id == site_id, ReadingRollup.period == period,
+               ReadingRollup.bucket >= since)
+        .order_by(ReadingRollup.bucket)
+    ).all()
+    out = {p: RollupSeries(parameter=p, period=period, points=[]) for p in Parameter}
+    for r in rows:
+        out[r.parameter].points.append(RollupPoint.model_validate(r))
+    return list(out.values())
 
 
 @router.get("/export.csv")

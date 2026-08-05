@@ -362,3 +362,18 @@ class Heartbeat(BaseModel):
     battery_pct: float | None = Field(None, ge=0, le=100)
     rssi_dbm: int | None = Field(None, ge=-130, le=0)
     firmware: str | None = Field(None, max_length=32)
+
+
+class RollupPoint(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    bucket: datetime
+    count: int
+    min: float
+    max: float
+    mean: float
+
+
+class RollupSeries(BaseModel):
+    parameter: Parameter
+    period: str
+    points: list[RollupPoint]

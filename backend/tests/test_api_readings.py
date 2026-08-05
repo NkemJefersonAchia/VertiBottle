@@ -1,5 +1,7 @@
 """Black-box tests for the readings series (dashboard poll) and CSV export."""
 
+from datetime import timedelta
+
 from app.simulator import Simulator
 from tests.conftest import auth, get_site
 
@@ -86,3 +88,21 @@ def test_readings_and_export_of_another_organisation_are_404(client, other_org, 
                       headers=h).status_code == 404
     assert client.get(f"/api/v1/readings/export.csv?site_id={pilot_site.id}",
                       headers=h).status_code == 404
+
+
+def test_rollups_endpoint(client, admin_token, seeded_db):
+    from app import rollups
+    from app.models import utcnow
+
+    Simulator().step(seeded_db)
+    seeded_db.commit()
+    rollups.roll_up_all(seeded_db, now=utcnow() + timedelta(days=2))
+    seeded_db.commit()
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.get(f"/api/v1/readings/rollups?site_id={site.id}&period=day",
+                     headers=auth(admin_token))
+    assert res.status_code == 200
+    ph = next(s for s in res.json() if s["parameter"] == "ph")
+    assert ph["points"][0]["count"] == 1
+    assert client.get(f"/api/v1/readings/rollups?site_id={site.id}&period=week",
+                      headers=auth(admin_token)).status_code == 422
