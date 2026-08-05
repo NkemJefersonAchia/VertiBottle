@@ -1,0 +1,17 @@
+from datetime import UTC, datetime, timedelta
+
+from app.trends import hours_to_edge, slope_per_hour
+
+T0 = datetime(2026, 8, 5, tzinfo=UTC)
+
+
+def test_slope():
+    pts = [(T0 + timedelta(hours=h), 6.0 + 0.1 * h) for h in range(5)]
+    assert abs(slope_per_hour(pts) - 0.1) < 1e-9
+    assert slope_per_hour(pts[:2]) is None
+
+
+def test_hours_to_edge():
+    assert abs(hours_to_edge(6.0, 0.1, 5.5, 6.5) - 5) < 1e-9
+    assert hours_to_edge(6.0, -0.5, 5.5, 6.5) == 1.0
+    assert hours_to_edge(6.0, 0.0, 5.5, 6.5) is None
