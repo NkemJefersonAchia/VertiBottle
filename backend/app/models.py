@@ -282,6 +282,23 @@ class Reading(Base):
     __table_args__ = (Index("ix_readings_site_param_ts", "site_id", "parameter", "ts"),)
 
 
+class ReadingRollup(Base):
+    """Pre-aggregated readings per hour or day. Raw readings are pruned after
+    RETENTION_HOURS; rollups are kept much longer, so a season-long chart
+    reads a few hundred rows instead of hundreds of thousands."""
+
+    __tablename__ = "reading_rollups"
+
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), primary_key=True)
+    parameter: Mapped[Parameter] = mapped_column(Enum(Parameter), primary_key=True)
+    period: Mapped[str] = mapped_column(String(4), primary_key=True)  # "hour" | "day"
+    bucket: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer)
+    min: Mapped[float] = mapped_column(Float)
+    max: Mapped[float] = mapped_column(Float)
+    mean: Mapped[float] = mapped_column(Float)
+
+
 class Alert(Base):
     __tablename__ = "alerts"
 
