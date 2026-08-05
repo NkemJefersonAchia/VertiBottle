@@ -8,9 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Alert, User, utcnow
+from ..models import Alert, Parameter, Reading, User, utcnow
 from ..security import current_user
-from ..tenancy import org_site_ids
+from ..tenancy import get_site_or_404, org_site_ids
+from ..trends import hours_to_edge, slope_per_hour
 
 router = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
 
@@ -48,3 +49,38 @@ def alert_stats(days: int = Query(30, ge=1, le=366), db: Session = Depends(get_d
             mttr_minutes=_minutes((a.raised_at, a.resolved_at) for a in rows),
         ))
     return sorted(out, key=lambda s: -s.alerts)
+
+
+class Trend(BaseModel):
+    parameter: Parameter
+    latest: float | None
+    slope_per_hour: float | None
+    hours_to_edge: float | None
+    warning: bool
+
+
+TREND_WINDOW_HOURS = 6
+TREND_HORIZON_HOURS = 12
+
+
+@router.get("/trends", response_model=list[Trend])
+def trends(site_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Per-parameter drift over the last few hours; `warning` when the band
+    edge would be crossed within TREND_HORIZON_HOURS at the current rate."""
+    site = get_site_or_404(db, site_id, user)
+    since = utcnow() - timedelta(hours=TREND_WINDOW_HOURS)
+    rows = db.execute(select(Reading.parameter, Reading.ts, Reading.value)
+                      .where(Reading.site_id == site_id, Reading.ts >= since)
+                      .order_by(Reading.ts)).all()
+    series: dict[Parameter, list] = {p: [] for p in Parameter}
+    for p, ts, v in rows:
+        series[p].append((ts, v))
+    out = []
+    for p, pts in series.items():
+        slope = slope_per_hour(pts)
+        latest = pts[-1][1] if pts else None
+        eta = hours_to_edge(latest, slope, *site.band(p)) if slope and latest is not None else None
+        out.append(Trend(parameter=p, latest=latest, slope_per_hour=slope,
+                         hours_to_edge=round(eta, 1) if eta is not None else None,
+                         warning=eta is not None and eta <= TREND_HORIZON_HOURS))
+    return out
