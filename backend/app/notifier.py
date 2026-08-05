@@ -16,7 +16,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import audit
+from . import audit, providers
 from .config import settings
 from .models import Alert, Channel, Notification, Site, User, utcnow
 
@@ -98,6 +98,7 @@ def dispatch(db: Session, alert: Alert, site: Site) -> list[Notification]:
             channels.append((Channel.ussd, op.phone, "simulated"))
 
         for channel, recipient, status in channels:
+            message = build_message(alert, site, channel, lang)
             if not _under_daily_limit(db, site.id, channel):
                 audit.log(db, "system", "notification_rate_limited",
                           f"{channel.value} limit reached for site", site.id)
@@ -107,8 +108,10 @@ def dispatch(db: Session, alert: Alert, site: Site) -> list[Notification]:
                 site_id=site.id,
                 channel=channel,
                 recipient=recipient,
-                message=build_message(alert, site, channel, lang),
-                status=status,
+                message=message,
+                status=status if channel is Channel.dashboard else providers.deliver(
+                    channel, recipient, message,
+                    subject=f"VertiBottle alert: {site.name}"),
             )
             db.add(note)
             created.append(note)
