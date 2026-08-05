@@ -14,3 +14,19 @@ def test_alert_stats(client, admin_token, seeded_db):
     seeded_db.commit()
     (row,) = client.get("/api/v1/analytics/alerts", headers=auth(admin_token)).json()
     assert row["alerts"] == 1 and row["mtta_minutes"] == 10.0 and row["mttr_minutes"] == 30.0
+
+
+def test_trends_flag_drift(client, admin_token, seeded_db):
+    from app.models import Parameter, Reading
+
+    site = get_site(seeded_db, "GSS Maroua")
+    lo, hi = site.band(Parameter.ph)
+    now = utcnow()
+    for i in range(5):
+        seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                              parameter=Parameter.ph, value=hi - 0.05 * (5 - i),
+                              ts=now - timedelta(minutes=50 - 10 * i)))
+    seeded_db.commit()
+    res = client.get(f"/api/v1/analytics/trends?site_id={site.id}", headers=auth(admin_token))
+    ph = next(t for t in res.json() if t["parameter"] == "ph")
+    assert ph["warning"] is True
