@@ -314,6 +314,21 @@ class Harvest(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class Dosing(Base):
+    """A nutrient or pH adjustment made to a site's reservoir."""
+
+    __tablename__ = "dosings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    product: Mapped[str] = mapped_column(String(64))  # e.g. "pH down", "Part A"
+    amount: Mapped[float] = mapped_column(Float)
+    unit: Mapped[str] = mapped_column(String(8), default="ml")
+    dosed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Alert(Base):
     __tablename__ = "alerts"
 
