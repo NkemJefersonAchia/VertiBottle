@@ -7,6 +7,8 @@ simulated, exactly as before.
 """
 
 import logging
+import smtplib
+from email.message import EmailMessage
 from typing import Protocol
 
 from .models import Channel
@@ -24,6 +26,26 @@ class SimulatedProvider:
     def send(self, recipient: str, message: str, subject: str = "") -> str:
         log.info("simulated send to %s: %s", recipient, message[:80])
         return "simulated"
+
+
+class SmtpProvider:
+    """Plain SMTP with STARTTLS (works with Gmail app passwords, Mailgun,
+    a local Postfix, ...)."""
+
+    def __init__(self, host: str, port: int, user: str, password: str, sender: str):
+        self.host, self.port, self.user, self.password, self.sender = (
+            host, port, user, password, sender)
+
+    def send(self, recipient: str, message: str, subject: str = "") -> str:
+        msg = EmailMessage()
+        msg["From"], msg["To"], msg["Subject"] = self.sender, recipient, subject or "VertiBottle"
+        msg.set_content(message)
+        with smtplib.SMTP(self.host, self.port, timeout=10) as smtp:
+            smtp.starttls()
+            if self.user:
+                smtp.login(self.user, self.password)
+            smtp.send_message(msg)
+        return "sent"
 
 
 _registry: dict[Channel, Provider] = {}
@@ -45,3 +67,12 @@ def deliver(channel: Channel, recipient: str, message: str, subject: str = "") -
     except Exception:
         log.warning("%s delivery to %s failed", channel.value, recipient, exc_info=True)
         return "failed"
+
+
+def configure_from_settings() -> None:
+    from .config import settings
+
+    if settings.SMTP_HOST:
+        register(Channel.email, SmtpProvider(settings.SMTP_HOST, settings.SMTP_PORT,
+                                             settings.SMTP_USER, settings.SMTP_PASSWORD,
+                                             settings.SMTP_FROM))

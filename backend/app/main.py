@@ -19,7 +19,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import errors, logging_setup
+from . import errors, logging_setup, providers
 from .config import settings
 from .database import engine, session_scope, try_enable_timescale
 from .maintenance import maintenance
@@ -55,6 +55,7 @@ async def lifespan(app: FastAPI):
         seed(db)
     finally:
         db.close()
+    providers.configure_from_settings()
     maintenance.start()
     if settings.SIM_ENABLED:
         simulator.start()

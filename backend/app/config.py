@@ -112,6 +112,13 @@ class Settings(BaseSettings):
     # may be before it is treated as a node with a broken clock.
     INGEST_MAX_CLOCK_SKEW_SECONDS: int = 300
 
+    # Outbound e-mail. Leave SMTP_HOST empty to keep e-mail simulated.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "alerts@vertibottle.local"
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"
