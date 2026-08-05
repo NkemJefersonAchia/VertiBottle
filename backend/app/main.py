@@ -28,6 +28,7 @@ from .request_id import RequestIdMiddleware
 from .routers import (
     admin,
     alerts,
+    analytics,
     auth,
     crops,
     ingest,
@@ -79,6 +80,7 @@ app.include_router(sites.router)
 app.include_router(crops.router)
 app.include_router(readings.router)
 app.include_router(ingest.router)
+app.include_router(analytics.router)
 app.include_router(alerts.router)
 app.include_router(notifications.router)
 app.include_router(ussd.router)
