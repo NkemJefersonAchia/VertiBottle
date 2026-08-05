@@ -4,7 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
@@ -62,3 +62,21 @@ def delete_harvest(site_id: str, harvest_id: str, db: Session = Depends(get_db),
     db.delete(harvest)
     audit.log(db, user.username, "harvest_deleted", f"{site.name}: {harvest.crop_name}", site.id)
     db.commit()
+
+
+class YieldSummary(BaseModel):
+    crop_name: str
+    harvests: int
+    total_kg: float
+
+
+@router.get("/summary", response_model=list[YieldSummary])
+def yield_summary(site_id: str, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """Total yield per crop at this site."""
+    get_site_or_404(db, site_id, user)
+    rows = db.execute(select(Harvest.crop_name, func.count(), func.sum(Harvest.quantity_kg))
+                      .where(Harvest.site_id == site_id)
+                      .group_by(Harvest.crop_name)
+                      .order_by(func.sum(Harvest.quantity_kg).desc())).all()
+    return [YieldSummary(crop_name=c, harvests=n, total_kg=round(t, 2)) for c, n, t in rows]
