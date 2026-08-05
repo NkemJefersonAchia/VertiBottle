@@ -22,6 +22,9 @@ Postgres.app install.
 | `LOGIN_LOCKOUT_MINUTES` | `15` | How long the lock lasts. Admins can clear it early with `POST /admin/users/{id}/unlock`. |
 | `MAINTENANCE_INTERVAL_SECONDS` | `10` | How often the maintenance loop runs the alert-timeout sweep; every 50th pass also prunes old readings and expired tokens. Runs whether or not the simulator does. |
 | `INGEST_MAX_CLOCK_SKEW_SECONDS` | `300` | How far in the future a device reading's timestamp may be before it is rejected as a broken node clock. |
+| `LOCAL_UTC_OFFSET_HOURS` | `1` | Farm local time offset, used for quiet hours. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | empty / `587` | Real e-mail delivery. Empty host keeps e-mail simulated. |
+| `AT_USERNAME` / `AT_API_KEY` / `AT_SENDER_ID` / `AT_SANDBOX` | `sandbox` / empty | Real SMS through Africa's Talking. Empty key keeps SMS simulated. |
 | `LOG_FORMAT` | `text` | `text` for readable terminal lines, `json` for one JSON object per line (log collectors). Every line written while serving a request carries its request id. |
 | `LOG_LEVEL` | `INFO` | Minimum level for the app's own loggers (`vertibottle.*`). One `vertibottle.access` line is written per API request. |
 | `HOST` | `127.0.0.1` | Bind address (used by run.sh). Use `0.0.0.0` to demo to other devices on your network. |
