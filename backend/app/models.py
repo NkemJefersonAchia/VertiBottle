@@ -299,6 +299,21 @@ class ReadingRollup(Base):
     mean: Mapped[float] = mapped_column(Float)
 
 
+class Harvest(Base):
+    """One harvest at a site: what came off, how much, and when."""
+
+    __tablename__ = "harvests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    crop_name: Mapped[str] = mapped_column(String(64))
+    quantity_kg: Mapped[float] = mapped_column(Float)
+    harvested_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Alert(Base):
     __tablename__ = "alerts"
 
