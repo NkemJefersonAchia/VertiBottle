@@ -123,6 +123,10 @@ class User(Base):
     # Login lockout bookkeeping (see LOGIN_MAX_FAILURES).
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Quiet hours (local hour of day, 0-23). Warning-level SMS/e-mail are
+    # held back between start and end; critical alerts always go out.
+    quiet_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quiet_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     organisation_id: Mapped[str] = mapped_column(ForeignKey("organisations.id"), index=True)
     organisation: Mapped[Organisation] = relationship()
