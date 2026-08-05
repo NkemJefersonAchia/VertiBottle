@@ -46,6 +46,8 @@ class UserOut(BaseModel):
     email: str | None
     active: bool
     locked_until: datetime | None = None
+    quiet_start: int | None = None
+    quiet_end: int | None = None
 
 
 class LoginResponse(BaseModel):
@@ -332,6 +334,8 @@ class OperatorUpdate(BaseModel):
     language: Language | None = None
     preferred_channel: Channel | None = None
     active: bool | None = None
+    quiet_start: int | None = Field(None, ge=0, le=23)
+    quiet_end: int | None = Field(None, ge=0, le=23)
 
 
 # --- device ingestion -----------------------------------------------------
