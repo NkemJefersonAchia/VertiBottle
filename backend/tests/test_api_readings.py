@@ -106,3 +106,12 @@ def test_rollups_endpoint(client, admin_token, seeded_db):
     assert ph["points"][0]["count"] == 1
     assert client.get(f"/api/v1/readings/rollups?site_id={site.id}&period=week",
                       headers=auth(admin_token)).status_code == 422
+
+
+def test_summary_endpoint(client, admin_token, seeded_db):
+    Simulator().step(seeded_db)
+    seeded_db.commit()
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.get(f"/api/v1/readings/summary?site_id={site.id}", headers=auth(admin_token))
+    ph = next(s for s in res.json() if s["parameter"] == "ph")
+    assert ph["count"] == 1 and ph["min"] == ph["max"]

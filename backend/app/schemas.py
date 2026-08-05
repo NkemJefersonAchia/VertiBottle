@@ -377,3 +377,13 @@ class RollupSeries(BaseModel):
     parameter: Parameter
     period: str
     points: list[RollupPoint]
+
+
+class ParameterSummary(BaseModel):
+    parameter: Parameter
+    count: int
+    min: float | None
+    max: float | None
+    mean: float | None
+    band_min: float
+    band_max: float

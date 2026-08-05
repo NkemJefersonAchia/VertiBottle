@@ -7,12 +7,12 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Parameter, Reading, ReadingRollup, Role, User, utcnow
-from ..schemas import ParameterSeries, ReadingPoint, RollupPoint, RollupSeries
+from ..schemas import ParameterSeries, ParameterSummary, ReadingPoint, RollupPoint, RollupSeries
 from ..security import current_user, require_roles
 from ..tenancy import get_site_or_404
 
@@ -80,6 +80,26 @@ def rollup_series(site_id: str,
     for r in rows:
         out[r.parameter].points.append(RollupPoint.model_validate(r))
     return list(out.values())
+
+
+@router.get("/summary", response_model=list[ParameterSummary])
+def summary(site_id: str, hours: int = Query(24, ge=1, le=MAX_SERIES_HOURS),
+            db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Min/max/mean per parameter over the window, next to the target band."""
+    site = get_site_or_404(db, site_id, user)
+    since = utcnow() - timedelta(hours=hours)
+    stats = {row[0]: row[1:] for row in db.execute(
+        select(Reading.parameter, func.count(), func.min(Reading.value),
+               func.max(Reading.value), func.avg(Reading.value))
+        .where(Reading.site_id == site_id, Reading.ts >= since)
+        .group_by(Reading.parameter))}
+    out = []
+    for p in Parameter:
+        count, lo, hi, mean = stats.get(p, (0, None, None, None))
+        band_min, band_max = site.band(p)
+        out.append(ParameterSummary(parameter=p, count=count, min=lo, max=hi, mean=mean,
+                                    band_min=band_min, band_max=band_max))
+    return out
 
 
 @router.get("/export.csv")
