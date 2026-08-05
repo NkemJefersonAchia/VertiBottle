@@ -48,6 +48,29 @@ class SmtpProvider:
         return "sent"
 
 
+class AfricasTalkingSms:
+    """SMS through Africa's Talking (covers MTN and Orange Cameroon)."""
+
+    URL = "https://api.africastalking.com/version1/messaging"
+    SANDBOX_URL = "https://api.sandbox.africastalking.com/version1/messaging"
+
+    def __init__(self, username: str, api_key: str, sender: str = "", sandbox: bool = False):
+        self.username, self.api_key, self.sender = username, api_key, sender
+        self.url = self.SANDBOX_URL if sandbox else self.URL
+
+    def send(self, recipient: str, message: str, subject: str = "") -> str:
+        import httpx
+
+        data = {"username": self.username, "to": recipient, "message": message}
+        if self.sender:
+            data["from"] = self.sender
+        res = httpx.post(self.url, data=data, timeout=10,
+                         headers={"apiKey": self.api_key, "Accept": "application/json"})
+        res.raise_for_status()
+        recipients = res.json().get("SMSMessageData", {}).get("Recipients", [])
+        return "sent" if recipients and recipients[0].get("status") == "Success" else "failed"
+
+
 _registry: dict[Channel, Provider] = {}
 
 
@@ -76,3 +99,6 @@ def configure_from_settings() -> None:
         register(Channel.email, SmtpProvider(settings.SMTP_HOST, settings.SMTP_PORT,
                                              settings.SMTP_USER, settings.SMTP_PASSWORD,
                                              settings.SMTP_FROM))
+    if settings.AT_API_KEY:
+        register(Channel.sms, AfricasTalkingSms(settings.AT_USERNAME, settings.AT_API_KEY,
+                                                settings.AT_SENDER_ID, settings.AT_SANDBOX))

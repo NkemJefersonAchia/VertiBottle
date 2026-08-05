@@ -119,6 +119,12 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM: str = "alerts@vertibottle.local"
 
+    # SMS through Africa's Talking. Leave AT_API_KEY empty to keep SMS simulated.
+    AT_USERNAME: str = "sandbox"
+    AT_API_KEY: str = ""
+    AT_SENDER_ID: str = ""
+    AT_SANDBOX: bool = True
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"
