@@ -12,7 +12,7 @@ from datetime import timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from . import audit
+from . import audit, rollups
 from .config import settings
 from .database import session_scope
 from .models import Alert, AlertState, AuditLog, Reading, utcnow
@@ -63,6 +63,7 @@ def prune_old_data(db: Session) -> None:
 
 def housekeeping(db: Session) -> None:
     """The slow, bulk-delete part of maintenance; run it rarely."""
+    rollups.roll_up_all(db)
     prune_old_data(db)
     purge_expired_tokens(db)
 
