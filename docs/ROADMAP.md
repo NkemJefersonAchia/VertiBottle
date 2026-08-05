@@ -42,12 +42,12 @@ Items are ticked as they land on `main`.
 
 ## Phase 4 — Insight
 
-- [ ] Hourly/daily rollups for long-range charts
-- [ ] Summary statistics per site and parameter
-- [ ] Alert analytics (MTTA, MTTR, alerts per site per week)
-- [ ] Trend detection: warn when a parameter is drifting toward its band edge
-- [ ] Harvest log and yield tracking per site
-- [ ] Nutrient dosing log
+- [x] Hourly/daily rollups for long-range charts
+- [x] Summary statistics per site and parameter
+- [x] Alert analytics (MTTA, MTTR, alerts per site per week)
+- [x] Trend detection: warn when a parameter is drifting toward its band edge
+- [x] Harvest log and yield tracking per site
+- [x] Nutrient dosing log
 
 ## Phase 5 — Notifications for real
 

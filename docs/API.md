@@ -132,6 +132,18 @@ already been pruned, so a long window only helps if retention is raised.
 CSV download (`timestamp_utc,site,parameter,value`). The researcher/export
 use case; operators use the charts.
 
+## Insight
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /readings/summary?site_id&hours` | Min/max/mean per parameter next to its band |
+| `GET /readings/rollups?site_id&period=hour\|day&days` | Pre-aggregated series for long-range charts |
+| `GET /analytics/alerts?days` | Alerts, acknowledgements, MTTA and MTTR per site |
+| `GET /analytics/trends?site_id` | Drift rate per parameter and hours until the band edge |
+| `GET · POST /sites/{id}/harvests`, `DELETE …/{harvest_id}` | Harvest log |
+| `GET /sites/{id}/harvests/summary` | Yield totals per crop |
+| `GET · POST /sites/{id}/dosings`, `DELETE …/{dosing_id}` | Nutrient dosing log |
+
 ## Devices
 
 ### POST /ingest — sensor node (`X-Device-Key`)
