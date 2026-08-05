@@ -31,6 +31,7 @@ from .routers import (
     analytics,
     auth,
     crops,
+    dosings,
     harvests,
     ingest,
     notifications,
@@ -83,6 +84,7 @@ app.include_router(readings.router)
 app.include_router(ingest.router)
 app.include_router(analytics.router)
 app.include_router(harvests.router)
+app.include_router(dosings.router)
 app.include_router(alerts.router)
 app.include_router(notifications.router)
 app.include_router(ussd.router)
