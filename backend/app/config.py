@@ -112,6 +112,9 @@ class Settings(BaseSettings):
     # may be before it is treated as a node with a broken clock.
     INGEST_MAX_CLOCK_SKEW_SECONDS: int = 300
 
+    # Farm local time relative to UTC, for quiet hours (Cameroon is UTC+1).
+    LOCAL_UTC_OFFSET_HOURS: int = 1
+
     # Outbound e-mail. Leave SMTP_HOST empty to keep e-mail simulated.
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

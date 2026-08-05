@@ -78,6 +78,19 @@ def _under_daily_limit(db: Session, site_id: str, channel: Channel) -> bool:
     return (count or 0) < settings.NOTIFICATION_DAILY_LIMIT
 
 
+def in_quiet_hours(user: User, hour: int) -> bool:
+    """True when `hour` (0-23, local) falls in the user's quiet window.
+    Windows may wrap midnight, e.g. 22 -> 6."""
+    start, end = user.quiet_start, user.quiet_end
+    if start is None or end is None or start == end:
+        return False
+    return start <= hour < end if start < end else hour >= start or hour < end
+
+
+def _local_hour() -> int:
+    return (utcnow() + timedelta(hours=settings.LOCAL_UTC_OFFSET_HOURS)).hour
+
+
 def dispatch(db: Session, alert: Alert, site: Site) -> list[Notification]:
     """Fan an alert out to every operator of the site on every channel that
     applies to them (activity diagram: fork into dashboard/email/SMS/USSD).
@@ -91,9 +104,13 @@ def dispatch(db: Session, alert: Alert, site: Site) -> list[Notification]:
         channels: list[tuple[Channel, str, str]] = [
             (Channel.dashboard, op.username, "delivered")
         ]
-        if op.email:
+        quiet = alert.severity != "critical" and in_quiet_hours(op, _local_hour())
+        if quiet:
+            audit.log(db, "system", "notification_quiet_hours",
+                      f"{op.username}: only dashboard during quiet hours", site.id)
+        if op.email and not quiet:
             channels.append((Channel.email, op.email, "simulated"))
-        if op.phone:
+        if op.phone and not quiet:
             channels.append((Channel.sms, op.phone, "simulated"))
             channels.append((Channel.ussd, op.phone, "simulated"))
 
