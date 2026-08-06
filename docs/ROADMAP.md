@@ -51,12 +51,13 @@ Items are ticked as they land on `main`.
 
 ## Phase 5 — Notifications for real
 
-- [ ] Pluggable notification provider interface
-- [ ] SMTP e-mail provider
-- [ ] SMS provider adapter with delivery receipts
-- [ ] Quiet hours and per-user channel preferences
-- [ ] Escalation to coordinator when an alert goes unacknowledged
-- [ ] Daily digest
+- [x] Pluggable notification provider interface
+- [x] SMTP e-mail provider
+- [x] SMS provider adapter (Africa's Talking)
+- [ ] SMS delivery receipts
+- [x] Quiet hours and per-user channel preferences
+- [x] Escalation to coordinator when an alert goes unacknowledged
+- [x] Daily digest
 
 ## Phase 6 — Frontend
 
