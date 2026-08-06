@@ -1,0 +1,21 @@
+from datetime import timedelta
+
+from app import maintenance
+from app.config import settings
+from app.models import AlertState, Notification, utcnow
+from tests.conftest import get_site, make_alert
+
+
+def test_unacknowledged_alert_escalates_once(seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    alert = make_alert(seeded_db, site, state=AlertState.notification_sent)
+    alert.notified_at = utcnow() - timedelta(seconds=settings.ESCALATE_AFTER_SECONDS + 5)
+    seeded_db.commit()
+    assert maintenance.escalate_unacknowledged(seeded_db) == 1
+    assert maintenance.escalate_unacknowledged(seeded_db) == 0
+    msgs = seeded_db.query(Notification).filter(Notification.message.like("ESCALATED%")).all()
+    assert msgs
+
+
+def test_escalation_comes_before_timeout():
+    assert settings.ESCALATE_AFTER_SECONDS < settings.ALERT_ACK_TIMEOUT_SECONDS

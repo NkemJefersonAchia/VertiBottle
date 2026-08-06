@@ -114,7 +114,7 @@ class Settings(BaseSettings):
 
     # Escalate an unacknowledged alert to coordinators after this long
     # (0 disables). Should be shorter than ALERT_ACK_TIMEOUT_SECONDS.
-    ESCALATE_AFTER_SECONDS: int = 900
+    ESCALATE_AFTER_SECONDS: int = 300
 
     # Farm local time relative to UTC, for quiet hours (Cameroon is UTC+1).
     LOCAL_UTC_OFFSET_HOURS: int = 1
