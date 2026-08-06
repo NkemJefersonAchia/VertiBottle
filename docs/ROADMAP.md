@@ -69,8 +69,8 @@ Items are ticked as they land on `main`.
 
 ## Phase 7 — Operations
 
-- [ ] Dockerfile and docker-compose for local Postgres
-- [ ] Readiness probe that checks the database
-- [ ] Prometheus metrics endpoint
-- [ ] Backup / restore guide
-- [ ] Load-test script
+- [x] Dockerfile and docker-compose for local Postgres
+- [x] Readiness probe that checks the database
+- [x] Prometheus metrics endpoint
+- [x] Backup / restore guide
+- [x] Load-test script

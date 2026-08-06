@@ -41,3 +41,12 @@ docker compose exec db pg_dump -U vertibottle -Fc vertibottle > backup.dump
 
 Keep at least seven daily dumps and one per month, and test a restore
 once a season.
+
+## Load testing
+
+```bash
+python scripts/loadtest.py --base http://localhost:8000 --key vbk_... --nodes 50
+```
+
+Issue a key for a test node first (see DEVICES.md). Run it against a
+staging copy, not the live farm: it writes real readings.
