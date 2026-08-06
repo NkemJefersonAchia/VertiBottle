@@ -567,3 +567,8 @@ html, body { overflow-x: hidden; }
 .log-form input { width: 120px; }
 .log-list { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 .log-list li { padding: 6px 0; border-top: 1px solid #f0f0f2; }
+
+.trend-note { color: #b26a00; font-weight: 600; margin-left: 6px; }
+.data-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e6e6ea; border-radius: 10px; overflow: hidden; }
+.data-table th, .data-table td { text-align: left; padding: 10px 12px; border-top: 1px solid #f0f0f2; font-size: 14px; }
+.data-table th { background: #fafafb; font-weight: 600; color: #555; border-top: none; }

@@ -61,6 +61,10 @@ const STR = {
     crop: "Crop", connectivity: "Connectivity", create: "Create site",
     thresholds: "Site thresholds", save: "Save", pick_site: "Site",
     th_custom: "Custom for this site", th_reset: "Reset", th_crop_default: "Crop default",
+    nav_analytics: "Analytics", an_title: "Alert analytics", an_sub: "Last 30 days, per site",
+    an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
+    an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
+    trend_warn: "Heading out of range in ~{h} h",
     log_title: "Farm log", log_harvests: "Harvests", log_dosings: "Dosing",
     log_crop: "Crop", log_kg: "kg", log_product: "Product", log_amount: "Amount",
     log_add: "Add", log_empty: "Nothing recorded yet.", log_notes: "Notes",
@@ -128,6 +132,10 @@ const STR = {
     crop: "Culture", connectivity: "Connectivité", create: "Créer le site",
     thresholds: "Seuils du site", save: "Enregistrer", pick_site: "Site",
     th_custom: "Personnalisé pour ce site", th_reset: "Réinitialiser", th_crop_default: "Valeur de la culture",
+    nav_analytics: "Analyses", an_title: "Analyse des alertes", an_sub: "30 derniers jours, par site",
+    an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
+    an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
+    trend_warn: "Sortie de plage dans ~{h} h",
     log_title: "Journal de la ferme", log_harvests: "Récoltes", log_dosings: "Dosage",
     log_crop: "Culture", log_kg: "kg", log_product: "Produit", log_amount: "Quantité",
     log_add: "Ajouter", log_empty: "Rien d'enregistré pour l'instant.", log_notes: "Notes",
@@ -346,6 +354,7 @@ function route() {
   let render;
   if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
   else if (hash.startsWith("#/alerts")) render = () => renderAlerts(view);
+  else if (hash.startsWith("#/analytics")) render = () => renderAnalytics(view);
   else if (hash.startsWith("#/ussd")) render = () => renderUssd(view);
   else if (hash.startsWith("#/admin")) render = () => renderAdmin(view);
   else render = () => renderOverview(view);
@@ -433,10 +442,11 @@ const bandPlugin = {
 };
 
 async function renderSite(view, siteId) {
-  const [site, series, alerts] = await Promise.all([
+  const [site, series, alerts, trends] = await Promise.all([
     api(`/sites/${siteId}`),
     api(`/readings?site_id=${siteId}&hours=24`),
     api(`/alerts?site_id=${siteId}&active=true`),
+    api(`/analytics/trends?site_id=${siteId}`).catch(() => []),
   ]);
 
   // Build the skeleton (and the animated farm scene) only when arriving at
@@ -469,7 +479,8 @@ async function renderSite(view, siteId) {
           <h3>${t("param")[s.parameter]}</h3>
           <span class="value-badge" id="badge-${s.parameter}">—</span>
         </div>
-        <p class="band-note">${t("target")}: ${s.band_min} – ${s.band_max}</p>
+        <p class="band-note">${t("target")}: ${s.band_min} – ${s.band_max}
+          <span class="trend-note" id="trend-${s.parameter}"></span></p>
         <div class="chart-wrap"><canvas></canvas></div>`;
       grid.appendChild(card);
 
@@ -533,6 +544,10 @@ async function renderSite(view, siteId) {
       badge.className = "value-badge " + (s.in_band === null ? "" : s.in_band ? "in" : "out");
     }
   });
+  trends.forEach((tr) => {
+    const el = document.getElementById(`trend-${tr.parameter}`);
+    if (el) el.textContent = tr.warning ? t("trend_warn").replace("{h}", tr.hours_to_edge) : "";
+  });
   if (window.Farm) Farm.push(series, alerts);
 }
 
@@ -580,6 +595,22 @@ async function renderFarmLog(el, siteId, cropName) {
   };
   submit("#harvest-form", "harvests", "quantity_kg");
   submit("#dosing-form", "dosings", "amount");
+}
+
+async function renderAnalytics(view) {
+  const rows = await api("/analytics/alerts?days=30");
+  const mins = (v) => (v == null ? "—" : `${v} ${t("an_min")}`);
+  view.innerHTML = `
+    <h1 class="page-title">${t("an_title")}</h1>
+    <p class="page-sub">${t("an_sub")}</p>
+    ${rows.length ? `
+    <table class="data-table">
+      <thead><tr><th>${t("an_site")}</th><th>${t("an_alerts")}</th><th>${t("an_acked")}</th>
+        <th>${t("an_mtta")}</th><th>${t("an_mttr")}</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td><a href="#/site/${r.site_id}">${escapeHtml(r.site_name)}</a></td>
+        <td>${r.alerts}</td><td>${r.acknowledged}</td><td>${mins(r.mtta_minutes)}</td>
+        <td>${mins(r.mttr_minutes)}</td></tr>`).join("")}</tbody>
+    </table>` : `<p class="muted">${t("an_none")}</p>`}`;
 }
 
 function buildRibbon(alerts) {
