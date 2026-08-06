@@ -358,6 +358,16 @@ let charts = [];
 
 function destroyCharts() { charts.forEach((c) => c.destroy()); charts = []; }
 
+/* Inputs that only carry a placeholder have no accessible name once the
+   user starts typing; give each one an aria-label from its placeholder. */
+function labelFields(root) {
+  root.querySelectorAll("input[placeholder]:not([aria-label]), select:not([aria-label])").forEach((el) => {
+    if (el.closest("label") || (el.id && root.querySelector(`label[for="${el.id}"]`))) return;
+    const name = el.placeholder || el.name;
+    if (name) el.setAttribute("aria-label", name);
+  });
+}
+
 function route() {
   if (!token) return;
   destroyCharts();
@@ -379,7 +389,7 @@ function route() {
   else if (hash.startsWith("#/admin")) render = () => renderAdmin(view);
   else render = () => renderOverview(view);
 
-  render();
+  Promise.resolve(render()).then(() => labelFields(view)).catch(() => {});
   pollBanners();
   // USSD and admin pages don't need chart re-renders every 30 s.
   if (!hash.startsWith("#/ussd") && !hash.startsWith("#/admin")) {
