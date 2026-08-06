@@ -15,6 +15,8 @@ from contextvars import ContextVar
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from . import metrics
+
 HEADER = "X-Request-ID"
 _VALID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
@@ -78,6 +80,7 @@ class RequestIdMiddleware:
             path = scope.get("path", "")
             # Static assets would drown the API lines; only log the API.
             if path.startswith("/api/"):
+                metrics.count_request(scope.get("method", ""), status)
                 access_log.info(
                     "%s %s %d", scope.get("method"), path, status,
                     extra={"method": scope.get("method"), "path": path, "status": status,

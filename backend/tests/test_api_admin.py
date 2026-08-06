@@ -324,3 +324,13 @@ def test_readiness_probe(client, monkeypatch, engine):
 
     monkeypatch.setattr(main, "engine", engine)
     assert client.get("/api/v1/ready").json() == {"ready": True}
+
+
+def test_metrics_endpoint(client, monkeypatch, SessionFactory, seeded_db):
+    from app import main
+
+    monkeypatch.setattr(main, "session_scope", lambda: SessionFactory())
+    client.get("/api/v1/status")
+    body = client.get("/metrics").text
+    assert "vertibottle_sites_active" in body
+    assert 'vertibottle_http_requests_total{method="GET",status="2xx"}' in body
