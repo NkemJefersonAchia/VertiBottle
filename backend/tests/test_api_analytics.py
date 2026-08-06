@@ -25,8 +25,23 @@ def test_trends_flag_drift(client, admin_token, seeded_db):
     for i in range(5):
         seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
                               parameter=Parameter.ph, value=hi - 0.05 * (5 - i),
-                              ts=now - timedelta(minutes=50 - 10 * i)))
+                              ts=now - timedelta(minutes=100 - 20 * i)))
     seeded_db.commit()
     res = client.get(f"/api/v1/analytics/trends?site_id={site.id}", headers=auth(admin_token))
     ph = next(t for t in res.json() if t["parameter"] == "ph")
     assert ph["warning"] is True
+
+
+def test_no_trend_from_minutes_of_data(client, admin_token, seeded_db):
+    from app.models import Parameter, Reading
+
+    site = get_site(seeded_db, "GSS Maroua")
+    lo, hi = site.band(Parameter.ph)
+    now = utcnow()
+    for i in range(5):
+        seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                              parameter=Parameter.ph, value=hi - 0.05 * (5 - i),
+                              ts=now - timedelta(minutes=5 - i)))
+    seeded_db.commit()
+    res = client.get(f"/api/v1/analytics/trends?site_id={site.id}", headers=auth(admin_token))
+    assert not any(t["warning"] for t in res.json())

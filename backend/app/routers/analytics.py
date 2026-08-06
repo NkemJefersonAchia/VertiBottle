@@ -61,6 +61,7 @@ class Trend(BaseModel):
 
 TREND_WINDOW_HOURS = 6
 TREND_HORIZON_HOURS = 12
+MIN_TREND_SPAN_HOURS = 1.0
 
 
 @router.get("/trends", response_model=list[Trend])
@@ -77,7 +78,11 @@ def trends(site_id: str, db: Session = Depends(get_db), user: User = Depends(cur
         series[p].append((ts, v))
     out = []
     for p, pts in series.items():
-        slope = slope_per_hour(pts)
+        # Extrapolating minutes of sensor noise gives nonsense, and light
+        # follows the sun rather than drifting; neither gets a trend.
+        span_h = (pts[-1][0] - pts[0][0]).total_seconds() / 3600 if pts else 0
+        slope = slope_per_hour(pts) if span_h >= MIN_TREND_SPAN_HOURS and p is not Parameter.light \
+            else None
         latest = pts[-1][1] if pts else None
         eta = hours_to_edge(latest, slope, *site.band(p)) if slope and latest is not None else None
         out.append(Trend(parameter=p, latest=latest, slope_per_hour=slope,
