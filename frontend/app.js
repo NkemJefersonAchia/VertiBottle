@@ -76,6 +76,8 @@ const STR = {
     col_battery: "Battery", col_signal: "Signal", col_fw: "Firmware", issue_key: "Issue key",
     key_confirm: "Issue a new device key for this node? Any existing key stops working immediately.",
     key_shown: "Device key (shown once, copy it onto the node now):",
+    crops_manage: "Crop profiles", crop_builtin: "built-in", crop_new: "New crop name",
+    crop_based_on: "based on", crop_delete_confirm: "Delete this crop profile?",
     sites_manage: "Sites", deactivate: "Deactivate", reactivate: "Reactivate", inactive: "inactive",
     deactivate_confirm: "Deactivate this site? Its open alerts are closed and it stops receiving readings.",
     node_health: "Node health", col_node: "Node", col_seen: "Last seen", online: "online", offline: "offline",
@@ -152,6 +154,10 @@ const STR = {
     col_battery: "Batterie", col_signal: "Signal", col_fw: "Micrologiciel", issue_key: "Émettre une clé",
     key_confirm: "Émettre une nouvelle clé pour ce nœud ? L'ancienne cesse de fonctionner immédiatement.",
     key_shown: "Clé de l'appareil (affichée une seule fois, copiez-la sur le nœud) :",
+    crops_manage: "Crop profiles", crop_builtin: "built-in", crop_new: "New crop name",
+    crop_based_on: "based on", crop_delete_confirm: "Delete this crop profile?",
+    crops_manage: "Profils de culture", crop_builtin: "intégré", crop_new: "Nom de la nouvelle culture",
+    crop_based_on: "basé sur", crop_delete_confirm: "Supprimer ce profil de culture ?",
     sites_manage: "Sites", deactivate: "Désactiver", reactivate: "Réactiver", inactive: "inactif",
     deactivate_confirm: "Désactiver ce site ? Ses alertes ouvertes seront fermées et il ne recevra plus de mesures.",
     node_health: "État des nœuds", col_node: "Nœud", col_seen: "Vu le", online: "en ligne", offline: "hors ligne",
@@ -865,6 +871,24 @@ async function renderAdmin(view) {
     </div>
 
     <div class="section">
+      <h2>${t("crops_manage")}</h2>
+      <div class="table-scroll"><table class="table"><tbody>
+      ${crops.map((c) => `<tr>
+        <td><b>${escapeHtml(c.crop_name)}</b></td>
+        <td class="muted">pH ${c.ph_min}–${c.ph_max} · EC ${c.ec_min}–${c.ec_max} · ${c.water_temp_min}–${c.water_temp_max} °C</td>
+        <td>${c.organisation_id ? `<button class="btn-secondary crop-del" data-crop="${c.id}">✕</button>`
+          : `<span class="muted">${t("crop_builtin")}</span>`}</td>
+      </tr>`).join("")}
+      </tbody></table></div>
+      <form id="crop-form" class="filter-row">
+        <input name="crop_name" placeholder="${t("crop_new")}" required maxlength="64">
+        <label class="muted">${t("crop_based_on")} <select name="base">${cropOpts}</select></label>
+        <button class="btn-secondary">${t("create")}</button>
+      </form>
+      <div id="crop-msg"></div>
+    </div>
+
+    <div class="section">
       <h2>${t("sites_manage")}</h2>
       <div class="table-scroll"><table class="table"><tbody>
       ${allSites.map((s) => `<tr>
@@ -953,6 +977,23 @@ async function renderAdmin(view) {
       </div>
       <div class="table-scroll"><table class="table"><tbody id="audit-body"></tbody></table></div>
     </div>`;
+
+  document.getElementById("crop-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const base = crops.find((c) => c.crop_name === f.get("base"));
+    const { id, organisation_id, crop_name, ...bands } = base;
+    try {
+      await api("/crops", { method: "POST", body: JSON.stringify({ ...bands, crop_name: f.get("crop_name").trim().toLowerCase() }) });
+      renderAdmin(view);
+    } catch (err) { document.getElementById("crop-msg").textContent = err.message; }
+  });
+
+  view.querySelectorAll(".crop-del").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm(t("crop_delete_confirm"))) return;
+    try { await api(`/crops/${b.dataset.crop}`, { method: "DELETE" }); renderAdmin(view); }
+    catch (err) { alert(err.message); }
+  }));
 
   view.querySelectorAll(".key-btn").forEach((b) => b.addEventListener("click", async () => {
     if (!confirm(t("key_confirm"))) return;
