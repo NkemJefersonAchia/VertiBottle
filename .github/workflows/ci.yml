@@ -21,6 +21,18 @@ jobs:
       - name: Ruff lint
         run: ruff check backend
 
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: JavaScript syntax
+        run: for f in frontend/*.js; do node --check "$f"; done
+      - name: English and French strings match
+        run: node scripts/check_i18n.mjs
+
   test:
     runs-on: ubuntu-latest
     strategy:

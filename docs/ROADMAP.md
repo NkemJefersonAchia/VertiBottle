@@ -61,11 +61,11 @@ Items are ticked as they land on `main`.
 
 ## Phase 6 — Frontend
 
-- [ ] Accessibility pass (labels, focus, contrast, keyboard)
-- [ ] Complete French translation coverage
-- [ ] Offline-capable PWA shell
-- [ ] Site management and crop editing screens
-- [ ] Analytics dashboard
+- [x] Accessibility pass (labels, focus, contrast, keyboard)
+- [x] Complete French translation coverage
+- [x] Offline-capable PWA shell
+- [x] Site management and crop editing screens
+- [x] Analytics dashboard
 
 ## Phase 7 — Operations
 
