@@ -287,6 +287,8 @@ document.getElementById("logout").addEventListener("click", logoutEverywhere);
 /* ---------------- i18n wiring ---------------- */
 
 function applyI18n() {
+  // Screen readers pick their voice from <html lang>.
+  document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });

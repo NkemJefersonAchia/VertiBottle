@@ -572,3 +572,8 @@ html, body { overflow-x: hidden; }
 .data-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e6e6ea; border-radius: 10px; overflow: hidden; }
 .data-table th, .data-table td { text-align: left; padding: 10px 12px; border-top: 1px solid #f0f0f2; font-size: 14px; }
 .data-table th { background: #fafafb; font-weight: 600; color: #555; border-top: none; }
+
+/* Keyboard focus must always be visible (WCAG 2.4.7). */
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 8px; background: #fff; padding: 8px 12px; border-radius: 6px; z-index: 100; }
+.skip-link:focus { left: 8px; }
