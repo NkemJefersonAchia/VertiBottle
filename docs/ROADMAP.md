@@ -54,7 +54,7 @@ Items are ticked as they land on `main`.
 - [x] Pluggable notification provider interface
 - [x] SMTP e-mail provider
 - [x] SMS provider adapter (Africa's Talking)
-- [ ] SMS delivery receipts
+- [x] SMS delivery receipts
 - [x] Quiet hours and per-user channel preferences
 - [x] Escalation to coordinator when an alert goes unacknowledged
 - [x] Daily digest
