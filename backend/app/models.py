@@ -372,6 +372,8 @@ class Notification(Base):
     status: Mapped[str] = mapped_column(String(16), default="simulated")
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     read: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Provider's message id, used to match delivery receipts.
+    external_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
 
     alert: Mapped[Alert] = relationship(back_populates="notifications")
 
