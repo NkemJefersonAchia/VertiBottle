@@ -17,7 +17,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from . import errors, logging_setup, providers
 from .config import settings
@@ -99,6 +101,17 @@ def status():
     """Liveness probe + whether the TimescaleDB fallback is in effect.
     (timescaledb is None if the lifespan hasn't run, e.g. under TestClient.)"""
     return {"ok": True, "timescaledb": getattr(app.state, "timescale", None)}
+
+
+@app.get("/api/v1/ready", tags=["meta"])
+def ready():
+    """Readiness probe: 200 only when the database answers."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse({"ready": False}, status_code=503)
+    return {"ready": True}
 
 
 class NoStaleCache(StaticFiles):

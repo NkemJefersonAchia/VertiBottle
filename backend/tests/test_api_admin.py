@@ -317,3 +317,10 @@ def test_lifespan_respects_sim_enabled(monkeypatch, engine):
     with TestClient(main.app):
         pass
     assert started == ["maintenance"]
+
+
+def test_readiness_probe(client, monkeypatch, engine):
+    from app import main
+
+    monkeypatch.setattr(main, "engine", engine)
+    assert client.get("/api/v1/ready").json() == {"ready": True}
