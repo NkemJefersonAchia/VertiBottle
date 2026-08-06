@@ -215,6 +215,8 @@ function logout() {
   token = null; me = null;
   localStorage.removeItem("vb_token");
   localStorage.removeItem("vb_me");
+  // Offline copies of API answers belong to the signed-in user.
+  if (window.caches) caches.delete("vb-api-v1");
   showLogin();
 }
 
