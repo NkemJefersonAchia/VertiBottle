@@ -1,0 +1,41 @@
+"""Daily digest: one short summary per coordinator of the last 24 hours."""
+
+from datetime import timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from . import providers
+from .models import Alert, Channel, Harvest, Role, Site, User, utcnow
+
+
+def build_digest(db: Session, organisation_id: str) -> str:
+    since = utcnow() - timedelta(days=1)
+    sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
+                                          Site.active.is_(True)).order_by(Site.name)).all()
+    lines = ["VertiBottle daily summary"]
+    for site in sites:
+        alerts = db.scalar(select(func.count(Alert.id)).where(
+            Alert.site_id == site.id, Alert.created_at >= since, Alert.raised_at.is_not(None)))
+        open_ = db.scalar(select(func.count(Alert.id)).where(
+            Alert.site_id == site.id, Alert.closed_at.is_(None), Alert.resolved_at.is_(None),
+            Alert.raised_at.is_not(None)))
+        kg = db.scalar(select(func.sum(Harvest.quantity_kg)).where(
+            Harvest.site_id == site.id, Harvest.harvested_on >= since)) or 0
+        lines.append(f"- {site.name}: {alerts} alert(s), {open_} open, {kg:g} kg harvested")
+    return "\n".join(lines)
+
+
+def send_digests(db: Session) -> int:
+    """E-mail the digest to every active coordinator/admin with an address."""
+    sent = 0
+    users = db.scalars(select(User).where(User.active.is_(True), User.email.is_not(None),
+                                          User.role.in_((Role.coordinator, Role.admin)))).all()
+    cache: dict[str, str] = {}
+    for u in users:
+        if u.organisation_id not in cache:
+            cache[u.organisation_id] = build_digest(db, u.organisation_id)
+        providers.deliver(Channel.email, u.email, cache[u.organisation_id],
+                          subject="VertiBottle daily summary")
+        sent += 1
+    return sent
