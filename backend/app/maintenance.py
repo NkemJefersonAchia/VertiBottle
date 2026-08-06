@@ -15,7 +15,18 @@ from sqlalchemy.orm import Session
 from . import audit, rollups
 from .config import settings
 from .database import session_scope
-from .models import Alert, AlertState, AuditLog, Reading, utcnow
+from .models import (
+    Alert,
+    AlertState,
+    AuditLog,
+    Channel,
+    Notification,
+    Reading,
+    Role,
+    Site,
+    User,
+    utcnow,
+)
 from .security import purge_expired_tokens
 from .state_machine import transition
 
@@ -50,6 +61,34 @@ def sweep_ack_timeouts(db: Session) -> list[Alert]:
     return list(stale)
 
 
+def escalate_unacknowledged(db: Session) -> int:
+    """Tell the site's coordinators about alerts nobody has acknowledged
+    after ESCALATE_AFTER_SECONDS (well before the timeout closes them).
+    Each alert escalates once. Returns the number escalated."""
+    if not settings.ESCALATE_AFTER_SECONDS:
+        return 0
+    deadline = utcnow() - timedelta(seconds=settings.ESCALATE_AFTER_SECONDS)
+    alerts = db.scalars(select(Alert).where(Alert.state == AlertState.notification_sent,
+                                            Alert.notified_at < deadline,
+                                            Alert.escalated_at.is_(None))).all()
+    for alert in alerts:
+        site = db.get(Site, alert.site_id)
+        coordinators = db.scalars(select(User).where(
+            User.organisation_id == site.organisation_id, User.active.is_(True),
+            User.role.in_((Role.coordinator, Role.admin)))).all()
+        for c in coordinators:
+            db.add(Notification(alert_id=alert.id, site_id=site.id, channel=Channel.dashboard,
+                                recipient=c.username, status="delivered",
+                                message=f"ESCALATED: {alert.parameter.value} alert at "
+                                        f"{site.name} has not been acknowledged."))
+        alert.escalated_at = utcnow()
+        audit.log(db, "system", "alert_escalated",
+                  f"{alert.parameter.value} to {len(coordinators)} coordinator(s)", site.id)
+    if alerts:
+        db.flush()
+    return len(alerts)
+
+
 def prune_old_data(db: Session) -> None:
     """Discard readings (and their per-reading audit rows, the bulk of the
     audit table) older than the retention window. Alert and operator-action
@@ -78,6 +117,7 @@ class Maintenance:
         self._task: asyncio.Task | None = None
 
     def run_once(self, db: Session) -> None:
+        escalate_unacknowledged(db)
         sweep_ack_timeouts(db)
         if self.passes % HOUSEKEEPING_EVERY == 0:
             housekeeping(db)

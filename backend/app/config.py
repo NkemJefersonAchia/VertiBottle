@@ -112,6 +112,10 @@ class Settings(BaseSettings):
     # may be before it is treated as a node with a broken clock.
     INGEST_MAX_CLOCK_SKEW_SECONDS: int = 300
 
+    # Escalate an unacknowledged alert to coordinators after this long
+    # (0 disables). Should be shorter than ALERT_ACK_TIMEOUT_SECONDS.
+    ESCALATE_AFTER_SECONDS: int = 900
+
     # Farm local time relative to UTC, for quiet hours (Cameroon is UTC+1).
     LOCAL_UTC_OFFSET_HOURS: int = 1
 
