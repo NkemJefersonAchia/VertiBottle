@@ -73,6 +73,11 @@ const STR = {
     outbox: "Notification outbox", outbox_sub: "Email, SMS and USSD sends are simulated — this is what would have gone out.",
     col_channel: "Channel", col_recipient: "Recipient", col_message: "Message", col_status: "Status",
     audit: "Audit log", audit_sub: "Append-only. Every reading, alert and action.",
+    col_battery: "Battery", col_signal: "Signal", col_fw: "Firmware", issue_key: "Issue key",
+    key_confirm: "Issue a new device key for this node? Any existing key stops working immediately.",
+    key_shown: "Device key (shown once, copy it onto the node now):",
+    sites_manage: "Sites", deactivate: "Deactivate", reactivate: "Reactivate", inactive: "inactive",
+    deactivate_confirm: "Deactivate this site? Its open alerts are closed and it stops receiving readings.",
     node_health: "Node health", col_node: "Node", col_seen: "Last seen", online: "online", offline: "offline",
     all_actions: "All actions", all_channels: "All channels",
     param: { ph: "pH", ec: "EC (µS/cm)", water_temp: "Water temp (°C)", air_temp: "Air temp (°C)",
@@ -144,6 +149,11 @@ const STR = {
     outbox: "Boîte d'envoi", outbox_sub: "Les envois email, SMS et USSD sont simulés — voici ce qui serait parti.",
     col_channel: "Canal", col_recipient: "Destinataire", col_message: "Message", col_status: "Statut",
     audit: "Journal d'audit", audit_sub: "Inaltérable. Chaque lecture, alerte et action.",
+    col_battery: "Batterie", col_signal: "Signal", col_fw: "Micrologiciel", issue_key: "Émettre une clé",
+    key_confirm: "Émettre une nouvelle clé pour ce nœud ? L'ancienne cesse de fonctionner immédiatement.",
+    key_shown: "Clé de l'appareil (affichée une seule fois, copiez-la sur le nœud) :",
+    sites_manage: "Sites", deactivate: "Désactiver", reactivate: "Réactiver", inactive: "inactif",
+    deactivate_confirm: "Désactiver ce site ? Ses alertes ouvertes seront fermées et il ne recevra plus de mesures.",
     node_health: "État des nœuds", col_node: "Nœud", col_seen: "Vu le", online: "en ligne", offline: "hors ligne",
     all_actions: "Toutes les actions", all_channels: "Tous les canaux",
     param: { ph: "pH", ec: "CE (µS/cm)", water_temp: "Temp. eau (°C)", air_temp: "Temp. air (°C)",
@@ -825,9 +835,10 @@ function isLocked(user) {
 async function renderAdmin(view) {
   if (me.role !== "admin") { view.innerHTML = `<p class="empty">${t("admin_only")}</p>`; return; }
 
-  const [sites, crops, users, outbox, audit, health] = await Promise.all([
+  const [sites, crops, users, outbox, audit, health, allSites] = await Promise.all([
     api("/sites"), api("/crops"), api("/admin/users"),
     api("/notifications/outbox?limit=40"), api("/admin/audit?limit=60"), api("/admin/health"),
+    api("/sites?include_inactive=true"),
   ]);
 
   const cropOpts = crops.map((c) => `<option value="${c.crop_name}">${c.crop_name}</option>`).join("");
@@ -854,6 +865,18 @@ async function renderAdmin(view) {
     </div>
 
     <div class="section">
+      <h2>${t("sites_manage")}</h2>
+      <div class="table-scroll"><table class="table"><tbody>
+      ${allSites.map((s) => `<tr>
+        <td><a href="#/site/${s.id}">${escapeHtml(s.name)}</a>${s.active ? "" : ` <span class="muted">(${t("inactive")})</span>`}</td>
+        <td class="muted">${escapeHtml(s.location)}</td>
+        <td><button class="btn-secondary site-toggle" data-site="${s.id}" data-active="${s.active}">
+          ${s.active ? t("deactivate") : t("reactivate")}</button></td>
+      </tr>`).join("")}
+      </tbody></table></div>
+    </div>
+
+    <div class="section">
       <h2>${t("thresholds")}</h2>
       <div class="filter-row">
         <select id="th-site">${siteOpts}</select>
@@ -867,14 +890,19 @@ async function renderAdmin(view) {
     <div class="section">
       <h2>${t("node_health")}</h2>
       <div class="table-scroll"><table class="table"><thead><tr>
-        <th>${t("col_site")}</th><th>${t("col_node")}</th><th>${t("connectivity")}</th><th>${t("col_seen")}</th><th></th>
+        <th>${t("col_site")}</th><th>${t("col_node")}</th><th>${t("connectivity")}</th><th>${t("col_seen")}</th>
+        <th>${t("col_battery")}</th><th>${t("col_signal")}</th><th>${t("col_fw")}</th><th></th><th></th>
       </tr></thead><tbody>
       ${health.map((h) => `<tr>
         <td>${escapeHtml(h.site_name)}</td>
-        <td class="mono">${h.node_id.slice(0, 8)}</td>
+        <td>${escapeHtml(h.label || "")}<br><span class="mono muted">${h.node_id.slice(0, 8)}</span></td>
         <td>${h.connectivity}</td>
         <td class="muted">${fmtDateTime(h.last_seen)}</td>
+        <td>${h.battery_pct == null ? "—" : `${h.battery_pct}%`}</td>
+        <td>${h.rssi_dbm == null ? "—" : `${h.rssi_dbm} dBm`}</td>
+        <td class="mono">${escapeHtml(h.firmware || "—")}</td>
         <td><span class="online-dot ${h.online ? "on" : "off"}"></span>${h.online ? t("online") : t("offline")}</td>
+        <td><button class="btn-secondary key-btn" data-site="${h.site_id}" data-node="${h.node_id}">${t("issue_key")}</button></td>
       </tr>`).join("")}
       </tbody></table></div>
     </div>
@@ -925,6 +953,19 @@ async function renderAdmin(view) {
       </div>
       <div class="table-scroll"><table class="table"><tbody id="audit-body"></tbody></table></div>
     </div>`;
+
+  view.querySelectorAll(".key-btn").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm(t("key_confirm"))) return;
+    const res = await api(`/sites/${b.dataset.site}/nodes/${b.dataset.node}/key`, { method: "POST" });
+    prompt(t("key_shown"), res.device_key);
+  }));
+
+  view.querySelectorAll(".site-toggle").forEach((b) => b.addEventListener("click", async () => {
+    const active = b.dataset.active === "true";
+    if (active && !confirm(t("deactivate_confirm"))) return;
+    await api(`/sites/${b.dataset.site}/${active ? "deactivate" : "reactivate"}`, { method: "POST" });
+    renderAdmin(view);
+  }));
 
   view.querySelectorAll(".unlock-btn").forEach((b) => b.addEventListener("click", async () => {
     b.disabled = true;
