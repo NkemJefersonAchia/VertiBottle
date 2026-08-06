@@ -12,7 +12,7 @@ from datetime import timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from . import audit, rollups
+from . import audit, digest, rollups
 from .config import settings
 from .database import session_scope
 from .models import (
@@ -114,14 +114,25 @@ class Maintenance:
 
     def __init__(self):
         self.passes = 0
+        self.last_digest_day = None
         self._task: asyncio.Task | None = None
 
     def run_once(self, db: Session) -> None:
         escalate_unacknowledged(db)
         sweep_ack_timeouts(db)
+        self._maybe_send_digest(db)
         if self.passes % HOUSEKEEPING_EVERY == 0:
             housekeeping(db)
         self.passes += 1
+
+    def _maybe_send_digest(self, db: Session) -> None:
+        """Once a day at DIGEST_HOUR (farm local time)."""
+        if settings.DIGEST_HOUR < 0:
+            return
+        local = utcnow() + timedelta(hours=settings.LOCAL_UTC_OFFSET_HOURS)
+        if local.hour == settings.DIGEST_HOUR and self.last_digest_day != local.date():
+            self.last_digest_day = local.date()
+            digest.send_digests(db)
 
     async def run(self):
         # Same resilience as the simulator loop: one failing pass (a dropped

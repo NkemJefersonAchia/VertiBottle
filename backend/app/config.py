@@ -116,6 +116,9 @@ class Settings(BaseSettings):
     # (0 disables). Should be shorter than ALERT_ACK_TIMEOUT_SECONDS.
     ESCALATE_AFTER_SECONDS: int = 300
 
+    # Local hour to send the daily digest e-mail (-1 disables).
+    DIGEST_HOUR: int = 7
+
     # Farm local time relative to UTC, for quiet hours (Cameroon is UTC+1).
     LOCAL_UTC_OFFSET_HOURS: int = 1
 
