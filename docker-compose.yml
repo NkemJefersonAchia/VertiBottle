@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: vertibottle
+      POSTGRES_PASSWORD: vertibottle
+      POSTGRES_DB: vertibottle
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "vertibottle"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://vertibottle:vertibottle@db:5432/vertibottle
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
