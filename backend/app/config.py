@@ -135,6 +135,10 @@ class Settings(BaseSettings):
     AT_SENDER_ID: str = ""
     AT_SANDBOX: bool = True
 
+    # Shared secret in provider callback URLs (delivery receipts). Empty
+    # disables the callbacks.
+    CALLBACK_TOKEN: str = ""
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"
