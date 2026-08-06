@@ -120,15 +120,18 @@ def dispatch(db: Session, alert: Alert, site: Site) -> list[Notification]:
                 audit.log(db, "system", "notification_rate_limited",
                           f"{channel.value} limit reached for site", site.id)
                 continue
+            external_id = None
+            if channel is not Channel.dashboard:
+                status, external_id = providers.deliver_with_id(
+                    channel, recipient, message, subject=f"VertiBottle alert: {site.name}")
             note = Notification(
                 alert_id=alert.id,
                 site_id=site.id,
                 channel=channel,
                 recipient=recipient,
                 message=message,
-                status=status if channel is Channel.dashboard else providers.deliver(
-                    channel, recipient, message,
-                    subject=f"VertiBottle alert: {site.name}"),
+                status=status,
+                external_id=external_id,
             )
             db.add(note)
             created.append(note)
