@@ -61,6 +61,9 @@ const STR = {
     crop: "Crop", connectivity: "Connectivity", create: "Create site",
     thresholds: "Site thresholds", save: "Save", pick_site: "Site",
     th_custom: "Custom for this site", th_reset: "Reset", th_crop_default: "Crop default",
+    log_title: "Farm log", log_harvests: "Harvests", log_dosings: "Dosing",
+    log_crop: "Crop", log_kg: "kg", log_product: "Product", log_amount: "Amount",
+    log_add: "Add", log_empty: "Nothing recorded yet.", log_notes: "Notes",
     operators: "Operators", col_user: "User", col_role: "Role", col_contact: "Contact", col_lang: "Lang", col_site2: "Site",
     locked_until: "Locked until", unlock: "Unlock",
     outbox: "Notification outbox", outbox_sub: "Email, SMS and USSD sends are simulated — this is what would have gone out.",
@@ -125,6 +128,9 @@ const STR = {
     crop: "Culture", connectivity: "Connectivité", create: "Créer le site",
     thresholds: "Seuils du site", save: "Enregistrer", pick_site: "Site",
     th_custom: "Personnalisé pour ce site", th_reset: "Réinitialiser", th_crop_default: "Valeur de la culture",
+    log_title: "Journal de la ferme", log_harvests: "Récoltes", log_dosings: "Dosage",
+    log_crop: "Culture", log_kg: "kg", log_product: "Produit", log_amount: "Quantité",
+    log_add: "Ajouter", log_empty: "Rien d'enregistré pour l'instant.", log_notes: "Notes",
     operators: "Opérateurs", col_user: "Utilisateur", col_role: "Rôle", col_contact: "Contact", col_lang: "Langue", col_site2: "Site",
     locked_until: "Bloqué jusqu'à", unlock: "Débloquer",
     outbox: "Boîte d'envoi", outbox_sub: "Les envois email, SMS et USSD sont simulés — voici ce qui serait parti.",
@@ -450,7 +456,9 @@ async function renderSite(view, siteId) {
         · <span id="site-updated"></span></p>
       <div id="site-ribbon"></div>
       <div id="farm-panel" class="farm-panel"></div>
-      <div class="chart-grid"></div>`;
+      <div class="chart-grid"></div>
+      <section class="farm-log" id="farm-log"></section>`;
+    renderFarmLog(document.getElementById("farm-log"), siteId, site.crop_name);
 
     const grid = view.querySelector(".chart-grid");
     series.forEach((s) => {
@@ -526,6 +534,52 @@ async function renderSite(view, siteId) {
     }
   });
   if (window.Farm) Farm.push(series, alerts);
+}
+
+async function renderFarmLog(el, siteId, cropName) {
+  const [harvests, dosings] = await Promise.all([
+    api(`/sites/${siteId}/harvests`),
+    api(`/sites/${siteId}/dosings`),
+  ]);
+  const list = (rows, fmt) => rows.length
+    ? `<ul class="log-list">${rows.slice(0, 10).map(fmt).join("")}</ul>`
+    : `<p class="muted">${t("log_empty")}</p>`;
+  el.innerHTML = `
+    <h2>${t("log_title")}</h2>
+    <div class="log-grid">
+      <div class="log-card">
+        <h3>${t("log_harvests")}</h3>
+        <form id="harvest-form" class="log-form">
+          <label>${t("log_crop")} <input name="crop_name" required value="${escapeHtml(cropName)}"></label>
+          <label>${t("log_kg")} <input name="quantity_kg" type="number" step="0.1" min="0.1" required></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(harvests, (h) => `<li>${fmtDateTime(h.harvested_on)} · ${escapeHtml(h.crop_name)} · <b>${h.quantity_kg} kg</b></li>`)}
+      </div>
+      <div class="log-card">
+        <h3>${t("log_dosings")}</h3>
+        <form id="dosing-form" class="log-form">
+          <label>${t("log_product")} <input name="product" required></label>
+          <label>${t("log_amount")} <input name="amount" type="number" step="0.1" min="0.1" required></label>
+          <select name="unit" aria-label="unit"><option>ml</option><option>l</option><option>g</option><option>kg</option></select>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(dosings, (d) => `<li>${fmtDateTime(d.dosed_at)} · ${escapeHtml(d.product)} · <b>${d.amount} ${d.unit}</b></li>`)}
+      </div>
+    </div>`;
+  const submit = (formId, path, numeric) => {
+    el.querySelector(formId).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      body[numeric] = Number(body[numeric]);
+      try {
+        await api(`/sites/${siteId}/${path}`, { method: "POST", body: JSON.stringify(body) });
+        renderFarmLog(el, siteId, cropName);
+      } catch (err) { alert(err.message); }
+    });
+  };
+  submit("#harvest-form", "harvests", "quantity_kg");
+  submit("#dosing-form", "dosings", "amount");
 }
 
 function buildRibbon(alerts) {
