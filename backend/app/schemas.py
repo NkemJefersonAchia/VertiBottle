@@ -130,6 +130,12 @@ class SiteCreate(BaseModel):
     connectivity: Connectivity = "wifi"
 
 
+class SiteUpdate(BaseModel):
+    name: PlaceName | None = None
+    location: PlaceName | None = None
+    site_type: SiteType | None = None
+
+
 # Physically possible ranges per parameter. A band edge outside these is a
 # typo (pH 65 instead of 6.5), so it is refused rather than stored.
 PH = Annotated[float, Field(ge=0, le=14)]

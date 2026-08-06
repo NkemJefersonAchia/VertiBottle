@@ -31,6 +31,7 @@ from ..schemas import (
     SiteCard,
     SiteCreate,
     SiteDetail,
+    SiteUpdate,
     ThresholdUpdate,
     UserOut,
 )
@@ -144,6 +145,20 @@ def register_site(body: SiteCreate, db: Session = Depends(get_db), user: User = 
     audit.log(db, user.username, "site_registered",
               f"{body.name} ({body.site_type.value}) in {body.location}, crop={body.crop_name}",
               site.id)
+    db.commit()
+    return site_detail(site.id, db, user)
+
+
+@router.patch("/sites/{site_id}", response_model=SiteDetail)
+def update_site(site_id: str, body: SiteUpdate, db: Session = Depends(get_db),
+                user: User = ADMIN_ONLY):
+    """Rename a site, or correct its location or type."""
+    site = get_site_or_404(db, site_id, user)
+    changes = body.model_dump(exclude_none=True)
+    for field, value in changes.items():
+        setattr(site, field, value)
+    if changes:
+        audit.log(db, user.username, "site_updated", f"{site.name}: {changes}", site.id)
     db.commit()
     return site_detail(site.id, db, user)
 
