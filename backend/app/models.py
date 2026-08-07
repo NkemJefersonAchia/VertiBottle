@@ -10,7 +10,7 @@ for nothing. docs/ARCHITECTURE.md records this and the other divergences.
 
 import enum
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import (
     Boolean,
@@ -303,6 +303,26 @@ class ReadingRollup(Base):
     mean: Mapped[float] = mapped_column(Float)
 
 
+class Batch(Base):
+    """One planting: a crop sown at a site on a date, followed to harvest."""
+
+    __tablename__ = "batches"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    crop_name: Mapped[str] = mapped_column(String(64))
+    planted_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    plants: Mapped[int] = mapped_column(Integer)
+    days_to_harvest: Mapped[int] = mapped_column(Integer, default=45)
+    status: Mapped[str] = mapped_column(String(16), default="growing")  # growing|harvested|failed
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    @property
+    def expected_harvest(self) -> datetime:
+        return ensure_utc(self.planted_on) + timedelta(days=self.days_to_harvest)
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
@@ -316,6 +336,7 @@ class Harvest(Base):
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    batch_id: Mapped[str | None] = mapped_column(ForeignKey("batches.id"), nullable=True)
 
 
 class Dosing(Base):
