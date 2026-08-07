@@ -2,16 +2,17 @@
 viewing, node health. Audit log is read-only by design — there is no write
 endpoint (the backend appends internally) and no update/delete anywhere."""
 
+import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
 from ..config import settings
 from ..database import get_db
-from ..models import AuditLog, Role, SensorNode, Site, User, ensure_utc, utcnow
+from ..models import AuditLog, AuthToken, Role, SensorNode, Site, User, ensure_utc, utcnow
 from ..pagination import Page, paginate
 from ..schemas import AuditEntry, NodeHealth, OperatorCreate, OperatorUpdate, UserOut
 from ..security import ADMIN_ONLY, current_user, hash_password, require_roles
@@ -135,6 +136,21 @@ def update_user(user_id: str, body: OperatorUpdate,
               organisation_id=user.organisation_id)
     db.commit()
     return target
+
+
+@router.post("/users/{user_id}/reset-password")
+def reset_password(user_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Set a temporary password for someone who forgot theirs and sign out
+    all their sessions. The temporary password is returned once."""
+    target = _user_in_org_or_404(db, user_id, user)
+    temporary = secrets.token_urlsafe(9)
+    target.password_hash = hash_password(temporary)
+    target.failed_logins, target.locked_until = 0, None
+    db.execute(delete(AuthToken).where(AuthToken.user_id == target.id))
+    audit.log(db, user.username, "password_reset", target.username, target.site_id,
+              organisation_id=user.organisation_id)
+    db.commit()
+    return {"temporary_password": temporary}
 
 
 @router.post("/users/{user_id}/unlock", response_model=UserOut)

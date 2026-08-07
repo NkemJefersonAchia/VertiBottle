@@ -173,3 +173,24 @@ def test_update_own_profile(client, seeded_db):
                                                            "quiet_end": 6})
     assert res.status_code == 200 and res.json()["language"] == "fr"
     assert client.patch("/api/v1/auth/me", headers=h, json={"role": "admin"}).json()["role"]
+
+
+def test_sessions_list_and_revoke(client, seeded_db):
+    from tests.conftest import auth, login
+
+    a, b = login(client, "admin"), login(client, "admin")
+    sessions = client.get("/api/v1/auth/sessions", headers=auth(a)).json()
+    assert len(sessions) == 2 and sum(s["current"] for s in sessions) == 1
+    other = next(s for s in sessions if not s["current"])
+    assert client.delete(f"/api/v1/auth/sessions/{other['id']}", headers=auth(a)).status_code == 204
+    assert client.get("/api/v1/auth/me", headers=auth(b)).status_code == 401
+
+
+def test_admin_password_reset(client, seeded_db):
+    from app.models import User
+    from tests.conftest import auth, login
+
+    target = seeded_db.query(User).filter_by(username="coordinator").one()
+    res = client.post(f"/api/v1/admin/users/{target.id}/reset-password",
+                      headers=auth(login(client, "admin")))
+    login(client, "coordinator", res.json()["temporary_password"])

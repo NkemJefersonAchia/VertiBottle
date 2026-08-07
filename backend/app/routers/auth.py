@@ -1,9 +1,10 @@
 """Login / identity endpoints. Any of the five seeded demo users can log in
 here; the frontend also uses this as its role switcher."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -97,4 +98,35 @@ def change_password(body: PasswordChange, request: Request,
     keep = request.headers["Authorization"].removeprefix("Bearer ")
     db.execute(delete(AuthToken).where(AuthToken.user_id == user.id, AuthToken.token != keep))
     audit.log(db, user.username, "password_changed", "", organisation_id=user.organisation_id)
+    db.commit()
+
+
+class SessionOut(BaseModel):
+    id: str  # first 8 characters of the token; the token itself is never shown
+    created_at: datetime
+    current: bool
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+def list_sessions(request: Request, user: User = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    """Your signed-in devices, newest first."""
+    mine = request.headers["Authorization"].removeprefix("Bearer ")
+    rows = db.scalars(select(AuthToken).where(AuthToken.user_id == user.id)
+                      .order_by(AuthToken.created_at.desc())).all()
+    return [SessionOut(id=r.token[:8], created_at=r.created_at, current=r.token == mine)
+            for r in rows]
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+def revoke_session(session_id: str, user: User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    """Sign out one of your devices (e.g. a lost phone)."""
+    rows = [r for r in db.scalars(select(AuthToken).where(AuthToken.user_id == user.id))
+            if r.token.startswith(session_id)]
+    if len(session_id) < 8 or len(rows) != 1:
+        raise HTTPException(404, "Session not found")
+    db.delete(rows[0])
+    audit.log(db, user.username, "session_revoked", session_id,
+              organisation_id=user.organisation_id)
     db.commit()
