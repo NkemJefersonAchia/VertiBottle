@@ -59,9 +59,19 @@ def verify_password(password: str, stored: str) -> bool:
     return secrets.compare_digest(digest.hex(), digest_hex)
 
 
+def token_digest(token: str) -> str:
+    """Tokens are stored only as their SHA-256, so a copy of the database
+    (a backup, a leaked dump) cannot be used to sign in as anyone."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def request_token_digest(request: Request) -> str:
+    return token_digest(request.headers.get("Authorization", "").removeprefix("Bearer "))
+
+
 def create_token(db: Session, user: User) -> str:
     token = secrets.token_hex(32)
-    db.add(AuthToken(token=token, user_id=user.id))
+    db.add(AuthToken(token=token_digest(token), user_id=user.id))
     return token
 
 
@@ -69,7 +79,8 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
         raise HTTPException(401, "Missing bearer token")
-    row = db.scalar(select(AuthToken).where(AuthToken.token == auth.removeprefix("Bearer ")))
+    row = db.scalar(select(AuthToken).where(
+        AuthToken.token == token_digest(auth.removeprefix("Bearer "))))
     if row is None or not row.user.active or token_expired(row):
         raise HTTPException(401, "Invalid or expired token")
     return row.user

@@ -1,7 +1,7 @@
 """White-box unit tests for password hashing and token minting."""
 
 from app.models import Organisation, Role, User
-from app.security import create_token, hash_password, verify_password
+from app.security import create_token, hash_password, token_digest, verify_password
 
 
 def test_hash_is_salted_and_not_plaintext():
@@ -85,12 +85,12 @@ def test_purge_expired_tokens_keeps_live_ones(db, monkeypatch):
     db.flush()
     live, stale = create_token(db, user), create_token(db, user)
     db.flush()
-    db.get(AuthToken, stale).created_at = (
+    db.get(AuthToken, token_digest(stale)).created_at = (
         utcnow() - timedelta(hours=settings.TOKEN_TTL_HOURS + 1))
     db.flush()
 
     assert purge_expired_tokens(db) == 1
-    assert db.get(AuthToken, live) is not None
+    assert db.get(AuthToken, token_digest(live)) is not None
 
     monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0)
     assert purge_expired_tokens(db) == 0

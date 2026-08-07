@@ -1,6 +1,7 @@
 """Black-box tests of the auth contract. Only the HTTP surface is used;
 assertions are against documented behaviour (docs/API.md), not internals."""
 
+from app.security import token_digest
 from tests.conftest import auth, login
 
 
@@ -76,7 +77,7 @@ def test_token_expires_after_ttl(client, seeded_db, monkeypatch):
     token = login(client, "school_op")
     assert client.get("/api/v1/auth/me", headers=auth(token)).status_code == 200
 
-    row = seeded_db.get(AuthToken, token)
+    row = seeded_db.get(AuthToken, token_digest(token))
     row.created_at = utcnow() - timedelta(hours=settings.TOKEN_TTL_HOURS, minutes=1)
     seeded_db.commit()
     assert client.get("/api/v1/auth/me", headers=auth(token)).status_code == 401

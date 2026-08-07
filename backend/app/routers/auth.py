@@ -13,7 +13,13 @@ from ..config import settings
 from ..database import get_db
 from ..models import AuthToken, User, ensure_utc, utcnow
 from ..schemas import LoginRequest, LoginResponse, PasswordChange, ProfileUpdate, UserOut
-from ..security import create_token, current_user, hash_password, verify_password
+from ..security import (
+    create_token,
+    current_user,
+    hash_password,
+    request_token_digest,
+    verify_password,
+)
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -78,8 +84,7 @@ def logout(request: Request, user: User = Depends(current_user),
            db: Session = Depends(get_db)):
     """Revoke the token used for this request. Other sessions the same user
     has open (another tablet, the phone) stay signed in."""
-    token = request.headers["Authorization"].removeprefix("Bearer ")
-    db.execute(delete(AuthToken).where(AuthToken.token == token))
+    db.execute(delete(AuthToken).where(AuthToken.token == request_token_digest(request)))
     audit.log(db, user.username, "logout", f"{user.role.value} logged out",
               organisation_id=user.organisation_id)
     db.commit()
@@ -95,7 +100,7 @@ def change_password(body: PasswordChange, request: Request,
     if body.new_password == body.current_password:
         raise HTTPException(400, "New password must be different")
     user.password_hash = hash_password(body.new_password)
-    keep = request.headers["Authorization"].removeprefix("Bearer ")
+    keep = request_token_digest(request)
     db.execute(delete(AuthToken).where(AuthToken.user_id == user.id, AuthToken.token != keep))
     audit.log(db, user.username, "password_changed", "", organisation_id=user.organisation_id)
     db.commit()
@@ -111,7 +116,7 @@ class SessionOut(BaseModel):
 def list_sessions(request: Request, user: User = Depends(current_user),
                   db: Session = Depends(get_db)):
     """Your signed-in devices, newest first."""
-    mine = request.headers["Authorization"].removeprefix("Bearer ")
+    mine = request_token_digest(request)
     rows = db.scalars(select(AuthToken).where(AuthToken.user_id == user.id)
                       .order_by(AuthToken.created_at.desc())).all()
     return [SessionOut(id=r.token[:8], created_at=r.created_at, current=r.token == mine)
