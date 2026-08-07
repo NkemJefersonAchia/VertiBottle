@@ -1,9 +1,9 @@
 /* Service worker: cache the app shell so the dashboard opens with no
    signal, and keep the last API answers so a farmer on a patchy GSM link
-   still sees the most recent readings. Shell: cache-first refreshed in the
-   background. API GETs: network-first, falling back to the cache. */
+   still sees the most recent readings. Everything is network-first, falling
+   back to the cache when offline. */
 
-const SHELL = "vb-shell-v1";
+const SHELL = "vb-shell-v2";
 const API_CACHE = "vb-api-v1";
 const SHELL_FILES = ["/", "/index.html", "/app.js", "/farm3d.js", "/styles.css",
   "/vendor/chart.umd.js", "/vendor/three.module.min.js", "/icon.svg", "/manifest.webmanifest"];
@@ -33,11 +33,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  e.respondWith(caches.match(req).then((hit) => {
-    const network = fetch(req).then((res) => {
-      if (res.ok) caches.open(SHELL).then((c) => c.put(req, res.clone()));
-      return res;
-    });
-    return hit || network;
-  }));
+  // Shell: network first too, so a new release is picked up on the next
+  // load (the server already sends no-cache for the same reason); the cached
+  // copy is only for when there is no connection.
+  e.respondWith(fetch(req).then((res) => {
+    if (res.ok) caches.open(SHELL).then((c) => c.put(req, res.clone()));
+    return res;
+  }).catch(() => caches.match(req).then((hit) => hit || caches.match("/index.html"))));
 });
