@@ -71,6 +71,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    log_tasks: "Tasks", log_task: "Task", log_every: "Repeat every (days)", log_done: "Done",
+    log_overdue: "overdue", log_due_on: "due {d}",
     log_batches: "Growing now", log_plants: "Plants", log_days: "Days to harvest",
     log_due: "due {d}", log_left: "{n} days left", log_mark_done: "Harvested",
     stage: { seedling: "Seedling", vegetative: "Vegetative", mature: "Mature", ready: "Ready to harvest",
@@ -161,6 +163,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
+    log_tasks: "Tâches", log_task: "Tâche", log_every: "Répéter tous les (jours)", log_done: "Fait",
+    log_overdue: "en retard", log_due_on: "prévu le {d}",
     log_batches: "En culture", log_plants: "Plants", log_days: "Jours avant récolte",
     log_due: "prévu le {d}", log_left: "{n} jours restants", log_mark_done: "Récolté",
     stage: { seedling: "Semis", vegetative: "Croissance", mature: "Maturité", ready: "Prêt à récolter",
@@ -624,10 +628,11 @@ async function renderSite(view, siteId) {
 }
 
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches] = await Promise.all([
+  const [harvests, dosings, batches, tasks] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
+    api(`/sites/${siteId}/tasks`),
   ]);
   const growing = batches.filter((b) => b.status === "growing");
   const list = (rows, fmt) => rows.length
@@ -636,6 +641,17 @@ async function renderFarmLog(el, siteId, cropName) {
   el.innerHTML = `
     <h2>${t("log_title")}</h2>
     <div class="log-grid">
+      <div class="log-card">
+        <h3>${t("log_tasks")}</h3>
+        <form id="task-form" class="log-form">
+          <label>${t("log_task")} <input name="title" required maxlength="120"></label>
+          <label>${t("log_every")} <input name="every_days" type="number" min="1"></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(tasks, (k) => `<li class="${k.overdue ? "task-overdue" : ""}"><b>${escapeHtml(k.title)}</b>
+          · <span class="muted">${k.overdue ? t("log_overdue") : t("log_due_on").replace("{d}", fmtDateTime(k.due_on))}</span>
+          <button class="btn-secondary task-done" data-id="${k.id}">${t("log_done")}</button></li>`)}
+      </div>
       <div class="log-card">
         <h3>${t("log_batches")}</h3>
         <form id="batch-form" class="log-form">
@@ -689,6 +705,18 @@ async function renderFarmLog(el, siteId, cropName) {
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
+  el.querySelector("#task-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const body = { title: f.title };
+    if (f.every_days) body.every_days = Number(f.every_days);
+    await api(`/sites/${siteId}/tasks`, { method: "POST", body: JSON.stringify(body) });
+    renderFarmLog(el, siteId, cropName);
+  });
+  el.querySelectorAll(".task-done").forEach((b) => b.addEventListener("click", async () => {
+    await api(`/sites/${siteId}/tasks/${b.dataset.id}/complete`, { method: "POST" });
+    renderFarmLog(el, siteId, cropName);
+  }));
   el.querySelectorAll(".batch-done").forEach((b) => b.addEventListener("click", async () => {
     await api(`/sites/${siteId}/batches/${b.dataset.id}`, { method: "PATCH", body: JSON.stringify({ status: "harvested" }) });
     renderFarmLog(el, siteId, cropName);

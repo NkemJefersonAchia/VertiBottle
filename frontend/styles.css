@@ -577,3 +577,4 @@ html, body { overflow-x: hidden; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; top: 8px; background: #fff; padding: 8px 12px; border-radius: 6px; z-index: 100; }
 .skip-link:focus { left: 8px; }
+.task-overdue b { color: #c0392b; }
