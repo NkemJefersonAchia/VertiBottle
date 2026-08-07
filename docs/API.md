@@ -155,6 +155,7 @@ characters of that digest.
 | `GET /analytics/trends?site_id` | Drift rate per parameter and hours until the band edge |
 | `GET · POST /sites/{id}/harvests`, `DELETE …/{harvest_id}` | Harvest log |
 | `GET /sites/{id}/harvests/summary` | Yield totals per crop |
+| `GET · POST /sites/{id}/batches`, `PATCH …/{batch_id}` | Planting batches with stage, expected harvest and yield |
 | `GET · POST /sites/{id}/dosings`, `DELETE …/{dosing_id}` | Nutrient dosing log |
 
 ## Devices

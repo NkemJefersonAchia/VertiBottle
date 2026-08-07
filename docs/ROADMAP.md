@@ -85,10 +85,11 @@ Items are ticked as they land on `main`.
 
 ## Phase 9 — Crop cycles
 
-- [ ] Planting batches per site (crop, date, quantity)
-- [ ] Growth stages with stage-specific bands
-- [ ] Expected harvest date and days-to-harvest
-- [ ] Link harvests to batches; yield per batch
+- [x] Planting batches per site (crop, date, quantity)
+- [x] Growth stages (from batch age)
+- [ ] Stage-specific target bands
+- [x] Expected harvest date and days-to-harvest
+- [x] Link harvests to batches; yield per batch
 
 ## Phase 10 — Tasks and maintenance
 
