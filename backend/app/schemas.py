@@ -397,3 +397,8 @@ class ParameterSummary(BaseModel):
     mean: float | None
     band_min: float
     band_max: float
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: Password

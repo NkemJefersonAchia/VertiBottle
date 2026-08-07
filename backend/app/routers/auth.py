@@ -11,8 +11,8 @@ from .. import audit
 from ..config import settings
 from ..database import get_db
 from ..models import AuthToken, User, ensure_utc, utcnow
-from ..schemas import LoginRequest, LoginResponse, UserOut
-from ..security import create_token, current_user, verify_password
+from ..schemas import LoginRequest, LoginResponse, PasswordChange, UserOut
+from ..security import create_token, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -68,4 +68,20 @@ def logout(request: Request, user: User = Depends(current_user),
     db.execute(delete(AuthToken).where(AuthToken.token == token))
     audit.log(db, user.username, "logout", f"{user.role.value} logged out",
               organisation_id=user.organisation_id)
+    db.commit()
+
+
+@router.post("/password", status_code=204)
+def change_password(body: PasswordChange, request: Request,
+                    user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Change your own password. Every other session is signed out; the
+    one making the change stays signed in."""
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(400, "Current password is incorrect")
+    if body.new_password == body.current_password:
+        raise HTTPException(400, "New password must be different")
+    user.password_hash = hash_password(body.new_password)
+    keep = request.headers["Authorization"].removeprefix("Bearer ")
+    db.execute(delete(AuthToken).where(AuthToken.user_id == user.id, AuthToken.token != keep))
+    audit.log(db, user.username, "password_changed", "", organisation_id=user.organisation_id)
     db.commit()

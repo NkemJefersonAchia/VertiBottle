@@ -149,3 +149,17 @@ def test_lockout_is_audited(client, admin_token):
         _bad_login(client)
     res = client.get("/api/v1/admin/audit?action=login_locked", headers=auth(admin_token))
     assert "school_op" in res.json()[0]["detail"]
+
+
+def test_change_password_signs_out_other_sessions(client, seeded_db):
+    from tests.conftest import auth, login
+
+    first, second = login(client, "admin"), login(client, "admin")
+    url = "/api/v1/auth/password"
+    assert client.post(url, headers=auth(first), json={
+        "current_password": "wrong", "new_password": "newpass123"}).status_code == 400
+    assert client.post(url, headers=auth(first), json={
+        "current_password": "demo1234", "new_password": "newpass123"}).status_code == 204
+    assert client.get("/api/v1/auth/me", headers=auth(first)).status_code == 200
+    assert client.get("/api/v1/auth/me", headers=auth(second)).status_code == 401
+    login(client, "admin", "newpass123")
