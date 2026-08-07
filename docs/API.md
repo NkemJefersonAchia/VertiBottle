@@ -156,6 +156,8 @@ characters of that digest.
 | `GET · POST /sites/{id}/harvests`, `DELETE …/{harvest_id}` | Harvest log |
 | `GET /sites/{id}/harvests/summary` | Yield totals per crop |
 | `GET · POST /sites/{id}/batches`, `PATCH …/{batch_id}` | Planting batches with stage, expected harvest and yield |
+| `GET · POST /sites/{id}/tasks`, `POST …/{task_id}/complete`, `DELETE …/{task_id}` | Maintenance tasks, optionally recurring |
+| `GET · POST /sites/{id}/nodes/{node_id}/calibrations` | Probe calibrations; the latest offset per parameter corrects ingested readings |
 | `GET · POST /sites/{id}/dosings`, `DELETE …/{dosing_id}` | Nutrient dosing log |
 
 ## Devices

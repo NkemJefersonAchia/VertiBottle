@@ -93,10 +93,11 @@ Items are ticked as they land on `main`.
 
 ## Phase 10 — Tasks and maintenance
 
-- [ ] Recurring maintenance tasks (clean reservoir, calibrate probes)
-- [ ] Task assignment and completion
-- [ ] Overdue task reminders
-- [ ] Probe calibration log
+- [x] Recurring maintenance tasks (clean reservoir, calibrate probes)
+- [x] Task assignment and completion
+- [x] Overdue tasks flagged (audit + site page)
+- [ ] Overdue task notifications to the assignee
+- [x] Probe calibration log
 
 ## Phase 11 — Inventory
 
