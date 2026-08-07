@@ -82,6 +82,8 @@ const STR = {
     col_battery: "Battery", col_signal: "Signal", col_fw: "Firmware", issue_key: "Issue key",
     key_confirm: "Issue a new device key for this node? Any existing key stops working immediately.",
     key_shown: "Device key (shown once, copy it onto the node now):",
+    reset_pw: "Reset password", reset_confirm: "Reset this user's password? They will be signed out everywhere.",
+    reset_shown: "Temporary password (give it to the user; they should change it):",
     crops_manage: "Crop profiles", crop_builtin: "built-in", crop_new: "New crop name",
     crop_based_on: "based on", crop_delete_confirm: "Delete this crop profile?",
     sites_manage: "Sites", deactivate: "Deactivate", reactivate: "Reactivate", inactive: "inactive",
@@ -166,8 +168,12 @@ const STR = {
     col_battery: "Batterie", col_signal: "Signal", col_fw: "Micrologiciel", issue_key: "Émettre une clé",
     key_confirm: "Émettre une nouvelle clé pour ce nœud ? L'ancienne cesse de fonctionner immédiatement.",
     key_shown: "Clé de l'appareil (affichée une seule fois, copiez-la sur le nœud) :",
+    reset_pw: "Reset password", reset_confirm: "Reset this user's password? They will be signed out everywhere.",
+    reset_shown: "Temporary password (give it to the user; they should change it):",
     crops_manage: "Crop profiles", crop_builtin: "built-in", crop_new: "New crop name",
     crop_based_on: "based on", crop_delete_confirm: "Delete this crop profile?",
+    reset_pw: "Réinitialiser le mot de passe", reset_confirm: "Réinitialiser le mot de passe ? L'utilisateur sera déconnecté partout.",
+    reset_shown: "Mot de passe temporaire (à transmettre ; à changer ensuite) :",
     crops_manage: "Profils de culture", crop_builtin: "intégré", crop_new: "Nom de la nouvelle culture",
     crop_based_on: "basé sur", crop_delete_confirm: "Supprimer ce profil de culture ?",
     sites_manage: "Sites", deactivate: "Désactiver", reactivate: "Réactiver", inactive: "inactif",
@@ -1047,7 +1053,8 @@ async function renderAdmin(view) {
         <td>${u.language}</td>
         <td class="muted">${escapeHtml(sites.find((s) => s.id === u.site_id)?.name || "—")}</td>
         <td>${isLocked(u) ? `<span class="muted">${t("locked_until")} ${fmtDateTime(u.locked_until)}</span>
-          <button class="btn-secondary unlock-btn" data-user="${u.id}">${t("unlock")}</button>` : ""}</td>
+          <button class="btn-secondary unlock-btn" data-user="${u.id}">${t("unlock")}</button>` : ""}
+          <button class="btn-secondary reset-btn" data-user="${u.id}">${t("reset_pw")}</button></td>
       </tr>`).join("")}
       </tbody></table></div>
     </div>
@@ -1109,6 +1116,12 @@ async function renderAdmin(view) {
     if (active && !confirm(t("deactivate_confirm"))) return;
     await api(`/sites/${b.dataset.site}/${active ? "deactivate" : "reactivate"}`, { method: "POST" });
     renderAdmin(view);
+  }));
+
+  view.querySelectorAll(".reset-btn").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm(t("reset_confirm"))) return;
+    const res = await api(`/admin/users/${b.dataset.user}/reset-password`, { method: "POST" });
+    prompt(t("reset_shown"), res.temporary_password);
   }));
 
   view.querySelectorAll(".unlock-btn").forEach((b) => b.addEventListener("click", async () => {
