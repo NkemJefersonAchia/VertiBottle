@@ -1,0 +1,13 @@
+from tests.conftest import auth, get_site
+
+
+def test_batch_lifecycle(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    h, url = auth(admin_token), f"/api/v1/sites/{site.id}/batches"
+    b = client.post(url, headers=h, json={"crop_name": "lettuce", "plants": 40,
+                                          "days_to_harvest": 30}).json()
+    assert b["days_left"] in (29, 30) and b["status"] == "growing"
+    client.post(f"/api/v1/sites/{site.id}/harvests", headers=h,
+                json={"crop_name": "lettuce", "quantity_kg": 4.2, "batch_id": b["id"]})
+    b = client.patch(f"{url}/{b['id']}", headers=h, json={"status": "harvested"}).json()
+    assert b["harvested_kg"] == 4.2 and b["status"] == "harvested"

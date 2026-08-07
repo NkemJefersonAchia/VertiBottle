@@ -1,0 +1,94 @@
+"""Planting batches: what is growing at each site and when it is due."""
+
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .. import audit
+from ..database import get_db
+from ..models import Batch, Harvest, User, ensure_utc, utcnow
+from ..security import current_user
+from ..tenancy import get_site_or_404
+
+router = APIRouter(prefix="/api/v1/sites/{site_id}/batches", tags=["batches"])
+
+
+class BatchIn(BaseModel):
+    crop_name: str = Field(min_length=1, max_length=64)
+    plants: int = Field(gt=0, le=100000)
+    planted_on: datetime | None = None
+    days_to_harvest: int = Field(45, ge=1, le=730)
+    notes: str | None = Field(None, max_length=500)
+
+
+class BatchUpdate(BaseModel):
+    status: Literal["growing", "harvested", "failed"] | None = None
+    days_to_harvest: int | None = Field(None, ge=1, le=730)
+    notes: str | None = Field(None, max_length=500)
+
+
+class BatchOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    crop_name: str
+    plants: int
+    planted_on: datetime
+    days_to_harvest: int
+    expected_harvest: datetime
+    days_left: int
+    status: str
+    notes: str | None
+    harvested_kg: float
+
+
+def _out(db: Session, b: Batch) -> BatchOut:
+    kg = db.scalar(select(func.sum(Harvest.quantity_kg)).where(Harvest.batch_id == b.id)) or 0
+    left = (b.expected_harvest - utcnow()).days
+    return BatchOut(id=b.id, crop_name=b.crop_name, plants=b.plants,
+                    planted_on=ensure_utc(b.planted_on), days_to_harvest=b.days_to_harvest,
+                    expected_harvest=b.expected_harvest, days_left=max(left, 0),
+                    status=b.status, notes=b.notes, harvested_kg=round(kg, 2))
+
+
+def _batch_or_404(db: Session, site_id: str, batch_id: str) -> Batch:
+    batch = db.get(Batch, batch_id)
+    if batch is None or batch.site_id != site_id:
+        raise HTTPException(404, "Batch not found")
+    return batch
+
+
+@router.get("", response_model=list[BatchOut])
+def list_batches(site_id: str, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    rows = db.scalars(select(Batch).where(Batch.site_id == site_id)
+                      .order_by(Batch.planted_on.desc())).all()
+    return [_out(db, b) for b in rows]
+
+
+@router.post("", response_model=BatchOut, status_code=201)
+def create_batch(site_id: str, body: BatchIn, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    site = get_site_or_404(db, site_id, user)
+    batch = Batch(site_id=site.id, **body.model_dump(exclude={"planted_on"}),
+                  planted_on=body.planted_on or utcnow())
+    db.add(batch)
+    audit.log(db, user.username, "batch_planted",
+              f"{site.name}: {body.plants} {body.crop_name}", site.id)
+    db.commit()
+    return _out(db, batch)
+
+
+@router.patch("/{batch_id}", response_model=BatchOut)
+def update_batch(site_id: str, batch_id: str, body: BatchUpdate,
+                 db: Session = Depends(get_db), user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    batch = _batch_or_404(db, site_id, batch_id)
+    for field, value in body.model_dump(exclude_none=True).items():
+        setattr(batch, field, value)
+    db.commit()
+    return _out(db, batch)

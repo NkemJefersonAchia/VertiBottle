@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Harvest, User, utcnow
+from ..models import Batch, Harvest, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -21,6 +21,7 @@ class HarvestIn(BaseModel):
     quantity_kg: float = Field(gt=0, le=100000)
     harvested_on: datetime | None = None
     notes: str | None = Field(None, max_length=500)
+    batch_id: str | None = None
 
 
 class HarvestOut(HarvestIn):
@@ -42,6 +43,10 @@ def list_harvests(site_id: str, db: Session = Depends(get_db),
 def record_harvest(site_id: str, body: HarvestIn, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
     site = get_site_or_404(db, site_id, user)
+    if body.batch_id:
+        batch = db.get(Batch, body.batch_id)
+        if batch is None or batch.site_id != site.id:
+            raise HTTPException(400, "Unknown batch_id")
     harvest = Harvest(site_id=site.id, recorded_by=user.id,
                       **body.model_dump(exclude={"harvested_on"}),
                       harvested_on=body.harvested_on or utcnow())
