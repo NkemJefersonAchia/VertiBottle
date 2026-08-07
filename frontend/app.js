@@ -15,6 +15,11 @@ const STR = {
     try_role: "Choose a demo account to explore", logout: "Log out",
     login_hint: "Or explore the demo: pick a role below to sign in as that user.",
     username: "Username", password: "Password", sign_in: "Sign in",
+    profile: "Your profile", pf_details: "Details", pf_name: "Name", pf_email: "E-mail",
+    pf_lang: "Language", pf_quiet: "Quiet hours (no SMS or e-mail for warnings)", pf_from: "from", pf_to: "to",
+    pf_saved: "Saved.", pf_password: "Change password", pf_current: "Current password",
+    pf_new: "New password (8+ characters)", pf_sessions: "Signed-in devices", pf_this: "this device",
+    pf_signout: "Sign out", pf_none: "none",
     chip_school: "School operator", chip_cb: "CB operator", chip_coord: "Coordinator",
     chip_agro: "Agronomist", chip_admin: "Administrator",
     banner_alert: "Alert at {site}: {param} is {val}, outside the target band {band}. Action is needed.",
@@ -94,6 +99,11 @@ const STR = {
     try_role: "Choisissez un compte de démonstration", logout: "Déconnexion",
     login_hint: "Ou explorez la démo : choisissez un rôle ci-dessous pour vous connecter en tant que cet utilisateur.",
     username: "Nom d'utilisateur", password: "Mot de passe", sign_in: "Se connecter",
+    profile: "Votre profil", pf_details: "Informations", pf_name: "Nom", pf_email: "E-mail",
+    pf_lang: "Langue", pf_quiet: "Heures calmes (pas de SMS ni d'e-mail pour les avertissements)", pf_from: "de", pf_to: "à",
+    pf_saved: "Enregistré.", pf_password: "Changer le mot de passe", pf_current: "Mot de passe actuel",
+    pf_new: "Nouveau mot de passe (8 caractères min.)", pf_sessions: "Appareils connectés", pf_this: "cet appareil",
+    pf_signout: "Déconnecter", pf_none: "aucune",
     chip_school: "Opérateur scolaire", chip_cb: "Opérateur CB", chip_coord: "Coordinateur",
     chip_agro: "Agronome", chip_admin: "Administrateur",
     banner_alert: "Alerte {site} : {param} = {val}, hors de la plage cible {band}. Une intervention est nécessaire.",
@@ -402,6 +412,7 @@ function route() {
   if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
   else if (hash.startsWith("#/alerts")) render = () => renderAlerts(view);
   else if (hash.startsWith("#/analytics")) render = () => renderAnalytics(view);
+  else if (hash.startsWith("#/profile")) render = () => renderProfile(view);
   else if (hash.startsWith("#/ussd")) render = () => renderUssd(view);
   else if (hash.startsWith("#/admin")) render = () => renderAdmin(view);
   else render = () => renderOverview(view);
@@ -409,7 +420,7 @@ function route() {
   Promise.resolve(render()).then(() => labelFields(view)).catch(() => {});
   pollBanners();
   // USSD and admin pages don't need chart re-renders every 30 s.
-  if (!hash.startsWith("#/ussd") && !hash.startsWith("#/admin")) {
+  if (!["#/ussd", "#/admin", "#/profile"].some((p) => hash.startsWith(p))) {
     pollTimer = setInterval(() => { render(); pollBanners(); }, POLL_MS);
   } else {
     pollTimer = setInterval(pollBanners, POLL_MS);
@@ -642,6 +653,69 @@ async function renderFarmLog(el, siteId, cropName) {
   };
   submit("#harvest-form", "harvests", "quantity_kg");
   submit("#dosing-form", "dosings", "amount");
+}
+
+async function renderProfile(view) {
+  const [user, sessions] = await Promise.all([api("/auth/me"), api("/auth/sessions")]);
+  const hours = (sel) => [`<option value="">${t("pf_none")}</option>`]
+    .concat([...Array(24).keys()].map((h) => `<option value="${h}" ${sel === h ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`)).join("");
+  view.innerHTML = `
+    <h1 class="page-title">${t("profile")}</h1>
+    <p class="page-sub">${escapeHtml(user.username)} · ${t("role")[user.role] || user.role}</p>
+    <div class="section"><h2>${t("pf_details")}</h2>
+      <form id="pf-form" class="log-form">
+        <label>${t("pf_name")} <input name="name" value="${escapeHtml(user.name)}" required></label>
+        <label>${t("pf_email")} <input name="email" type="email" value="${escapeHtml(user.email || "")}"></label>
+        <label>${t("pf_lang")} <select name="language"><option value="en" ${user.language === "en" ? "selected" : ""}>English</option>
+          <option value="fr" ${user.language === "fr" ? "selected" : ""}>Français</option></select></label>
+        <label>${t("pf_quiet")} <span>${t("pf_from")} <select name="quiet_start">${hours(user.quiet_start)}</select>
+          ${t("pf_to")} <select name="quiet_end">${hours(user.quiet_end)}</select></span></label>
+        <button class="btn-secondary">${t("save")}</button>
+      </form><div id="pf-msg" class="muted"></div>
+    </div>
+    <div class="section"><h2>${t("pf_password")}</h2>
+      <form id="pw-form" class="log-form">
+        <label>${t("pf_current")} <input name="current_password" type="password" autocomplete="current-password" required></label>
+        <label>${t("pf_new")} <input name="new_password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn-secondary">${t("save")}</button>
+      </form><div id="pw-msg" class="muted"></div>
+    </div>
+    <div class="section"><h2>${t("pf_sessions")}</h2>
+      <table class="table"><tbody>${sessions.map((x) => `<tr>
+        <td class="mono">${x.id}…</td><td class="muted">${fmtDateTime(x.created_at)}</td>
+        <td>${x.current ? `<span class="muted">${t("pf_this")}</span>`
+          : `<button class="btn-secondary sess-btn" data-id="${x.id}">${t("pf_signout")}</button>`}</td>
+      </tr>`).join("")}</tbody></table>
+    </div>`;
+
+  document.getElementById("pf-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const body = { name: f.name, language: f.language };
+    if (f.email) body.email = f.email;
+    if (f.quiet_start !== "" && f.quiet_end !== "") {
+      body.quiet_start = Number(f.quiet_start); body.quiet_end = Number(f.quiet_end);
+    }
+    const msg = document.getElementById("pf-msg");
+    try {
+      me = await api("/auth/me", { method: "PATCH", body: JSON.stringify(body) });
+      localStorage.setItem("vb_me", JSON.stringify(me));
+      document.getElementById("whoami").textContent = me.name;
+      msg.textContent = t("pf_saved");
+    } catch (err) { msg.textContent = err.message; }
+  });
+  document.getElementById("pw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("pw-msg");
+    try {
+      await api("/auth/password", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+      e.target.reset(); msg.textContent = t("pf_saved");
+    } catch (err) { msg.textContent = err.message; }
+  });
+  view.querySelectorAll(".sess-btn").forEach((b) => b.addEventListener("click", async () => {
+    await api(`/auth/sessions/${b.dataset.id}`, { method: "DELETE" });
+    renderProfile(view);
+  }));
 }
 
 async function renderAnalytics(view) {
