@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from . import audit, rule_engine
 from .config import settings
-from .models import Parameter, Reading, SensorNode, Site, utcnow
+from .models import Calibration, Parameter, Reading, SensorNode, Site, utcnow
 
 # Values a working probe can physically report. Anything outside is a
 # broken or disconnected sensor (a floating pH input reads ~0 or ~14+, a
@@ -41,6 +41,15 @@ def implausible(parameter: Parameter, value: float) -> str | None:
     if not lo <= value <= hi:
         return f"{value:g} is outside the physical range {lo:g}-{hi:g}"
     return None
+
+
+def calibration_offsets(db: Session, node: SensorNode) -> dict[Parameter, float]:
+    """The most recent calibration offset per parameter for this node."""
+    offsets: dict[Parameter, float] = {}
+    for cal in db.scalars(select(Calibration).where(Calibration.node_id == node.id)
+                          .order_by(Calibration.done_at.desc())):
+        offsets.setdefault(cal.parameter, cal.offset)
+    return offsets
 
 
 def normalise_ts(ts: datetime | None) -> datetime:

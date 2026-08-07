@@ -142,3 +142,12 @@ def test_heartbeat_validates_telemetry(client, device):
     assert client.post("/api/v1/ingest/heartbeat", headers=h,
                        json={"rssi_dbm": 20}).status_code == 422
     assert client.post("/api/v1/ingest/heartbeat", json={}).status_code == 401
+
+
+def test_calibration_offset_is_applied(client, device, admin_token, seeded_db):
+    site, h = device
+    client.post(f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/calibrations",
+                headers=auth(admin_token),
+                json={"parameter": "ph", "reference_value": 7.0, "measured_value": 6.8})
+    post(client, h, {"parameter": "ph", "value": 6.0})
+    assert seeded_db.query(Reading).filter_by(site_id=site.id).one().value == 6.2

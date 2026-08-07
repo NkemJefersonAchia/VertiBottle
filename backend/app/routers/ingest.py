@@ -24,10 +24,14 @@ def ingest_readings(body: IngestBatch, node: SensorNode = Depends(current_node),
     accepted, rejected = 0, []
     # Oldest first, so a node flushing a backlog after a GSM outage replays
     # history in the order it happened.
+    offsets = ingest.calibration_offsets(db, node)
     order = sorted(range(len(body.readings)),
                    key=lambda i: ingest.normalise_ts(body.readings[i].ts))
     for index in order:
         item = body.readings[index]
+        # Plausibility is judged on the raw probe output; the stored value
+        # is corrected by the node's latest calibration for that parameter.
+        value = round(item.value + offsets.get(item.parameter, 0.0), 4)
         ts = ingest.normalise_ts(item.ts)
         reason = (ingest.implausible(item.parameter, item.value)
                   or ingest.bad_timestamp(ts)
@@ -40,7 +44,7 @@ def ingest_readings(body: IngestBatch, node: SensorNode = Depends(current_node),
         # it for the charts and export, but don't let stale data move the
         # alert state machine backwards.
         newest = ingest.latest_ts(db, site.id, item.parameter)
-        ingest.record_reading(db, site, node, item.parameter, item.value, ts,
+        ingest.record_reading(db, site, node, item.parameter, value, ts,
                               evaluate=newest is None or ts >= newest)
         accepted += 1
     rejected.sort(key=lambda r: r.index)
