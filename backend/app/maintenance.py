@@ -24,6 +24,7 @@ from .models import (
     Reading,
     Role,
     Site,
+    Task,
     User,
     utcnow,
 )
@@ -89,6 +90,30 @@ def escalate_unacknowledged(db: Session) -> int:
     return len(alerts)
 
 
+def remind_overdue_tasks(db: Session) -> int:
+    """Record each newly overdue task once in the audit log, naming who
+    should do it (the assignee, otherwise the site's operators). The site
+    page highlights overdue tasks on its own."""
+    now = utcnow()
+    tasks = db.scalars(select(Task).where(Task.done.is_(False), Task.due_on < now,
+                                          Task.reminded_at.is_(None))).all()
+    for task in tasks:
+        site = db.get(Site, task.site_id)
+        if task.assigned_to:
+            people = [db.get(User, task.assigned_to)]
+        else:
+            people = [u for u in site.operators if u.active]
+        for person in people:
+            if person is None:
+                continue
+            audit.log(db, "system", "task_overdue",
+                      f"{site.name}: '{task.title}' reminder to {person.username}", site.id)
+        task.reminded_at = now
+    if tasks:
+        db.flush()
+    return len(tasks)
+
+
 def prune_old_data(db: Session) -> None:
     """Discard readings (and their per-reading audit rows, the bulk of the
     audit table) older than the retention window. Alert and operator-action
@@ -120,6 +145,7 @@ class Maintenance:
     def run_once(self, db: Session) -> None:
         escalate_unacknowledged(db)
         sweep_ack_timeouts(db)
+        remind_overdue_tasks(db)
         self._maybe_send_digest(db)
         if self.passes % HOUSEKEEPING_EVERY == 0:
             housekeeping(db)
