@@ -11,7 +11,7 @@ from .. import audit
 from ..config import settings
 from ..database import get_db
 from ..models import AuthToken, User, ensure_utc, utcnow
-from ..schemas import LoginRequest, LoginResponse, PasswordChange, UserOut
+from ..schemas import LoginRequest, LoginResponse, PasswordChange, ProfileUpdate, UserOut
 from ..security import create_token, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -56,6 +56,19 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
+    return user
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(body: ProfileUpdate, user: User = Depends(current_user),
+              db: Session = Depends(get_db)):
+    changes = body.model_dump(exclude_none=True)
+    for field, value in changes.items():
+        setattr(user, field, value)
+    if changes:
+        audit.log(db, user.username, "profile_updated", ", ".join(sorted(changes)),
+                  organisation_id=user.organisation_id)
+    db.commit()
     return user
 
 

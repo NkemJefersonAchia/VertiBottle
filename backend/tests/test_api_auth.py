@@ -163,3 +163,13 @@ def test_change_password_signs_out_other_sessions(client, seeded_db):
     assert client.get("/api/v1/auth/me", headers=auth(first)).status_code == 200
     assert client.get("/api/v1/auth/me", headers=auth(second)).status_code == 401
     login(client, "admin", "newpass123")
+
+
+def test_update_own_profile(client, seeded_db):
+    from tests.conftest import auth, login
+
+    h = auth(login(client, "admin"))
+    res = client.patch("/api/v1/auth/me", headers=h, json={"language": "fr", "quiet_start": 22,
+                                                           "quiet_end": 6})
+    assert res.status_code == 200 and res.json()["language"] == "fr"
+    assert client.patch("/api/v1/auth/me", headers=h, json={"role": "admin"}).json()["role"]

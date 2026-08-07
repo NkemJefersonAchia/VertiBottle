@@ -402,3 +402,14 @@ class ParameterSummary(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Field(max_length=128)
     new_password: Password
+
+
+class ProfileUpdate(BaseModel):
+    """What a user may change about themselves (role and site are the
+    admin's call)."""
+    name: DisplayName | None = None
+    email: Email | None = None
+    language: Language | None = None
+    preferred_channel: Channel | None = None
+    quiet_start: int | None = Field(None, ge=0, le=23)
+    quiet_end: int | None = Field(None, ge=0, le=23)
