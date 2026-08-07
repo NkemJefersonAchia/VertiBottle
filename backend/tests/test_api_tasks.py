@@ -28,3 +28,10 @@ def test_overdue_task_is_flagged_once(client, admin_token, seeded_db):
     seeded_db.commit()
     assert maintenance.remind_overdue_tasks(seeded_db) == 1
     assert maintenance.remind_overdue_tasks(seeded_db) == 0
+
+
+def test_new_task_is_not_overdue(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    t = client.post(f"/api/v1/sites/{site.id}/tasks", headers=auth(admin_token),
+                    json={"title": "Check pump", "every_days": 7}).json()
+    assert t["overdue"] is False

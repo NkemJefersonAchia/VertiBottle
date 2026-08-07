@@ -62,8 +62,11 @@ def list_tasks(site_id: str, include_done: bool = Query(False),
 def create_task(site_id: str, body: TaskIn, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
     site = get_site_or_404(db, site_id, user)
+    now = utcnow()
+    default_due = (now + timedelta(days=body.every_days) if body.every_days
+                   else now.replace(hour=23, minute=59, second=0, microsecond=0))
     task = Task(site_id=site.id, title=body.title, every_days=body.every_days,
-                due_on=body.due_on or utcnow(), assigned_to=body.assigned_to)
+                due_on=body.due_on or default_due, assigned_to=body.assigned_to)
     db.add(task)
     db.commit()
     return _out(task)
