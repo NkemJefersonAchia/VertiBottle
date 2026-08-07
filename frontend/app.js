@@ -71,6 +71,10 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    log_batches: "Growing now", log_plants: "Plants", log_days: "Days to harvest",
+    log_due: "due {d}", log_left: "{n} days left", log_mark_done: "Harvested",
+    stage: { seedling: "Seedling", vegetative: "Vegetative", mature: "Mature", ready: "Ready to harvest",
+             harvested: "Harvested", failed: "Failed" },
     log_title: "Farm log", log_harvests: "Harvests", log_dosings: "Dosing",
     log_crop: "Crop", log_kg: "kg", log_product: "Product", log_amount: "Amount",
     log_add: "Add", log_empty: "Nothing recorded yet.", log_notes: "Notes",
@@ -157,6 +161,10 @@ const STR = {
     an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
+    log_batches: "En culture", log_plants: "Plants", log_days: "Jours avant récolte",
+    log_due: "prévu le {d}", log_left: "{n} jours restants", log_mark_done: "Récolté",
+    stage: { seedling: "Semis", vegetative: "Croissance", mature: "Maturité", ready: "Prêt à récolter",
+             harvested: "Récolté", failed: "Échec" },
     log_title: "Journal de la ferme", log_harvests: "Récoltes", log_dosings: "Dosage",
     log_crop: "Culture", log_kg: "kg", log_product: "Produit", log_amount: "Quantité",
     log_add: "Ajouter", log_empty: "Rien d'enregistré pour l'instant.", log_notes: "Notes",
@@ -616,16 +624,30 @@ async function renderSite(view, siteId) {
 }
 
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings] = await Promise.all([
+  const [harvests, dosings, batches] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
+    api(`/sites/${siteId}/batches`),
   ]);
+  const growing = batches.filter((b) => b.status === "growing");
   const list = (rows, fmt) => rows.length
     ? `<ul class="log-list">${rows.slice(0, 10).map(fmt).join("")}</ul>`
     : `<p class="muted">${t("log_empty")}</p>`;
   el.innerHTML = `
     <h2>${t("log_title")}</h2>
     <div class="log-grid">
+      <div class="log-card">
+        <h3>${t("log_batches")}</h3>
+        <form id="batch-form" class="log-form">
+          <label>${t("log_crop")} <input name="crop_name" required value="${escapeHtml(cropName)}"></label>
+          <label>${t("log_plants")} <input name="plants" type="number" min="1" required></label>
+          <label>${t("log_days")} <input name="days_to_harvest" type="number" min="1" value="45" required></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(growing, (b) => `<li><b>${escapeHtml(b.crop_name)}</b> × ${b.plants} · ${t("stage")[b.stage] || b.stage}
+          · <span class="muted">${t("log_left").replace("{n}", b.days_left)}</span>
+          <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
+      </div>
       <div class="log-card">
         <h3>${t("log_harvests")}</h3>
         <form id="harvest-form" class="log-form">
@@ -658,6 +680,19 @@ async function renderFarmLog(el, siteId, cropName) {
     });
   };
   submit("#harvest-form", "harvests", "quantity_kg");
+  el.querySelector("#batch-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(e.target));
+    body.plants = Number(body.plants); body.days_to_harvest = Number(body.days_to_harvest);
+    try {
+      await api(`/sites/${siteId}/batches`, { method: "POST", body: JSON.stringify(body) });
+      renderFarmLog(el, siteId, cropName);
+    } catch (err) { alert(err.message); }
+  });
+  el.querySelectorAll(".batch-done").forEach((b) => b.addEventListener("click", async () => {
+    await api(`/sites/${siteId}/batches/${b.dataset.id}`, { method: "PATCH", body: JSON.stringify({ status: "harvested" }) });
+    renderFarmLog(el, siteId, cropName);
+  }));
   submit("#dosing-form", "dosings", "amount");
 }
 
