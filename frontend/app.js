@@ -13,7 +13,8 @@ const STR = {
   en: {
     login_sub: "Hydroponic farm monitoring",
     try_role: "Choose a demo account to explore", logout: "Log out",
-    login_hint: "This is a live demo. Pick a role below to explore VertiBottle as that user. Sign-up and password login aren't available yet.",
+    login_hint: "Or explore the demo: pick a role below to sign in as that user.",
+    username: "Username", password: "Password", sign_in: "Sign in",
     chip_school: "School operator", chip_cb: "CB operator", chip_coord: "Coordinator",
     chip_agro: "Agronomist", chip_admin: "Administrator",
     banner_alert: "Alert at {site}: {param} is {val}, outside the target band {band}. Action is needed.",
@@ -91,7 +92,8 @@ const STR = {
   fr: {
     login_sub: "Suivi des fermes hydroponiques",
     try_role: "Choisissez un compte de démonstration", logout: "Déconnexion",
-    login_hint: "Ceci est une démonstration en direct. Choisissez un rôle ci-dessous pour explorer VertiBottle en tant que cet utilisateur. L'inscription et la connexion par mot de passe ne sont pas encore disponibles.",
+    login_hint: "Ou explorez la démo : choisissez un rôle ci-dessous pour vous connecter en tant que cet utilisateur.",
+    username: "Nom d'utilisateur", password: "Mot de passe", sign_in: "Se connecter",
     chip_school: "Opérateur scolaire", chip_cb: "Opérateur CB", chip_coord: "Coordinateur",
     chip_agro: "Agronome", chip_admin: "Administrateur",
     banner_alert: "Alerte {site} : {param} = {val}, hors de la plage cible {band}. Une intervention est nécessaire.",
@@ -202,7 +204,8 @@ async function api(path, options = {}) {
       ...(options.headers || {}),
     },
   });
-  if (res.status === 401) { logout(); throw new Error("unauthorized"); }
+  // A 401 on login is a wrong password, not an expired session.
+  if (res.status === 401 && path !== "/auth/login") { logout(); throw new Error("unauthorized"); }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(errorText(body.detail) || res.statusText);
@@ -249,10 +252,10 @@ async function logoutEverywhere() {
 // v1 has no real login yet — the five roles are demo accounts you pick to
 // explore the system as that user. Each chip signs in with the shared demo
 // password behind the scenes.
-async function signInAs(username) {
+async function signInAs(username, password = "demo1234") {
   const data = await api("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ username, password: "demo1234" }),
+    body: JSON.stringify({ username, password }),
   });
   token = data.token; me = data.user;
   localStorage.setItem("vb_token", token);
@@ -280,6 +283,20 @@ document.querySelectorAll(".role-chips .chip").forEach((chip) => {
       chip.classList.remove("chip-loading");
     }
   });
+});
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const errEl = document.getElementById("login-error");
+  errEl.classList.add("hidden");
+  try {
+    await signInAs(f.get("username").trim(), f.get("password"));
+    e.target.reset();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+  }
 });
 
 document.getElementById("logout").addEventListener("click", logoutEverywhere);
