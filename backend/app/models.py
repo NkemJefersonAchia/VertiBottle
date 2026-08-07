@@ -322,6 +322,19 @@ class Batch(Base):
     def expected_harvest(self) -> datetime:
         return ensure_utc(self.planted_on) + timedelta(days=self.days_to_harvest)
 
+    @property
+    def stage(self) -> str:
+        """seedling for the first quarter of the cycle, vegetative to three
+        quarters, then mature (ready to harvest at the end)."""
+        if self.status != "growing":
+            return self.status
+        progress = (utcnow() - ensure_utc(self.planted_on)) / timedelta(days=self.days_to_harvest)
+        if progress < 0.25:
+            return "seedling"
+        if progress < 0.75:
+            return "vegetative"
+        return "mature" if progress < 1 else "ready"
+
 
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""

@@ -11,3 +11,14 @@ def test_batch_lifecycle(client, admin_token, seeded_db):
                 json={"crop_name": "lettuce", "quantity_kg": 4.2, "batch_id": b["id"]})
     b = client.patch(f"{url}/{b['id']}", headers=h, json={"status": "harvested"}).json()
     assert b["harvested_kg"] == 4.2 and b["status"] == "harvested"
+
+
+def test_stage_follows_age():
+    from datetime import timedelta
+
+    from app.models import Batch, utcnow
+
+    b = Batch(planted_on=utcnow() - timedelta(days=20), days_to_harvest=40, status="growing")
+    assert b.stage == "vegetative"
+    b.planted_on = utcnow() - timedelta(days=41)
+    assert b.stage == "ready"
