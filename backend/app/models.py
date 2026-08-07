@@ -336,6 +336,41 @@ class Batch(Base):
         return "mature" if progress < 1 else "ready"
 
 
+class Task(Base):
+    """A recurring chore at a site: clean the reservoir every 14 days,
+    calibrate the pH probe monthly..."""
+
+    __tablename__ = "tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    every_days: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = one-off
+    due_on: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    assigned_to: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    last_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    done: Mapped[bool] = mapped_column(Boolean, default=False)
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Calibration(Base):
+    """A probe calibration: when, which parameter, and the measured offset."""
+
+    __tablename__ = "calibrations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    node_id: Mapped[str] = mapped_column(ForeignKey("sensor_nodes.id"), index=True)
+    parameter: Mapped[Parameter] = mapped_column(Enum(Parameter))
+    reference_value: Mapped[float] = mapped_column(Float)
+    measured_value: Mapped[float] = mapped_column(Float)
+    done_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    done_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+    @property
+    def offset(self) -> float:
+        return round(self.reference_value - self.measured_value, 4)
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
