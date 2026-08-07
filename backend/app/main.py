@@ -41,6 +41,7 @@ from .routers import (
     notifications,
     readings,
     sites,
+    tasks,
     ussd,
 )
 from .seed import seed
@@ -90,6 +91,7 @@ app.include_router(ingest.router)
 app.include_router(analytics.router)
 app.include_router(harvests.router)
 app.include_router(batches.router)
+app.include_router(tasks.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
 app.include_router(alerts.router)
