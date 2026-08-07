@@ -77,11 +77,11 @@ Items are ticked as they land on `main`.
 
 ## Phase 8 — Accounts and self-service
 
-- [ ] Password login alongside demo accounts
-- [ ] Change own password and profile
-- [ ] Password reset by admin
-- [ ] Per-user notification preferences screen
-- [ ] Session list and revoke
+- [x] Password login alongside demo accounts
+- [x] Change own password and profile
+- [x] Password reset by admin
+- [x] Per-user notification preferences screen
+- [x] Session list and revoke
 
 ## Phase 9 — Crop cycles
 

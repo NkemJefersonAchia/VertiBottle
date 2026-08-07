@@ -132,6 +132,19 @@ already been pruned, so a long window only helps if retention is raised.
 CSV download (`timestamp_utc,site,parameter,value`). The researcher/export
 use case; operators use the charts.
 
+## Your account
+
+| Endpoint | Purpose |
+|---|---|
+| `PATCH /auth/me` | Change your name, e-mail, language, preferred channel, quiet hours |
+| `POST /auth/password` | Change your password (`current_password`, `new_password`); signs out your other devices |
+| `GET /auth/sessions` | Your signed-in devices |
+| `DELETE /auth/sessions/{id}` | Sign one of them out |
+| `POST /admin/users/{id}/reset-password` | Admin: set a temporary password, returned once |
+
+Tokens are stored as SHA-256 digests; the session `id` is the first 8
+characters of that digest.
+
 ## Insight
 
 | Endpoint | Purpose |
