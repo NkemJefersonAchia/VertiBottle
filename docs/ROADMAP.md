@@ -74,3 +74,66 @@ Items are ticked as they land on `main`.
 - [x] Prometheus metrics endpoint
 - [x] Backup / restore guide
 - [x] Load-test script
+
+## Phase 8 — Accounts and self-service
+
+- [ ] Password login alongside demo accounts
+- [ ] Change own password and profile
+- [ ] Password reset by admin
+- [ ] Per-user notification preferences screen
+- [ ] Session list and revoke
+
+## Phase 9 — Crop cycles
+
+- [ ] Planting batches per site (crop, date, quantity)
+- [ ] Growth stages with stage-specific bands
+- [ ] Expected harvest date and days-to-harvest
+- [ ] Link harvests to batches; yield per batch
+
+## Phase 10 — Tasks and maintenance
+
+- [ ] Recurring maintenance tasks (clean reservoir, calibrate probes)
+- [ ] Task assignment and completion
+- [ ] Overdue task reminders
+- [ ] Probe calibration log
+
+## Phase 11 — Inventory
+
+- [ ] Nutrient and supply stock levels
+- [ ] Dosing deducts from stock
+- [ ] Low-stock alerts
+- [ ] Seed inventory
+
+## Phase 12 — Actuators
+
+- [ ] Command queue for nodes (pump, valve, light relay)
+- [ ] Commands delivered in the heartbeat response
+- [ ] Pump schedules
+- [ ] Manual override with audit
+- [ ] Automatic responses to alerts (e.g. pump on when water low)
+
+## Phase 13 — Sales and costs
+
+- [ ] Sales records per harvest
+- [ ] Cost entries per site
+- [ ] Profit per crop and season
+
+## Phase 14 — Weather
+
+- [ ] Forecast for each site (Open-Meteo)
+- [ ] Heat-wave warnings
+- [ ] Weather on the site page
+
+## Phase 15 — Reports and integrations
+
+- [ ] Monthly site report (CSV and printable HTML)
+- [ ] Outbound webhooks for alerts
+- [ ] Personal API tokens for integrations
+- [ ] WhatsApp notification channel
+
+## Phase 16 — Scale
+
+- [ ] Query performance pass and indexes
+- [ ] Response caching for overview
+- [ ] Postgres partitioning guide for readings
+- [ ] Background job queue for slow notifications
