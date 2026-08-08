@@ -128,7 +128,7 @@ def test_heartbeat_reports_telemetry_and_keeps_node_online(client, device, admin
     site, h = device
     res = client.post("/api/v1/ingest/heartbeat", headers=h,
                       json={"battery_pct": 41.5, "rssi_dbm": -97, "firmware": "1.4.2"})
-    assert res.status_code == 204
+    assert res.status_code == 200 and res.json() == {"commands": []}
     node = next(n for n in client.get("/api/v1/admin/health", headers=auth(admin_token)).json()
                 if n["site_id"] == site.id)
     assert node["online"] is True
@@ -151,3 +151,18 @@ def test_calibration_offset_is_applied(client, device, admin_token, seeded_db):
                 json={"parameter": "ph", "reference_value": 7.0, "measured_value": 6.8})
     post(client, h, {"parameter": "ph", "value": 6.0})
     assert seeded_db.query(Reading).filter_by(site_id=site.id).one().value == 6.2
+
+
+def test_commands_flow_through_heartbeat(client, device, admin_token):
+    site, h = device
+    act = client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(admin_token),
+                      json={"node_id": site.sensor_node.id, "kind": "pump",
+                            "label": "Main pump", "channel": 2}).json()
+    client.post(f"/api/v1/sites/{site.id}/actuators/{act['id']}/switch",
+                headers=auth(admin_token), json={"on": True})
+    (cmd,) = client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"]
+    assert cmd["channel"] == 2 and cmd["on"] is True
+    assert client.post(f"/api/v1/ingest/commands/{cmd['id']}/ack", headers=h).status_code == 204
+    (a,) = client.get(f"/api/v1/sites/{site.id}/actuators", headers=auth(admin_token)).json()
+    assert a["state"] is True and a["pending"] is False
+    assert client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"] == []
