@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Dosing, User, utcnow
+from ..models import Dosing, StockItem, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -32,6 +32,23 @@ class DosingOut(DosingIn):
     recorded_by: str | None
 
 
+# Unit conversions to the stock item's unit (same dimension only).
+_FACTORS = {("l", "ml"): 1000, ("ml", "l"): 0.001, ("kg", "g"): 1000, ("g", "kg"): 0.001}
+
+
+def _deduct_from_stock(db: Session, site_id: str, dosing: Dosing) -> None:
+    """If the site stocks a product with this name, take the dose out of
+    it. Unknown products and incompatible units are simply not tracked."""
+    item = db.scalar(select(StockItem).where(StockItem.site_id == site_id,
+                                             StockItem.name == dosing.product))
+    if item is None:
+        return
+    factor = 1 if item.unit == dosing.unit else _FACTORS.get((dosing.unit, item.unit))
+    if factor is None:
+        return
+    item.quantity = max(0.0, round(item.quantity - dosing.amount * factor, 4))
+
+
 @router.get("", response_model=list[DosingOut])
 def list_dosings(site_id: str, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
@@ -48,6 +65,7 @@ def record_dosing(site_id: str, body: DosingIn, db: Session = Depends(get_db),
                     **body.model_dump(exclude={"dosed_at"}),
                     dosed_at=body.dosed_at or utcnow())
     db.add(dosing)
+    _deduct_from_stock(db, site.id, dosing)
     audit.log(db, user.username, "dosing_recorded",
               f"{site.name}: {body.amount:g} {body.unit} {body.product}", site.id)
     db.commit()
