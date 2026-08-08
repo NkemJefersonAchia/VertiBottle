@@ -440,6 +440,35 @@ class Command(Base):
     acked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class Sale(Base):
+    """Produce sold from a site. Amounts are whole francs CFA (XAF)."""
+
+    __tablename__ = "sales"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    crop_name: Mapped[str] = mapped_column(String(64))
+    quantity_kg: Mapped[float] = mapped_column(Float)
+    amount: Mapped[int] = mapped_column(Integer)
+    buyer: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    sold_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
+class Cost(Base):
+    """Money spent on a site (XAF)."""
+
+    __tablename__ = "costs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    category: Mapped[str] = mapped_column(String(16))  # nutrients|seeds|equipment|labour|power|other
+    amount: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    spent_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
