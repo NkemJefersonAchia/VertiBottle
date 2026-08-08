@@ -28,6 +28,7 @@ from .maintenance import maintenance
 from .models import Base
 from .request_id import RequestIdMiddleware
 from .routers import (
+    actuators,
     admin,
     alerts,
     analytics,
@@ -95,6 +96,7 @@ app.include_router(harvests.router)
 app.include_router(batches.router)
 app.include_router(tasks.router)
 app.include_router(stock.router)
+app.include_router(actuators.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)

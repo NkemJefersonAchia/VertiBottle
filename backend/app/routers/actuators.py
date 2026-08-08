@@ -1,0 +1,133 @@
+"""Actuators (pumps, valves, lights, fans) and manual control."""
+
+from datetime import timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import audit
+from ..database import get_db
+from ..models import Actuator, Command, SensorNode, User, utcnow
+from ..security import THRESHOLD_MANAGERS, current_user
+from ..tenancy import get_site_or_404
+
+router = APIRouter(prefix="/api/v1/sites/{site_id}/actuators", tags=["actuators"])
+
+
+class ActuatorIn(BaseModel):
+    node_id: str
+    kind: Literal["pump", "valve", "light", "fan"]
+    label: str = Field(min_length=1, max_length=64)
+    channel: int = Field(0, ge=0, le=15)
+
+
+class ScheduleIn(BaseModel):
+    """Daily window as minutes after local midnight; both None clears it."""
+    schedule_on: int | None = Field(None, ge=0, le=1439)
+    schedule_off: int | None = Field(None, ge=0, le=1439)
+
+    @model_validator(mode="after")
+    def both_or_neither(self):
+        if (self.schedule_on is None) != (self.schedule_off is None):
+            raise ValueError("Give both schedule_on and schedule_off, or neither")
+        return self
+
+
+class SwitchIn(BaseModel):
+    on: bool
+    # Manual control holds off the schedule for this long.
+    minutes: int = Field(60, ge=1, le=24 * 60)
+
+
+class ActuatorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    node_id: str
+    kind: str
+    label: str
+    channel: int
+    state: bool
+    schedule_on: int | None
+    schedule_off: int | None
+    pending: bool = False
+
+
+def _site_nodes(db, site_id, user) -> dict[str, SensorNode]:
+    site = get_site_or_404(db, site_id, user)
+    return {n.id: n for n in site.sensor_nodes}
+
+
+def _actuator(db, site_id, actuator_id, user) -> Actuator:
+    nodes = _site_nodes(db, site_id, user)
+    act = db.get(Actuator, actuator_id)
+    if act is None or act.node_id not in nodes:
+        raise HTTPException(404, "Actuator not found")
+    return act
+
+
+def _out(db: Session, a: Actuator) -> ActuatorOut:
+    out = ActuatorOut.model_validate(a)
+    out.pending = db.scalar(select(Command.id).where(Command.actuator_id == a.id,
+                                                     Command.acked_at.is_(None))) is not None
+    return out
+
+
+def queue_command(db: Session, act: Actuator, on: bool, source: str,
+                  user: User | None = None) -> Command:
+    """Queue a switch for the node, replacing any not-yet-delivered command
+    for the same actuator (only the latest intent matters)."""
+    for old in db.scalars(select(Command).where(Command.actuator_id == act.id,
+                                                Command.delivered_at.is_(None))):
+        db.delete(old)
+    cmd = Command(node_id=act.node_id, actuator_id=act.id, turn_on=on, source=source,
+                  issued_by=user.id if user else None)
+    db.add(cmd)
+    return cmd
+
+
+@router.get("", response_model=list[ActuatorOut])
+def list_actuators(site_id: str, db: Session = Depends(get_db),
+                   user: User = Depends(current_user)):
+    nodes = _site_nodes(db, site_id, user)
+    rows = db.scalars(select(Actuator).where(Actuator.node_id.in_(nodes))
+                      .order_by(Actuator.label)).all()
+    return [_out(db, a) for a in rows]
+
+
+@router.post("", response_model=ActuatorOut, status_code=201)
+def add_actuator(site_id: str, body: ActuatorIn, db: Session = Depends(get_db),
+                 user: User = THRESHOLD_MANAGERS):
+    if body.node_id not in _site_nodes(db, site_id, user):
+        raise HTTPException(400, "Unknown node_id")
+    act = Actuator(**body.model_dump())
+    db.add(act)
+    db.commit()
+    return _out(db, act)
+
+
+@router.put("/{actuator_id}/schedule", response_model=ActuatorOut)
+def set_schedule(site_id: str, actuator_id: str, body: ScheduleIn,
+                 db: Session = Depends(get_db), user: User = THRESHOLD_MANAGERS):
+    act = _actuator(db, site_id, actuator_id, user)
+    act.schedule_on, act.schedule_off = body.schedule_on, body.schedule_off
+    audit.log(db, user.username, "actuator_scheduled",
+              f"{act.label}: {body.schedule_on}-{body.schedule_off}", site_id)
+    db.commit()
+    return _out(db, act)
+
+
+@router.post("/{actuator_id}/switch", response_model=ActuatorOut)
+def switch(site_id: str, actuator_id: str, body: SwitchIn, db: Session = Depends(get_db),
+           user: User = Depends(current_user)):
+    """Manual on/off. Any signed-in user of the site's organisation may do
+    this (an operator has to be able to stop a leaking pump)."""
+    act = _actuator(db, site_id, actuator_id, user)
+    queue_command(db, act, body.on, "manual", user)
+    act.override_until = utcnow() + timedelta(minutes=body.minutes)
+    audit.log(db, user.username, "actuator_switched",
+              f"{act.label} {'on' if body.on else 'off'} for {body.minutes} min", site_id)
+    db.commit()
+    return _out(db, act)
