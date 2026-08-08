@@ -71,6 +71,9 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    fin_title: "Money (last 90 days)", fin_rev: "Sales", fin_cost: "Costs", fin_profit: "Profit",
+    fin_sale: "Record sale", fin_spend: "Record cost", fin_amount: "Amount (XAF)", fin_buyer: "Buyer",
+    fin_cat: { nutrients: "Nutrients", seeds: "Seeds", equipment: "Equipment", labour: "Labour", power: "Power", other: "Other" },
     act_title: "Equipment", act_on: "On", act_off: "Off", act_pending: "switching…",
     act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
     act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
@@ -169,10 +172,16 @@ const STR = {
     an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
+    fin_title: "Money (last 90 days)", fin_rev: "Sales", fin_cost: "Costs", fin_profit: "Profit",
+    fin_sale: "Record sale", fin_spend: "Record cost", fin_amount: "Amount (XAF)", fin_buyer: "Buyer",
+    fin_cat: { nutrients: "Nutrients", seeds: "Seeds", equipment: "Equipment", labour: "Labour", power: "Power", other: "Other" },
     act_title: "Equipment", act_on: "On", act_off: "Off", act_pending: "switching…",
     act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
     act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
     act_none: "No equipment connected to this site yet.",
+    fin_title: "Finances (90 derniers jours)", fin_rev: "Ventes", fin_cost: "Dépenses", fin_profit: "Bénéfice",
+    fin_sale: "Enregistrer une vente", fin_spend: "Enregistrer une dépense", fin_amount: "Montant (FCFA)", fin_buyer: "Acheteur",
+    fin_cat: { nutrients: "Nutriments", seeds: "Semences", equipment: "Matériel", labour: "Main-d'œuvre", power: "Énergie", other: "Autre" },
     act_title: "Équipements", act_on: "Marche", act_off: "Arrêt", act_pending: "en cours…",
     act_turn_on: "Allumer", act_turn_off: "Éteindre", act_sched: "programmé {a}–{b}",
     act_kind: { pump: "Pompe", valve: "Vanne", light: "Éclairage", fan: "Ventilateur" },
@@ -668,13 +677,15 @@ async function renderEquipment(el, siteId) {
 }
 
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
     api(`/sites/${siteId}/tasks`),
     api(`/sites/${siteId}/stock`),
+    api(`/sites/${siteId}/profit?days=90`),
   ]);
+  const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
   const list = (rows, fmt) => rows.length
     ? `<ul class="log-list">${rows.slice(0, 10).map(fmt).join("")}</ul>`
@@ -704,6 +715,22 @@ async function renderFarmLog(el, siteId, cropName) {
         ${list(growing, (b) => `<li><b>${escapeHtml(b.crop_name)}</b> × ${b.plants} · ${t("stage")[b.stage] || b.stage}
           · <span class="muted">${t("log_left").replace("{n}", b.days_left)}</span>
           <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
+      </div>
+      <div class="log-card">
+        <h3>${t("fin_title")}</h3>
+        <p>${t("fin_rev")}: <b>${xaf(money.revenue)}</b> · ${t("fin_cost")}: <b>${xaf(money.costs)}</b><br>
+          ${t("fin_profit")}: <b class="${money.profit < 0 ? "neg" : "pos"}">${xaf(money.profit)}</b></p>
+        <form id="sale-form" class="log-form">
+          <label>${t("log_crop")} <input name="crop_name" required value="${escapeHtml(cropName)}"></label>
+          <label>${t("log_kg")} <input name="quantity_kg" type="number" step="0.1" min="0.1" required></label>
+          <label>${t("fin_amount")} <input name="amount" type="number" min="0" required></label>
+          <button type="submit">${t("fin_sale")}</button>
+        </form>
+        <form id="cost-form" class="log-form">
+          <select name="category" aria-label="category">${Object.entries(t("fin_cat")).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+          <label>${t("fin_amount")} <input name="amount" type="number" min="1" required></label>
+          <button type="submit">${t("fin_spend")}</button>
+        </form>
       </div>
       <div class="log-card">
         <h3>${t("log_stock")}</h3>
@@ -759,6 +786,17 @@ async function renderFarmLog(el, siteId, cropName) {
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
+  const money2 = (formId, path, numeric) => el.querySelector(formId).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(e.target));
+    numeric.forEach((k) => { body[k] = Number(body[k]); });
+    try {
+      await api(`/sites/${siteId}/${path}`, { method: "POST", body: JSON.stringify(body) });
+      renderFarmLog(el, siteId, cropName);
+    } catch (err) { alert(err.message); }
+  });
+  money2("#sale-form", "sales", ["quantity_kg", "amount"]);
+  money2("#cost-form", "costs", ["amount"]);
   el.querySelector("#stock-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
