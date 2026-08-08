@@ -97,15 +97,26 @@ def record_cost(site_id: str, body: CostIn, db: Session = Depends(get_db),
     return cost
 
 
-@router.delete("/{kind}/{entry_id}", status_code=204)
-def delete_entry(site_id: str, kind: Literal["sales", "costs"], entry_id: str,
-                 db: Session = Depends(get_db), user: User = Depends(current_user)):
-    get_site_or_404(db, site_id, user)
-    entry = db.get(Sale if kind == "sales" else Cost, entry_id)
+def _delete(db: Session, site_id: str, model, entry_id: str) -> None:
+    entry = db.get(model, entry_id)
     if entry is None or entry.site_id != site_id:
         raise HTTPException(404, "Entry not found")
     db.delete(entry)
     db.commit()
+
+
+@router.delete("/sales/{entry_id}", status_code=204)
+def delete_sale(site_id: str, entry_id: str, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    _delete(db, site_id, Sale, entry_id)
+
+
+@router.delete("/costs/{entry_id}", status_code=204)
+def delete_cost(site_id: str, entry_id: str, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    _delete(db, site_id, Cost, entry_id)
 
 
 @router.get("/profit", response_model=Profit)
