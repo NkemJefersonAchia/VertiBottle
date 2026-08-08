@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import (
+    Actuator,
     Channel,
     CropProfile,
     Organisation,
@@ -100,7 +101,12 @@ def seed(db: Session) -> bool:
         site = Site(name=name, site_type=site_type, location=location,
                     crop_profile=crops[crop_name], organisation=org, verified=True)
         db.add(site)
-        db.add(SensorNode(site=site, connectivity=connectivity))
+        node = SensorNode(site=site, connectivity=connectivity)
+        db.add(node)
+        # Demo equipment: a circulation pump and a grow light on 06:00-20:00.
+        db.add(Actuator(node=node, kind="pump", label="Circulation pump", channel=0))
+        db.add(Actuator(node=node, kind="light", label="Grow light", channel=1,
+                        schedule_on=6 * 60, schedule_off=20 * 60))
         sites.append(site)
 
     for username, password, name, role, site_idx, phone, email, lang, channel in USERS:

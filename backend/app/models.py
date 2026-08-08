@@ -408,6 +408,8 @@ class Actuator(Base):
     override_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
                                                             nullable=True)
 
+    node: Mapped["SensorNode"] = relationship()
+
 
 class ActuatorRule(Base):
     """'When pH goes high, turn the dosing pump on': switch an actuator

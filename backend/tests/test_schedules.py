@@ -14,6 +14,7 @@ def test_window_wraps_midnight():
 
 def test_schedule_queues_one_command(seeded_db, monkeypatch):
     monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 0)
+    seeded_db.query(Actuator).delete()  # drop the seeded demo equipment
     site = get_site(seeded_db, "GSS Maroua")
     act = Actuator(node_id=site.sensor_node.id, kind="light", label="Grow light",
                    schedule_on=6 * 60, schedule_off=18 * 60)

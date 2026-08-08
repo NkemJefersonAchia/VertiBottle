@@ -160,9 +160,12 @@ def test_commands_flow_through_heartbeat(client, device, admin_token):
                             "label": "Main pump", "channel": 2}).json()
     client.post(f"/api/v1/sites/{site.id}/actuators/{act['id']}/switch",
                 headers=auth(admin_token), json={"on": True})
-    (cmd,) = client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"]
-    assert cmd["channel"] == 2 and cmd["on"] is True
+    cmds = client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"]
+    (cmd,) = [c for c in cmds if c["channel"] == 2]
+    assert cmd["on"] is True
     assert client.post(f"/api/v1/ingest/commands/{cmd['id']}/ack", headers=h).status_code == 204
-    (a,) = client.get(f"/api/v1/sites/{site.id}/actuators", headers=auth(admin_token)).json()
+    a = next(x for x in client.get(f"/api/v1/sites/{site.id}/actuators",
+                                   headers=auth(admin_token)).json() if x["id"] == act["id"])
     assert a["state"] is True and a["pending"] is False
-    assert client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"] == []
+    again = client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"]
+    assert cmd["id"] not in [c["id"] for c in again]
