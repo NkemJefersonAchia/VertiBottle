@@ -116,9 +116,9 @@ Items are ticked as they land on `main`.
 
 ## Phase 13 — Sales and costs
 
-- [ ] Sales records per harvest
-- [ ] Cost entries per site
-- [ ] Profit per crop and season
+- [x] Sales records per harvest
+- [x] Cost entries per site
+- [x] Profit per crop and season
 
 ## Phase 14 — Weather
 
