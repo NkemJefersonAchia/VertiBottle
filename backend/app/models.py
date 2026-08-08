@@ -371,6 +371,26 @@ class Calibration(Base):
         return round(self.reference_value - self.measured_value, 4)
 
 
+class StockItem(Base):
+    """Supplies kept at a site: nutrient concentrate, pH down, seeds..."""
+
+    __tablename__ = "stock_items"
+    __table_args__ = (UniqueConstraint("site_id", "name", name="uq_stock_site_name"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    name: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(16), default="nutrient")  # nutrient|seed|other
+    unit: Mapped[str] = mapped_column(String(8), default="ml")
+    quantity: Mapped[float] = mapped_column(Float, default=0)
+    reorder_level: Mapped[float] = mapped_column(Float, default=0)
+    low_flagged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def low(self) -> bool:
+        return self.quantity <= self.reorder_level
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
