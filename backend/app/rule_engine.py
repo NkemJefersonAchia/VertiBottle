@@ -47,6 +47,25 @@ def _open_alert(db: Session, site_id: str, parameter) -> Alert | None:
     )
 
 
+def _apply_actuator_rules(db: Session, alert: Alert, site: Site) -> None:
+    """Switch any actuator a rule ties to this kind of alert."""
+    from .models import Actuator, ActuatorRule
+    from .routers.actuators import queue_command
+
+    when = "high" if alert.trigger_value > alert.band_max else "low"
+    node_ids = [n.id for n in site.sensor_nodes]
+    rules = db.scalars(select(ActuatorRule).join(Actuator)
+                       .where(Actuator.node_id.in_(node_ids),
+                              ActuatorRule.parameter == alert.parameter,
+                              ActuatorRule.when == when)).all()
+    for rule in rules:
+        act = db.get(Actuator, rule.actuator_id)
+        queue_command(db, act, rule.turn_on, "rule")
+        audit.log(db, "system", "actuator_rule",
+                  f"{act.label} {'on' if rule.turn_on else 'off'}: "
+                  f"{alert.parameter.value} {when}", site.id)
+
+
 def evaluate(db: Session, reading: Reading, site: Site) -> Alert | None:
     """Run after every reading insert (SRS 2.1 step 8: 'immediately after a
     write'). Returns the alert it touched, if any. Caller commits."""
@@ -106,6 +125,7 @@ def evaluate(db: Session, reading: Reading, site: Site) -> Alert | None:
                   site.id)
         notifier.dispatch(db, alert, site)
         transition(alert, AlertState.notification_sent)
+        _apply_actuator_rules(db, alert, site)
         return alert
 
     # Already raised/notified/acknowledged and still out of band: keep the

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Actuator, Command, SensorNode, User, utcnow
+from ..models import Actuator, ActuatorRule, Command, Parameter, SensorNode, User, utcnow
 from ..security import THRESHOLD_MANAGERS, current_user
 from ..tenancy import get_site_or_404
 
@@ -131,3 +131,46 @@ def switch(site_id: str, actuator_id: str, body: SwitchIn, db: Session = Depends
               f"{act.label} {'on' if body.on else 'off'} for {body.minutes} min", site_id)
     db.commit()
     return _out(db, act)
+
+
+class RuleIn(BaseModel):
+    parameter: Parameter
+    when: Literal["low", "high"]
+    turn_on: bool = True
+
+
+class RuleOut(RuleIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    actuator_id: str
+
+
+@router.get("/{actuator_id}/rules", response_model=list[RuleOut])
+def list_rules(site_id: str, actuator_id: str, db: Session = Depends(get_db),
+               user: User = Depends(current_user)):
+    _actuator(db, site_id, actuator_id, user)
+    return db.scalars(select(ActuatorRule).where(ActuatorRule.actuator_id == actuator_id)).all()
+
+
+@router.post("/{actuator_id}/rules", response_model=RuleOut, status_code=201)
+def add_rule(site_id: str, actuator_id: str, body: RuleIn, db: Session = Depends(get_db),
+             user: User = THRESHOLD_MANAGERS):
+    act = _actuator(db, site_id, actuator_id, user)
+    rule = ActuatorRule(actuator_id=act.id, **body.model_dump())
+    db.add(rule)
+    audit.log(db, user.username, "actuator_rule_added",
+              f"{act.label}: {body.parameter.value} {body.when} -> "
+              f"{'on' if body.turn_on else 'off'}", site_id)
+    db.commit()
+    return rule
+
+
+@router.delete("/{actuator_id}/rules/{rule_id}", status_code=204)
+def delete_rule(site_id: str, actuator_id: str, rule_id: str, db: Session = Depends(get_db),
+                user: User = THRESHOLD_MANAGERS):
+    _actuator(db, site_id, actuator_id, user)
+    rule = db.get(ActuatorRule, rule_id)
+    if rule is None or rule.actuator_id != actuator_id:
+        raise HTTPException(404, "Rule not found")
+    db.delete(rule)
+    db.commit()

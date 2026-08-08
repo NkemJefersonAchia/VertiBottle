@@ -409,6 +409,19 @@ class Actuator(Base):
                                                             nullable=True)
 
 
+class ActuatorRule(Base):
+    """'When pH goes high, turn the dosing pump on': switch an actuator
+    automatically when an alert on a parameter is raised."""
+
+    __tablename__ = "actuator_rules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    actuator_id: Mapped[str] = mapped_column(ForeignKey("actuators.id"), index=True)
+    parameter: Mapped[Parameter] = mapped_column(Enum(Parameter))
+    when: Mapped[str] = mapped_column(String(4))  # low|high
+    turn_on: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class Command(Base):
     """A switch instruction queued for a node, delivered with its next
     heartbeat and acknowledged once carried out."""

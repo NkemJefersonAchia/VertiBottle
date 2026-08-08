@@ -1,0 +1,30 @@
+from app.models import Command, Parameter, Reading, utcnow
+from app.rule_engine import evaluate
+from tests.conftest import auth, get_site
+
+
+def test_rule_switches_actuator_on_alert(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}/actuators"
+    act = client.post(base, headers=h, json={"node_id": site.sensor_node.id, "kind": "pump",
+                                             "label": "Refill pump"}).json()
+    client.post(f"{base}/{act['id']}/rules", headers=h,
+                json={"parameter": "water_level", "when": "low"})
+    lo, _ = site.band(Parameter.water_level)
+    for _ in range(2):
+        r = Reading(site_id=site.id, node_id=site.sensor_node.id,
+                    parameter=Parameter.water_level, value=lo - 5, ts=utcnow())
+        seeded_db.add(r)
+        evaluate(seeded_db, r, site)
+    seeded_db.commit()
+    cmd = seeded_db.query(Command).one()
+    assert cmd.turn_on is True and cmd.source == "rule"
+
+
+def test_schedule_needs_both_ends(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}/actuators"
+    act = client.post(base, headers=h, json={"node_id": site.sensor_node.id, "kind": "light",
+                                             "label": "Light"}).json()
+    assert client.put(f"{base}/{act['id']}/schedule", headers=h,
+                      json={"schedule_on": 360}).status_code == 422
