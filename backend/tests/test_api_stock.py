@@ -23,3 +23,15 @@ def test_dosing_deducts_stock(client, admin_token, seeded_db):
                 json={"product": "Part A", "amount": 250, "unit": "ml"})
     (item,) = client.get(f"/api/v1/sites/{site.id}/stock", headers=h).json()
     assert item["quantity"] == 1.75
+
+
+def test_low_stock_flagged_once(seeded_db):
+    from app import maintenance
+    from app.models import StockItem
+
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(StockItem(site_id=site.id, name="Seeds", unit="pcs", quantity=5,
+                            reorder_level=10))
+    seeded_db.commit()
+    assert maintenance.flag_low_stock(seeded_db) == 1
+    assert maintenance.flag_low_stock(seeded_db) == 0

@@ -24,6 +24,7 @@ from .models import (
     Reading,
     Role,
     Site,
+    StockItem,
     Task,
     User,
     utcnow,
@@ -114,6 +115,21 @@ def remind_overdue_tasks(db: Session) -> int:
     return len(tasks)
 
 
+def flag_low_stock(db: Session) -> int:
+    """Audit each item once when it drops to its reorder level."""
+    items = db.scalars(select(StockItem).where(StockItem.quantity <= StockItem.reorder_level,
+                                               StockItem.reorder_level > 0,
+                                               StockItem.low_flagged_at.is_(None))).all()
+    for item in items:
+        item.low_flagged_at = utcnow()
+        audit.log(db, "system", "stock_low",
+                  f"{item.name}: {item.quantity:g} {item.unit} left "
+                  f"(reorder at {item.reorder_level:g})", item.site_id)
+    if items:
+        db.flush()
+    return len(items)
+
+
 def prune_old_data(db: Session) -> None:
     """Discard readings (and their per-reading audit rows, the bulk of the
     audit table) older than the retention window. Alert and operator-action
@@ -146,6 +162,7 @@ class Maintenance:
         escalate_unacknowledged(db)
         sweep_ack_timeouts(db)
         remind_overdue_tasks(db)
+        flag_low_stock(db)
         self._maybe_send_digest(db)
         if self.passes % HOUSEKEEPING_EVERY == 0:
             housekeeping(db)
