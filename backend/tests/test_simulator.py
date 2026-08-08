@@ -350,3 +350,19 @@ def test_nodes_with_a_device_key_are_not_simulated(seeded_db):
     written = Simulator().step(seeded_db)
     assert written == 4 * len(Parameter)
     assert seeded_db.query(Reading).filter_by(site_id=site.id).count() == 0
+
+
+def test_simulated_nodes_carry_out_commands(seeded_db):
+    from app.models import Actuator, Command
+
+    site = get_site(seeded_db, "GSS Maroua")
+    act = Actuator(node_id=site.sensor_node.id, kind="pump", label="Pump")
+    seeded_db.add(act)
+    seeded_db.flush()
+    seeded_db.add(Command(node_id=act.node_id, actuator_id=act.id, turn_on=True,
+                          source="manual"))
+    seeded_db.commit()
+    Simulator().step(seeded_db)
+    seeded_db.commit()
+    seeded_db.refresh(act)
+    assert act.state is True

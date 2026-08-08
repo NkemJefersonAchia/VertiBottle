@@ -259,8 +259,25 @@ class Simulator:
                 record_reading(db, site, node, param, value)
                 written += 1
 
+        self._carry_out_commands(db, sites)
         self.tick += 1
         return written
+
+    def _carry_out_commands(self, db: Session, sites) -> None:
+        """Simulated nodes act on their queued switch commands at once, as
+        real firmware would on its next heartbeat."""
+        from .models import Actuator, Command
+
+        node_ids = [s.sensor_node.id for s in sites
+                    if s.sensor_node is not None and s.sensor_node.key_hash is None]
+        if not node_ids:
+            return
+        now = utcnow()
+        for cmd in db.scalars(select(Command).where(Command.node_id.in_(node_ids),
+                                                    Command.acked_at.is_(None))):
+            cmd.delivered_at = cmd.delivered_at or now
+            cmd.acked_at = now
+            db.get(Actuator, cmd.actuator_id).state = cmd.turn_on
 
     async def run(self):
         # The feed must survive a single bad tick. Managed Postgres (e.g.
