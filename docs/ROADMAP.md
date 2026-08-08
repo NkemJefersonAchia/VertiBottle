@@ -108,11 +108,11 @@ Items are ticked as they land on `main`.
 
 ## Phase 12 — Actuators
 
-- [ ] Command queue for nodes (pump, valve, light relay)
-- [ ] Commands delivered in the heartbeat response
-- [ ] Pump schedules
-- [ ] Manual override with audit
-- [ ] Automatic responses to alerts (e.g. pump on when water low)
+- [x] Command queue for nodes (pump, valve, light relay)
+- [x] Commands delivered in the heartbeat response
+- [x] Pump schedules
+- [x] Manual override with audit
+- [x] Automatic responses to alerts (e.g. pump on when water low)
 
 ## Phase 13 — Sales and costs
 

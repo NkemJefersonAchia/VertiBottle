@@ -97,6 +97,27 @@ as seen, so a node whose sampling interval is longer than the offline
 window (`NODE_OFFLINE_AFTER_SECONDS`) should heartbeat in between. Battery,
 signal and firmware show up in `GET /admin/health`.
 
+### Switch commands
+
+The heartbeat reply lists commands queued for the node's relays:
+
+```json
+{"commands": [{"id": "…", "channel": 2, "on": true}]}
+```
+
+Switch relay `channel`, then confirm:
+
+```http
+POST /api/v1/ingest/commands/{id}/ack
+X-Device-Key: vbk_…
+```
+
+Until it is acknowledged a command is repeated in every heartbeat, so a
+node that reboots mid-switch picks it up again. Commands come from manual
+switching on the dashboard, daily schedules, and rules that react to
+alerts (for example: water level low → refill pump on). A node with
+actuators should heartbeat at least once a minute.
+
 ## Status codes
 
 | Code | Meaning | What the node should do |

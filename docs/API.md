@@ -168,7 +168,16 @@ Batch of up to 200 readings from a physical node. Returns
 `{"accepted": n, "rejected": [{"index": i, "reason": "…"}]}`.
 
 ### POST /ingest/heartbeat — sensor node (`X-Device-Key`)
-Keeps the node online and records `battery_pct`, `rssi_dbm`, `firmware`.
+Keeps the node online, records `battery_pct`, `rssi_dbm`, `firmware`, and
+replies with queued switch commands.
+
+### POST /ingest/commands/{id}/ack — sensor node
+Confirms a switch command was carried out.
+
+### Actuators — `/sites/{id}/actuators`
+`GET` list · `POST` register (coordinator/admin) · `PUT /{aid}/schedule`
+daily window · `POST /{aid}/switch` manual on/off with an override period ·
+`GET · POST · DELETE /{aid}/rules` switch on alerts.
 
 ### POST · DELETE /sites/{id}/nodes/{node_id}/key — admin only
 Issue/rotate (shown once) or revoke a node's device key.
