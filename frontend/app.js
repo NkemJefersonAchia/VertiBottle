@@ -71,6 +71,10 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    act_title: "Equipment", act_on: "On", act_off: "Off", act_pending: "switching…",
+    act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
+    act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
+    act_none: "No equipment connected to this site yet.",
     log_stock: "Stock", log_item: "Item", log_qty: "Quantity", log_reorder: "Reorder at",
     log_low: "low", log_restock: "Restock", log_restock_q: "How much was added?",
     log_tasks: "Tasks", log_task: "Task", log_every: "Repeat every (days)", log_done: "Done",
@@ -165,6 +169,14 @@ const STR = {
     an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
+    act_title: "Equipment", act_on: "On", act_off: "Off", act_pending: "switching…",
+    act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
+    act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
+    act_none: "No equipment connected to this site yet.",
+    act_title: "Équipements", act_on: "Marche", act_off: "Arrêt", act_pending: "en cours…",
+    act_turn_on: "Allumer", act_turn_off: "Éteindre", act_sched: "programmé {a}–{b}",
+    act_kind: { pump: "Pompe", valve: "Vanne", light: "Éclairage", fan: "Ventilateur" },
+    act_none: "Aucun équipement relié à ce site pour l'instant.",
     log_stock: "Stock", log_item: "Article", log_qty: "Quantité", log_reorder: "Réapprovisionner à",
     log_low: "bas", log_restock: "Réapprovisionner", log_restock_q: "Quelle quantité a été ajoutée ?",
     log_tasks: "Tâches", log_task: "Tâche", log_every: "Répéter tous les (jours)", log_done: "Fait",
@@ -546,9 +558,11 @@ async function renderSite(view, siteId) {
         · <span id="site-updated"></span></p>
       <div id="site-ribbon"></div>
       <div id="farm-panel" class="farm-panel"></div>
+      <section class="farm-log" id="equipment"></section>
       <div class="chart-grid"></div>
       <section class="farm-log" id="farm-log"></section>`;
     renderFarmLog(document.getElementById("farm-log"), siteId, site.crop_name);
+    renderEquipment(document.getElementById("equipment"), siteId);
 
     const grid = view.querySelector(".chart-grid");
     series.forEach((s) => {
@@ -629,6 +643,28 @@ async function renderSite(view, siteId) {
     if (el) el.textContent = tr.warning ? t("trend_warn").replace("{h}", tr.hours_to_edge) : "";
   });
   if (window.Farm) Farm.push(series, alerts);
+}
+
+function hhmm(minutes) {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+async function renderEquipment(el, siteId) {
+  const items = await api(`/sites/${siteId}/actuators`);
+  el.innerHTML = `<h2>${t("act_title")}</h2>` + (items.length ? `<div class="act-grid">${items.map((a) => `
+    <div class="act-card ${a.state ? "on" : ""}">
+      <div><b>${escapeHtml(a.label)}</b> <span class="muted">${t("act_kind")[a.kind] || a.kind}</span></div>
+      <div class="act-state">${a.pending ? t("act_pending") : a.state ? t("act_on") : t("act_off")}</div>
+      ${a.schedule_on != null ? `<div class="muted">${t("act_sched").replace("{a}", hhmm(a.schedule_on)).replace("{b}", hhmm(a.schedule_off))}</div>` : ""}
+      <button class="btn-secondary act-switch" data-id="${a.id}" data-on="${!a.state}">
+        ${a.state ? t("act_turn_off") : t("act_turn_on")}</button>
+    </div>`).join("")}</div>` : `<p class="muted">${t("act_none")}</p>`);
+  el.querySelectorAll(".act-switch").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    await api(`/sites/${siteId}/actuators/${b.dataset.id}/switch`,
+      { method: "POST", body: JSON.stringify({ on: b.dataset.on === "true" }) });
+    renderEquipment(el, siteId);
+  }));
 }
 
 async function renderFarmLog(el, siteId, cropName) {

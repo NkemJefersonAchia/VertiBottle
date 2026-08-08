@@ -578,3 +578,8 @@ html, body { overflow-x: hidden; }
 .skip-link { position: absolute; left: -9999px; top: 8px; background: #fff; padding: 8px 12px; border-radius: 6px; z-index: 100; }
 .skip-link:focus { left: 8px; }
 .task-overdue b { color: #c0392b; }
+
+.act-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.act-card { background: #fff; border: 1px solid #e6e6ea; border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
+.act-card.on { border-color: #3c9a5f; box-shadow: inset 4px 0 0 #3c9a5f; }
+.act-state { font-weight: 600; }
