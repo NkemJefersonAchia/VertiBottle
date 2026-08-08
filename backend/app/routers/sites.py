@@ -327,3 +327,18 @@ def revoke_node_key(site_id: str, node_id: str, db: Session = Depends(get_db),
         audit.log(db, user.username, "node_key_revoked",
                   f"{node.site.name}: {node.label}", node.site_id)
         db.commit()
+
+
+@router.get("/sites/{site_id}/weather")
+def site_weather(site_id: str, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """Five-day forecast and heat/heavy-rain warnings for the site."""
+    from .. import weather
+
+    site = get_site_or_404(db, site_id, user)
+    if site.latitude is None or site.longitude is None:
+        return {"available": False, "reason": "no_coordinates", "days": [], "warnings": []}
+    days = weather.forecast(site.latitude, site.longitude)
+    if days is None:
+        return {"available": False, "reason": "unavailable", "days": [], "warnings": []}
+    return {"available": True, "days": days, "warnings": weather.warnings(days)}

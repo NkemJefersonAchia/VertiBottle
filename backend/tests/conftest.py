@@ -15,6 +15,7 @@ import os
 # 200k-round default; the suite logs in hundreds of times and only needs
 # the hashing to be correct, not slow.
 os.environ.setdefault("PASSWORD_HASH_ITERATIONS", "1000")
+os.environ.setdefault("WEATHER_ENABLED", "false")  # tests never call the internet
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

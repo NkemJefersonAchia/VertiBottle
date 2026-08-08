@@ -1,0 +1,27 @@
+from app import weather
+from app.config import settings
+from tests.conftest import auth, get_site
+
+DAYS = [{"date": "2026-08-09", "temp_max": 39.5, "temp_min": 26, "rain_mm": 0, "humidity": 30},
+        {"date": "2026-08-10", "temp_max": 33, "temp_min": 24, "rain_mm": 42, "humidity": 70}]
+
+
+def test_warnings():
+    assert weather.warnings(DAYS) == ["heat:2026-08-09:40", "rain:2026-08-10:42"]
+
+
+def test_weather_endpoint_uses_cache(client, admin_token, seeded_db, monkeypatch):
+    calls = []
+    monkeypatch.setattr(settings, "WEATHER_ENABLED", True)
+    monkeypatch.setattr(weather, "_cache", {})
+    monkeypatch.setattr(weather, "_fetch", lambda lat, lon: calls.append(1) or DAYS)
+    site = get_site(seeded_db, "GSS Maroua")
+    for _ in range(2):
+        body = client.get(f"/api/v1/sites/{site.id}/weather", headers=auth(admin_token)).json()
+    assert body["available"] and len(body["warnings"]) == 2 and calls == [1]
+
+
+def test_weather_disabled(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    body = client.get(f"/api/v1/sites/{site.id}/weather", headers=auth(admin_token)).json()
+    assert body["available"] is False

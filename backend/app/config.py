@@ -139,6 +139,10 @@ class Settings(BaseSettings):
     # disables the callbacks.
     CALLBACK_TOKEN: str = ""
 
+    # Weather forecasts from Open-Meteo for sites with coordinates.
+    WEATHER_ENABLED: bool = True
+    HEAT_WARNING_C: float = 38.0
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"
