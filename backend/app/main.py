@@ -42,6 +42,7 @@ from .routers import (
     notifications,
     readings,
     sites,
+    stock,
     tasks,
     ussd,
 )
@@ -93,6 +94,7 @@ app.include_router(analytics.router)
 app.include_router(harvests.router)
 app.include_router(batches.router)
 app.include_router(tasks.router)
+app.include_router(stock.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
