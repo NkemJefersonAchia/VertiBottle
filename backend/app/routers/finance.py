@@ -1,0 +1,127 @@
+"""Sales, costs and profit per site (amounts in XAF)."""
+
+from datetime import datetime, timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .. import audit
+from ..database import get_db
+from ..models import Cost, Sale, User, utcnow
+from ..security import current_user
+from ..tenancy import get_site_or_404
+
+router = APIRouter(prefix="/api/v1/sites/{site_id}", tags=["finance"])
+
+Category = Literal["nutrients", "seeds", "equipment", "labour", "power", "other"]
+
+
+class SaleIn(BaseModel):
+    crop_name: str = Field(min_length=1, max_length=64)
+    quantity_kg: float = Field(gt=0, le=100000)
+    amount: int = Field(ge=0, le=10**9)
+    buyer: str | None = Field(None, max_length=120)
+    sold_on: datetime | None = None
+
+
+class SaleOut(SaleIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    sold_on: datetime
+
+
+class CostIn(BaseModel):
+    category: Category
+    amount: int = Field(gt=0, le=10**9)
+    note: str | None = Field(None, max_length=200)
+    spent_on: datetime | None = None
+
+
+class CostOut(CostIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    spent_on: datetime
+
+
+class Profit(BaseModel):
+    days: int
+    revenue: int
+    costs: int
+    profit: int
+    revenue_by_crop: dict[str, int]
+    costs_by_category: dict[str, int]
+    price_per_kg: dict[str, float]
+
+
+@router.get("/sales", response_model=list[SaleOut])
+def list_sales(site_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    return db.scalars(select(Sale).where(Sale.site_id == site_id)
+                      .order_by(Sale.sold_on.desc())).all()
+
+
+@router.post("/sales", response_model=SaleOut, status_code=201)
+def record_sale(site_id: str, body: SaleIn, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    site = get_site_or_404(db, site_id, user)
+    sale = Sale(site_id=site.id, recorded_by=user.id, **body.model_dump(exclude={"sold_on"}),
+                sold_on=body.sold_on or utcnow())
+    db.add(sale)
+    audit.log(db, user.username, "sale_recorded",
+              f"{site.name}: {body.quantity_kg:g} kg {body.crop_name} for {body.amount} XAF",
+              site.id)
+    db.commit()
+    return sale
+
+
+@router.get("/costs", response_model=list[CostOut])
+def list_costs(site_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    return db.scalars(select(Cost).where(Cost.site_id == site_id)
+                      .order_by(Cost.spent_on.desc())).all()
+
+
+@router.post("/costs", response_model=CostOut, status_code=201)
+def record_cost(site_id: str, body: CostIn, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    site = get_site_or_404(db, site_id, user)
+    cost = Cost(site_id=site.id, recorded_by=user.id, **body.model_dump(exclude={"spent_on"}),
+                spent_on=body.spent_on or utcnow())
+    db.add(cost)
+    audit.log(db, user.username, "cost_recorded",
+              f"{site.name}: {body.amount} XAF {body.category}", site.id)
+    db.commit()
+    return cost
+
+
+@router.delete("/{kind}/{entry_id}", status_code=204)
+def delete_entry(site_id: str, kind: Literal["sales", "costs"], entry_id: str,
+                 db: Session = Depends(get_db), user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    entry = db.get(Sale if kind == "sales" else Cost, entry_id)
+    if entry is None or entry.site_id != site_id:
+        raise HTTPException(404, "Entry not found")
+    db.delete(entry)
+    db.commit()
+
+
+@router.get("/profit", response_model=Profit)
+def profit(site_id: str, days: int = Query(90, ge=1, le=3660), db: Session = Depends(get_db),
+           user: User = Depends(current_user)):
+    get_site_or_404(db, site_id, user)
+    since = utcnow() - timedelta(days=days)
+    sales = db.execute(select(Sale.crop_name, func.sum(Sale.amount), func.sum(Sale.quantity_kg))
+                       .where(Sale.site_id == site_id, Sale.sold_on >= since)
+                       .group_by(Sale.crop_name)).all()
+    costs = dict(db.execute(select(Cost.category, func.sum(Cost.amount))
+                            .where(Cost.site_id == site_id, Cost.spent_on >= since)
+                            .group_by(Cost.category)).all())
+    revenue_by_crop = {c: int(a) for c, a, _ in sales}
+    revenue, spent = sum(revenue_by_crop.values()), int(sum(costs.values()))
+    return Profit(days=days, revenue=revenue, costs=spent, profit=revenue - spent,
+                  revenue_by_crop=revenue_by_crop,
+                  costs_by_category={k: int(v) for k, v in costs.items()},
+                  price_per_kg={c: round(a / kg, 1) for c, a, kg in sales if kg})
