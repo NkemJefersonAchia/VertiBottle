@@ -101,10 +101,10 @@ Items are ticked as they land on `main`.
 
 ## Phase 11 — Inventory
 
-- [ ] Nutrient and supply stock levels
-- [ ] Dosing deducts from stock
-- [ ] Low-stock alerts
-- [ ] Seed inventory
+- [x] Nutrient and supply stock levels
+- [x] Dosing deducts from stock
+- [x] Low-stock alerts
+- [x] Seed inventory
 
 ## Phase 12 — Actuators
 
