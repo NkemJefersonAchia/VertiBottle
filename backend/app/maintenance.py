@@ -16,10 +16,12 @@ from . import audit, digest, rollups
 from .config import settings
 from .database import session_scope
 from .models import (
+    Actuator,
     Alert,
     AlertState,
     AuditLog,
     Channel,
+    Command,
     Notification,
     Reading,
     Role,
@@ -27,6 +29,7 @@ from .models import (
     StockItem,
     Task,
     User,
+    ensure_utc,
     utcnow,
 )
 from .security import purge_expired_tokens
@@ -130,6 +133,40 @@ def flag_low_stock(db: Session) -> int:
     return len(items)
 
 
+def scheduled_state(on_minute: int, off_minute: int, minute: int) -> bool:
+    """Whether a daily window [on, off) contains `minute`; it may wrap
+    midnight (a light on 18:00-06:00)."""
+    if on_minute <= off_minute:
+        return on_minute <= minute < off_minute
+    return minute >= on_minute or minute < off_minute
+
+
+def run_schedules(db: Session, now=None) -> int:
+    """Queue a command for each scheduled actuator whose wanted state differs
+    from its known state, unless a manual override is in force or a command
+    is already on its way. Returns commands queued."""
+    from .routers.actuators import queue_command
+
+    now = now or utcnow()
+    local = now + timedelta(hours=settings.LOCAL_UTC_OFFSET_HOURS)
+    minute = local.hour * 60 + local.minute
+    queued = 0
+    for act in db.scalars(select(Actuator).where(Actuator.schedule_on.is_not(None))):
+        if act.override_until and ensure_utc(act.override_until) > now:
+            continue
+        want = scheduled_state(act.schedule_on, act.schedule_off, minute)
+        in_flight = db.scalar(select(Command).where(Command.actuator_id == act.id,
+                                                    Command.acked_at.is_(None))
+                              .order_by(Command.created_at.desc()))
+        target = in_flight.turn_on if in_flight else act.state
+        if want != target:
+            queue_command(db, act, want, "schedule")
+            queued += 1
+    if queued:
+        db.flush()
+    return queued
+
+
 def prune_old_data(db: Session) -> None:
     """Discard readings (and their per-reading audit rows, the bulk of the
     audit table) older than the retention window. Alert and operator-action
@@ -163,6 +200,7 @@ class Maintenance:
         sweep_ack_timeouts(db)
         remind_overdue_tasks(db)
         flag_low_stock(db)
+        run_schedules(db)
         self._maybe_send_digest(db)
         if self.passes % HOUSEKEEPING_EVERY == 0:
             housekeeping(db)

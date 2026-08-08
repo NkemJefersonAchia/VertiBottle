@@ -1,0 +1,25 @@
+from datetime import UTC, datetime
+
+from app import maintenance
+from app.config import settings
+from app.models import Actuator, Command
+from tests.conftest import get_site
+
+
+def test_window_wraps_midnight():
+    assert maintenance.scheduled_state(18 * 60, 6 * 60, 23 * 60)
+    assert not maintenance.scheduled_state(18 * 60, 6 * 60, 12 * 60)
+    assert maintenance.scheduled_state(6 * 60, 18 * 60, 12 * 60)
+
+
+def test_schedule_queues_one_command(seeded_db, monkeypatch):
+    monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 0)
+    site = get_site(seeded_db, "GSS Maroua")
+    act = Actuator(node_id=site.sensor_node.id, kind="light", label="Grow light",
+                   schedule_on=6 * 60, schedule_off=18 * 60)
+    seeded_db.add(act)
+    seeded_db.commit()
+    noon = datetime(2026, 8, 8, 12, tzinfo=UTC)
+    assert maintenance.run_schedules(seeded_db, noon) == 1
+    assert maintenance.run_schedules(seeded_db, noon) == 0
+    assert seeded_db.query(Command).one().turn_on is True
