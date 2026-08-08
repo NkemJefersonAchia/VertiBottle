@@ -391,6 +391,42 @@ class StockItem(Base):
         return self.quantity <= self.reorder_level
 
 
+class Actuator(Base):
+    """Something a node can switch: a pump, valve, grow light or fan relay."""
+
+    __tablename__ = "actuators"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    node_id: Mapped[str] = mapped_column(ForeignKey("sensor_nodes.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # pump|valve|light|fan
+    label: Mapped[str] = mapped_column(String(64))
+    channel: Mapped[int] = mapped_column(Integer, default=0)  # relay number on the node
+    state: Mapped[bool] = mapped_column(Boolean, default=False)  # last state the node confirmed
+    # Daily on/off window in minutes after local midnight; None = no schedule.
+    schedule_on: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    schedule_off: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    override_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
+                                                            nullable=True)
+
+
+class Command(Base):
+    """A switch instruction queued for a node, delivered with its next
+    heartbeat and acknowledged once carried out."""
+
+    __tablename__ = "commands"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    node_id: Mapped[str] = mapped_column(ForeignKey("sensor_nodes.id"), index=True)
+    actuator_id: Mapped[str] = mapped_column(ForeignKey("actuators.id"))
+    turn_on: Mapped[bool] = mapped_column(Boolean)
+    source: Mapped[str] = mapped_column(String(16))  # manual|schedule|rule
+    issued_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
+                                                          nullable=True)
+    acked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
