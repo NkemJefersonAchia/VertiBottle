@@ -50,6 +50,10 @@ SITES = [
     ("Jeunesse Mokolo Youth Farm", SiteType.community, "Mokolo", "lettuce", "gsm"),
 ]
 
+# Approximate town centres, for weather forecasts. Makabay is left without
+# coordinates until the cooperative's position is surveyed.
+COORDS = {"Maroua": (10.591, 14.316), "Mokolo": (10.740, 13.802), "Salak": (10.451, 14.257)}
+
 # (username, password, name, role, site index or None, phone, email, language, channel)
 USERS = [
     ("school_op", "demo1234", "Aissatou Bello (teacher)", Role.school_operator, 0,
@@ -98,8 +102,10 @@ def seed(db: Session) -> bool:
 
     sites: list[Site] = []
     for name, site_type, location, crop_name, connectivity in SITES:
+        lat, lon = COORDS.get(location, (None, None))
         site = Site(name=name, site_type=site_type, location=location,
-                    crop_profile=crops[crop_name], organisation=org, verified=True)
+                    crop_profile=crops[crop_name], organisation=org, verified=True,
+                    latitude=lat, longitude=lon)
         db.add(site)
         node = SensorNode(site=site, connectivity=connectivity)
         db.add(node)

@@ -134,6 +134,8 @@ class SiteUpdate(BaseModel):
     name: PlaceName | None = None
     location: PlaceName | None = None
     site_type: SiteType | None = None
+    latitude: float | None = Field(None, ge=-90, le=90)
+    longitude: float | None = Field(None, ge=-180, le=180)
 
 
 # Physically possible ranges per parameter. A band edge outside these is a

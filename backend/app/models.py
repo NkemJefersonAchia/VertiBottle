@@ -197,6 +197,8 @@ class Site(Base):
     # Soft delete: a closed-down farm keeps its readings, alerts and audit
     # trail but stops being simulated, evaluated and shown by default.
     active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     crop_profile_id: Mapped[str] = mapped_column(ForeignKey("crop_profiles.id"))
     organisation_id: Mapped[str] = mapped_column(ForeignKey("organisations.id"), index=True)
 
