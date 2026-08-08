@@ -71,6 +71,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    log_stock: "Stock", log_item: "Item", log_qty: "Quantity", log_reorder: "Reorder at",
+    log_low: "low", log_restock: "Restock", log_restock_q: "How much was added?",
     log_tasks: "Tasks", log_task: "Task", log_every: "Repeat every (days)", log_done: "Done",
     log_overdue: "overdue", log_due_on: "due {d}",
     log_batches: "Growing now", log_plants: "Plants", log_days: "Days to harvest",
@@ -163,6 +165,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
+    log_stock: "Stock", log_item: "Article", log_qty: "Quantité", log_reorder: "Réapprovisionner à",
+    log_low: "bas", log_restock: "Réapprovisionner", log_restock_q: "Quelle quantité a été ajoutée ?",
     log_tasks: "Tâches", log_task: "Tâche", log_every: "Répéter tous les (jours)", log_done: "Fait",
     log_overdue: "en retard", log_due_on: "prévu le {d}",
     log_batches: "En culture", log_plants: "Plants", log_days: "Jours avant récolte",
@@ -628,11 +632,12 @@ async function renderSite(view, siteId) {
 }
 
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
     api(`/sites/${siteId}/tasks`),
+    api(`/sites/${siteId}/stock`),
   ]);
   const growing = batches.filter((b) => b.status === "growing");
   const list = (rows, fmt) => rows.length
@@ -663,6 +668,19 @@ async function renderFarmLog(el, siteId, cropName) {
         ${list(growing, (b) => `<li><b>${escapeHtml(b.crop_name)}</b> × ${b.plants} · ${t("stage")[b.stage] || b.stage}
           · <span class="muted">${t("log_left").replace("{n}", b.days_left)}</span>
           <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
+      </div>
+      <div class="log-card">
+        <h3>${t("log_stock")}</h3>
+        <form id="stock-form" class="log-form">
+          <label>${t("log_item")} <input name="name" required maxlength="64"></label>
+          <label>${t("log_qty")} <input name="quantity" type="number" step="any" min="0" required></label>
+          <select name="unit" aria-label="unit"><option>ml</option><option>l</option><option>g</option><option>kg</option><option>pcs</option></select>
+          <label>${t("log_reorder")} <input name="reorder_level" type="number" step="any" min="0" value="0"></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(stock, (i) => `<li class="${i.low ? "task-overdue" : ""}"><b>${escapeHtml(i.name)}</b> · ${i.quantity} ${i.unit}
+          ${i.low ? `<span class="muted">(${t("log_low")})</span>` : ""}
+          <button class="btn-secondary stock-add" data-id="${i.id}">${t("log_restock")}</button></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_harvests")}</h3>
@@ -705,6 +723,21 @@ async function renderFarmLog(el, siteId, cropName) {
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
+  el.querySelector("#stock-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    f.quantity = Number(f.quantity); f.reorder_level = Number(f.reorder_level || 0);
+    try {
+      await api(`/sites/${siteId}/stock`, { method: "POST", body: JSON.stringify(f) });
+      renderFarmLog(el, siteId, cropName);
+    } catch (err) { alert(err.message); }
+  });
+  el.querySelectorAll(".stock-add").forEach((b) => b.addEventListener("click", async () => {
+    const delta = Number(prompt(t("log_restock_q")));
+    if (!delta) return;
+    await api(`/sites/${siteId}/stock/${b.dataset.id}/adjust`, { method: "POST", body: JSON.stringify({ delta }) });
+    renderFarmLog(el, siteId, cropName);
+  }));
   el.querySelector("#task-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
