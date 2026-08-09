@@ -26,7 +26,7 @@ from sqlalchemy import (
     func,
     true,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_session, relationship
 
 
 def utcnow() -> datetime:
@@ -190,6 +190,12 @@ class CropProfile(Base):
         return getattr(self, f"{p}_min"), getattr(self, f"{p}_max")
 
 
+# Young plants burn at full-strength nutrient: run the EC band at a fraction
+# of the crop profile's while the youngest batch is still small. Explicit
+# site overrides always win.
+EC_STAGE_FACTOR = {"seedling": 0.5, "vegetative": 0.8}
+
+
 class Site(Base):
     __tablename__ = "sites"
 
@@ -233,7 +239,21 @@ class Site(Base):
         for o in self.threshold_overrides:
             if o.parameter == parameter:
                 return o.band_min, o.band_max
-        return self.crop_profile.band(parameter)
+        lo, hi = self.crop_profile.band(parameter)
+        if parameter == Parameter.ec:
+            factor = EC_STAGE_FACTOR.get(self.youngest_stage() or "", 1.0)
+            lo, hi = round(lo * factor, 1), round(hi * factor, 1)
+        return lo, hi
+
+    def youngest_stage(self) -> str | None:
+        """Growth stage of the most recently planted growing batch, which
+        sets the feed strength the whole system should run at."""
+        db = object_session(self)
+        if db is None:
+            return None
+        batch = db.query(Batch).filter(Batch.site_id == self.id, Batch.status == "growing") \
+            .order_by(Batch.planted_on.desc()).first()
+        return batch.stage if batch else None
 
 
 class SiteThreshold(Base):
