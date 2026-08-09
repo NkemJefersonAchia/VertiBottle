@@ -71,6 +71,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    rp_title: "Monthly report", rp_open: "Monthly report", rp_print: "Print", rp_csv: "Download CSV",
+    rp_alerts: "Alerts raised", rp_harvest: "Harvested", rp_readings: "Readings",
     wx_title: "Weather", wx_heat: "Heat warning {d}: {v} °C — shade and check water temperature",
     wx_rain: "Heavy rain {d}: {v} mm — protect outdoor equipment",
     fin_title: "Money (last 90 days)", fin_rev: "Sales", fin_cost: "Costs", fin_profit: "Profit",
@@ -174,6 +176,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
+    rp_title: "Monthly report", rp_open: "Monthly report", rp_print: "Print", rp_csv: "Download CSV",
+    rp_alerts: "Alerts raised", rp_harvest: "Harvested", rp_readings: "Readings",
     wx_title: "Weather", wx_heat: "Heat warning {d}: {v} °C — shade and check water temperature",
     wx_rain: "Heavy rain {d}: {v} mm — protect outdoor equipment",
     fin_title: "Money (last 90 days)", fin_rev: "Sales", fin_cost: "Costs", fin_profit: "Profit",
@@ -183,6 +187,8 @@ const STR = {
     act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
     act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
     act_none: "No equipment connected to this site yet.",
+    rp_title: "Rapport mensuel", rp_open: "Rapport mensuel", rp_print: "Imprimer", rp_csv: "Télécharger CSV",
+    rp_alerts: "Alertes levées", rp_harvest: "Récolté", rp_readings: "Mesures",
     wx_title: "Météo", wx_heat: "Alerte chaleur {d} : {v} °C — ombrager et surveiller la température de l'eau",
     wx_rain: "Fortes pluies {d} : {v} mm — protéger le matériel extérieur",
     fin_title: "Finances (90 derniers jours)", fin_rev: "Ventes", fin_cost: "Dépenses", fin_profit: "Bénéfice",
@@ -458,7 +464,8 @@ function route() {
 
   const view = document.getElementById("view");
   let render;
-  if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
+  if (hash.startsWith("#/report/")) render = () => renderReport(view, hash.split("/")[2], hash.split("/")[3]);
+  else if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
   else if (hash.startsWith("#/alerts")) render = () => renderAlerts(view);
   else if (hash.startsWith("#/analytics")) render = () => renderAnalytics(view);
   else if (hash.startsWith("#/profile")) render = () => renderProfile(view);
@@ -469,7 +476,7 @@ function route() {
   Promise.resolve(render()).then(() => labelFields(view)).catch(() => {});
   pollBanners();
   // USSD and admin pages don't need chart re-renders every 30 s.
-  if (!["#/ussd", "#/admin", "#/profile"].some((p) => hash.startsWith(p))) {
+  if (!["#/ussd", "#/admin", "#/profile", "#/report"].some((p) => hash.startsWith(p))) {
     pollTimer = setInterval(() => { render(); pollBanners(); }, POLL_MS);
   } else {
     pollTimer = setInterval(pollBanners, POLL_MS);
@@ -570,7 +577,8 @@ async function renderSite(view, siteId) {
         <span class="muted">${escapeHtml(site.location)} · ${escapeHtml(site.crop_name)}</span>
       </div>
       <p class="page-sub">${site.site_type === "school" ? t("school") : t("community")}
-        · <span id="site-updated"></span></p>
+        · <span id="site-updated"></span>
+        · <a href="#/report/${siteId}/${new Date().toISOString().slice(0, 7)}">${t("rp_open")}</a></p>
       <div id="site-ribbon"></div>
       <div id="farm-panel" class="farm-panel"></div>
       <section class="weather" id="weather"></section>
@@ -660,6 +668,39 @@ async function renderSite(view, siteId) {
     if (el) el.textContent = tr.warning ? t("trend_warn").replace("{h}", tr.hours_to_edge) : "";
   });
   if (window.Farm) Farm.push(series, alerts);
+}
+
+async function renderReport(view, siteId, month) {
+  const r = await api(`/sites/${siteId}/report?month=${month}`);
+  const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
+  const [y, m] = month.split("-").map(Number);
+  const shift = (d) => { const dt = new Date(Date.UTC(y, m - 1 + d, 1)); return dt.toISOString().slice(0, 7); };
+  view.innerHTML = `
+    <div class="no-print"><a class="back-link" href="#/site/${siteId}">← ${t("back")}</a>
+      <a href="#/report/${siteId}/${shift(-1)}">‹</a> <b>${month}</b> <a href="#/report/${siteId}/${shift(1)}">›</a>
+      · <button class="btn-secondary" onclick="window.print()">${t("rp_print")}</button>
+      · <a href="${API}/sites/${siteId}/report.csv?month=${month}" id="rp-csv">${t("rp_csv")}</a></div>
+    <h1 class="page-title">${t("rp_title")}: ${escapeHtml(r.site)}</h1>
+    <p class="page-sub">${month}</p>
+    <table class="data-table"><tbody>
+      <tr><th>${t("rp_alerts")}</th><td>${r.alerts}</td></tr>
+      <tr><th>${t("rp_harvest")}</th><td>${r.harvested_kg} kg</td></tr>
+      <tr><th>${t("fin_rev")}</th><td>${xaf(r.revenue)}</td></tr>
+      <tr><th>${t("fin_cost")}</th><td>${xaf(r.costs)}</td></tr>
+      <tr><th>${t("fin_profit")}</th><td><b>${xaf(r.profit)}</b></td></tr>
+    </tbody></table>
+    <h2>${t("rp_readings")}</h2>
+    <table class="data-table"><thead><tr><th></th><th>min</th><th>max</th><th>avg</th><th>${t("target")}</th></tr></thead>
+      <tbody>${r.conditions.map((c) => `<tr><td>${t("param")[c.parameter]}</td><td>${c.min ?? "—"}</td>
+        <td>${c.max ?? "—"}</td><td>${c.mean ?? "—"}</td><td>${c.band_min} – ${c.band_max}</td></tr>`).join("")}</tbody></table>`;
+  // The CSV needs the bearer token, so fetch it rather than following the link.
+  document.getElementById("rp-csv").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const res = await fetch(e.target.href, { headers: { Authorization: `Bearer ${token}` } });
+    const url = URL.createObjectURL(await res.blob());
+    Object.assign(document.createElement("a"), { href: url, download: `${r.site}_${month}.csv` }).click();
+    URL.revokeObjectURL(url);
+  });
 }
 
 async function renderWeather(el, siteId) {

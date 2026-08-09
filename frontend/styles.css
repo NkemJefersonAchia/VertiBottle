@@ -589,3 +589,8 @@ html, body { overflow-x: hidden; }
 .wx-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .wx-day { background: #fff; border: 1px solid #e6e6ea; border-radius: 10px; padding: 10px 14px; min-width: 90px; text-align: center; }
 .wx-warn { color: #b26a00; font-weight: 600; margin: 6px 0; }
+
+@media print {
+  .topbar, .no-print, #banner-area, .skip-link { display: none !important; }
+  body { background: #fff; }
+}
