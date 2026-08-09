@@ -128,9 +128,9 @@ Items are ticked as they land on `main`.
 
 ## Phase 15 — Reports and integrations
 
-- [ ] Monthly site report (CSV and printable HTML)
-- [ ] Outbound webhooks for alerts
-- [ ] Personal API tokens for integrations
+- [x] Monthly site report (CSV and printable HTML)
+- [x] Outbound webhooks for alerts
+- [x] Personal API tokens for integrations
 - [ ] WhatsApp notification channel
 
 ## Phase 16 — Scale

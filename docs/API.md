@@ -145,6 +145,30 @@ use case; operators use the charts.
 Tokens are stored as SHA-256 digests; the session `id` is the first 8
 characters of that digest.
 
+## Integrations
+
+### Webhooks — admin
+`GET · POST /admin/webhooks`, `DELETE /admin/webhooks/{id}`. `POST` takes
+an `https://` URL and returns the signing secret once. Every raised alert
+is POSTed as
+
+```json
+{"event": "alert.raised", "at": "…", "data": {"alert_id": "…", "site": "…",
+ "parameter": "ph", "value": 4.7, "band_min": 5.5, "band_max": 6.5, "severity": "warning"}}
+```
+
+with `X-VertiBottle-Signature: sha256=<HMAC-SHA256 of the raw body>`.
+Verify it before trusting the payload.
+
+### Personal API tokens
+`POST /auth/tokens` with `{"name": "…", "days": 90}` (`days: null` never
+expires) returns a `vbt_…` token once. Use it as a bearer token; it has your
+permissions. It appears in `GET /auth/sessions` with its name and can be
+revoked there.
+
+### Reports
+`GET /sites/{id}/report?month=YYYY-MM` (JSON) and `/report.csv`.
+
 ## Insight
 
 | Endpoint | Purpose |
