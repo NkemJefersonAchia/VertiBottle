@@ -84,6 +84,7 @@ const STR = {
     act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
     act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
     act_none: "No equipment connected to this site yet.",
+    act_runtime: "{h} h on this week",
     log_stock: "Stock", log_item: "Item", log_qty: "Quantity", log_reorder: "Reorder at",
     log_low: "low", log_restock: "Restock", log_restock_q: "How much was added?",
     log_tasks: "Tasks", log_task: "Task", log_every: "Repeat every (days)", log_done: "Done",
@@ -193,6 +194,7 @@ const STR = {
     act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
     act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
     act_none: "No equipment connected to this site yet.",
+    act_runtime: "{h} h en marche cette semaine",
     rp_title: "Rapport mensuel", rp_open: "Rapport mensuel", rp_print: "Imprimer", rp_csv: "Télécharger CSV",
     rp_alerts: "Alertes levées", rp_harvest: "Récolté", rp_readings: "Mesures",
     wx_title: "Météo", wx_heat: "Alerte chaleur {d} : {v} °C — ombrager et surveiller la température de l'eau",
@@ -732,11 +734,14 @@ function hhmm(minutes) {
 }
 
 async function renderEquipment(el, siteId) {
-  const items = await api(`/sites/${siteId}/actuators`);
+  const [items, runtime] = await Promise.all([api(`/sites/${siteId}/actuators`),
+    api(`/sites/${siteId}/actuators/runtime?days=7`)]);
+  const hours = Object.fromEntries(runtime.map((r) => [r.id, r.hours]));
   el.innerHTML = `<h2>${t("act_title")}</h2>` + (items.length ? `<div class="act-grid">${items.map((a) => `
     <div class="act-card ${a.state ? "on" : ""}">
       <div><b>${escapeHtml(a.label)}</b> <span class="muted">${t("act_kind")[a.kind] || a.kind}</span></div>
       <div class="act-state">${a.pending ? t("act_pending") : a.state ? t("act_on") : t("act_off")}</div>
+      <div class="muted">${t("act_runtime").replace("{h}", hours[a.id] ?? 0)}</div>
       ${a.schedule_on != null ? `<div class="muted">${t("act_sched").replace("{a}", hhmm(a.schedule_on)).replace("{b}", hhmm(a.schedule_off))}</div>` : ""}
       <button class="btn-secondary act-switch" data-id="${a.id}" data-on="${!a.state}">
         ${a.state ? t("act_turn_off") : t("act_turn_on")}</button>
