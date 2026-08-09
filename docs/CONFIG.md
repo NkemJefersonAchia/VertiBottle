@@ -28,6 +28,7 @@ Postgres.app install.
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | empty / `587` | Real e-mail delivery. Empty host keeps e-mail simulated. |
 | `AT_USERNAME` / `AT_API_KEY` / `AT_SENDER_ID` / `AT_SANDBOX` | `sandbox` / empty | Real SMS through Africa's Talking. Empty key keeps SMS simulated. |
 | `CALLBACK_TOKEN` | empty | Secret for provider callback URLs (SMS delivery receipts at `/api/v1/callbacks/sms-delivery?token=…`). Empty disables them. |
+| `WEATHER_ENABLED` / `HEAT_WARNING_C` | `true` / `38` | Five-day forecasts from Open-Meteo for sites with coordinates; days at or above the heat threshold are flagged. |
 | `LOG_FORMAT` | `text` | `text` for readable terminal lines, `json` for one JSON object per line (log collectors). Every line written while serving a request carries its request id. |
 | `LOG_LEVEL` | `INFO` | Minimum level for the app's own loggers (`vertibottle.*`). One `vertibottle.access` line is written per API request. |
 | `HOST` | `127.0.0.1` | Bind address (used by run.sh). Use `0.0.0.0` to demo to other devices on your network. |

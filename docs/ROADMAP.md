@@ -122,9 +122,9 @@ Items are ticked as they land on `main`.
 
 ## Phase 14 — Weather
 
-- [ ] Forecast for each site (Open-Meteo)
-- [ ] Heat-wave warnings
-- [ ] Weather on the site page
+- [x] Forecast for each site (Open-Meteo)
+- [x] Heat-wave warnings
+- [x] Weather on the site page
 
 ## Phase 15 — Reports and integrations
 
