@@ -71,6 +71,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    wx_title: "Weather", wx_heat: "Heat warning {d}: {v} °C — shade and check water temperature",
+    wx_rain: "Heavy rain {d}: {v} mm — protect outdoor equipment",
     fin_title: "Money (last 90 days)", fin_rev: "Sales", fin_cost: "Costs", fin_profit: "Profit",
     fin_sale: "Record sale", fin_spend: "Record cost", fin_amount: "Amount (XAF)", fin_buyer: "Buyer",
     fin_cat: { nutrients: "Nutrients", seeds: "Seeds", equipment: "Equipment", labour: "Labour", power: "Power", other: "Other" },
@@ -172,6 +174,8 @@ const STR = {
     an_site: "Site", an_alerts: "Alertes", an_acked: "Acquittées", an_mtta: "Délai moyen d'acquittement",
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
+    wx_title: "Weather", wx_heat: "Heat warning {d}: {v} °C — shade and check water temperature",
+    wx_rain: "Heavy rain {d}: {v} mm — protect outdoor equipment",
     fin_title: "Money (last 90 days)", fin_rev: "Sales", fin_cost: "Costs", fin_profit: "Profit",
     fin_sale: "Record sale", fin_spend: "Record cost", fin_amount: "Amount (XAF)", fin_buyer: "Buyer",
     fin_cat: { nutrients: "Nutrients", seeds: "Seeds", equipment: "Equipment", labour: "Labour", power: "Power", other: "Other" },
@@ -179,6 +183,8 @@ const STR = {
     act_turn_on: "Turn on", act_turn_off: "Turn off", act_sched: "scheduled {a}–{b}",
     act_kind: { pump: "Pump", valve: "Valve", light: "Light", fan: "Fan" },
     act_none: "No equipment connected to this site yet.",
+    wx_title: "Météo", wx_heat: "Alerte chaleur {d} : {v} °C — ombrager et surveiller la température de l'eau",
+    wx_rain: "Fortes pluies {d} : {v} mm — protéger le matériel extérieur",
     fin_title: "Finances (90 derniers jours)", fin_rev: "Ventes", fin_cost: "Dépenses", fin_profit: "Bénéfice",
     fin_sale: "Enregistrer une vente", fin_spend: "Enregistrer une dépense", fin_amount: "Montant (FCFA)", fin_buyer: "Acheteur",
     fin_cat: { nutrients: "Nutriments", seeds: "Semences", equipment: "Matériel", labour: "Main-d'œuvre", power: "Énergie", other: "Autre" },
@@ -567,11 +573,13 @@ async function renderSite(view, siteId) {
         · <span id="site-updated"></span></p>
       <div id="site-ribbon"></div>
       <div id="farm-panel" class="farm-panel"></div>
+      <section class="weather" id="weather"></section>
       <section class="farm-log" id="equipment"></section>
       <div class="chart-grid"></div>
       <section class="farm-log" id="farm-log"></section>`;
     renderFarmLog(document.getElementById("farm-log"), siteId, site.crop_name);
     renderEquipment(document.getElementById("equipment"), siteId);
+    renderWeather(document.getElementById("weather"), siteId);
 
     const grid = view.querySelector(".chart-grid");
     series.forEach((s) => {
@@ -652,6 +660,20 @@ async function renderSite(view, siteId) {
     if (el) el.textContent = tr.warning ? t("trend_warn").replace("{h}", tr.hours_to_edge) : "";
   });
   if (window.Farm) Farm.push(series, alerts);
+}
+
+async function renderWeather(el, siteId) {
+  const wx = await api(`/sites/${siteId}/weather`).catch(() => null);
+  if (!wx || !wx.available) { el.innerHTML = ""; return; }
+  const day = (iso) => new Date(iso).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "short", day: "numeric" });
+  const warn = wx.warnings.map((w) => {
+    const [kind, d, v] = w.split(":");
+    return `<p class="wx-warn">⚠ ${t(kind === "heat" ? "wx_heat" : "wx_rain").replace("{d}", day(d)).replace("{v}", v)}</p>`;
+  }).join("");
+  el.innerHTML = `<h2>${t("wx_title")}</h2>${warn}<div class="wx-row">${wx.days.map((d) => `
+    <div class="wx-day"><div class="muted">${day(d.date)}</div>
+      <div><b>${Math.round(d.temp_max)}°</b> / ${Math.round(d.temp_min)}°</div>
+      <div class="muted">${d.rain_mm ? `${d.rain_mm} mm` : "—"}</div></div>`).join("")}</div>`;
 }
 
 function hhmm(minutes) {
