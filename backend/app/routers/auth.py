@@ -1,10 +1,11 @@
 """Login / identity endpoints. Any of the five seeded demo users can log in
 here; the frontend also uses this as its role switcher."""
 
+import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -18,6 +19,7 @@ from ..security import (
     current_user,
     hash_password,
     request_token_digest,
+    token_digest,
     verify_password,
 )
 
@@ -110,6 +112,8 @@ class SessionOut(BaseModel):
     id: str  # first 8 characters of the token; the token itself is never shown
     created_at: datetime
     current: bool
+    name: str | None = None  # set for personal API tokens
+    expires_at: datetime | None = None
 
 
 @router.get("/sessions", response_model=list[SessionOut])
@@ -119,8 +123,28 @@ def list_sessions(request: Request, user: User = Depends(current_user),
     mine = request_token_digest(request)
     rows = db.scalars(select(AuthToken).where(AuthToken.user_id == user.id)
                       .order_by(AuthToken.created_at.desc())).all()
-    return [SessionOut(id=r.token[:8], created_at=r.created_at, current=r.token == mine)
-            for r in rows]
+    return [SessionOut(id=r.token[:8], created_at=r.created_at, current=r.token == mine,
+                       name=r.name, expires_at=r.expires_at) for r in rows]
+
+
+class ApiTokenIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    days: int | None = Field(90, ge=1, le=3650)  # None = never expires
+
+
+@router.post("/tokens", status_code=201)
+def create_api_token(body: ApiTokenIn, user: User = Depends(current_user),
+                     db: Session = Depends(get_db)):
+    """A named, long-lived token for scripts and integrations, with the
+    same permissions as you. Shown once; revoke it from your sessions."""
+    raw = "vbt_" + secrets.token_hex(28)
+    expires = utcnow() + timedelta(days=body.days) if body.days else None
+    db.add(AuthToken(token=token_digest(raw), user_id=user.id, name=body.name,
+                     expires_at=expires))
+    audit.log(db, user.username, "api_token_created", body.name,
+              organisation_id=user.organisation_id)
+    db.commit()
+    return {"token": raw, "name": body.name, "expires_at": expires}
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

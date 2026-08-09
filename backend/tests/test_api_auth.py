@@ -195,3 +195,15 @@ def test_admin_password_reset(client, seeded_db):
     res = client.post(f"/api/v1/admin/users/{target.id}/reset-password",
                       headers=auth(login(client, "admin")))
     login(client, "coordinator", res.json()["temporary_password"])
+
+
+def test_personal_api_token_outlives_session_ttl(client, seeded_db, monkeypatch):
+    from app.config import settings
+    from tests.conftest import auth, login
+
+    res = client.post("/api/v1/auth/tokens", headers=auth(login(client, "admin")),
+                      json={"name": "spreadsheet sync", "days": 30})
+    raw = res.json()["token"]
+    assert raw.startswith("vbt_")
+    monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0.0000001)
+    assert client.get("/api/v1/auth/me", headers=auth(raw)).status_code == 200

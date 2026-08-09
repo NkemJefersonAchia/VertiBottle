@@ -87,6 +87,8 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
 
 
 def token_expired(row: AuthToken) -> bool:
+    if row.name is not None:  # personal API token: its own expiry, or none
+        return row.expires_at is not None and ensure_utc(row.expires_at) < utcnow()
     ttl = settings.TOKEN_TTL_HOURS
     if not ttl:
         return False
@@ -99,8 +101,13 @@ def purge_expired_tokens(db: Session) -> int:
     ttl = settings.TOKEN_TTL_HOURS
     if not ttl:
         return 0
-    cutoff = utcnow() - timedelta(hours=ttl)
-    return db.execute(delete(AuthToken).where(AuthToken.created_at < cutoff)).rowcount
+    now = utcnow()
+    cutoff = now - timedelta(hours=ttl)
+    sessions = db.execute(delete(AuthToken).where(AuthToken.name.is_(None),
+                                                  AuthToken.created_at < cutoff)).rowcount
+    personal = db.execute(delete(AuthToken).where(AuthToken.name.is_not(None),
+                                                  AuthToken.expires_at < now)).rowcount
+    return sessions + personal
 
 
 def require_roles(*roles: Role):
