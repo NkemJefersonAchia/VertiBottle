@@ -131,7 +131,7 @@ Items are ticked as they land on `main`.
 - [x] Monthly site report (CSV and printable HTML)
 - [x] Outbound webhooks for alerts
 - [x] Personal API tokens for integrations
-- [ ] WhatsApp notification channel
+- [x] WhatsApp notification channel
 
 ## Phase 16 — Scale
 
