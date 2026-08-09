@@ -112,10 +112,33 @@ def remind_overdue_tasks(db: Session) -> int:
                 continue
             audit.log(db, "system", "task_overdue",
                       f"{site.name}: '{task.title}' reminder to {person.username}", site.id)
+            _send_task_reminder(person, site, task)
         task.reminded_at = now
     if tasks:
         db.flush()
     return len(tasks)
+
+
+TASK_REMINDER = {
+    "en": "VertiBottle {site}: task '{title}' is overdue.",
+    "fr": "VertiBottle {site} : la tâche « {title} » est en retard.",
+}
+
+
+def _send_task_reminder(person: User, site: Site, task: Task) -> None:
+    """Text the person (or e-mail them if they have no phone), in their
+    language, outside their quiet hours."""
+    from . import providers
+    from .notifier import _local_hour, in_quiet_hours
+
+    if in_quiet_hours(person, _local_hour()):
+        return
+    text = TASK_REMINDER.get(person.language, TASK_REMINDER["en"]).format(
+        site=site.name, title=task.title)
+    if person.phone:
+        providers.deliver(Channel.sms, person.phone, text)
+    elif person.email:
+        providers.deliver(Channel.email, person.email, text, subject="Overdue task")
 
 
 def flag_low_stock(db: Session) -> int:

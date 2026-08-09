@@ -43,3 +43,21 @@ def test_housekeeping_only_on_every_nth_pass(seeded_db, monkeypatch):
     for _ in range(maintenance.HOUSEKEEPING_EVERY + 1):
         loop.run_once(seeded_db)
     assert len(runs) == 2  # pass 0 and pass HOUSEKEEPING_EVERY
+
+
+def test_overdue_task_texts_the_assignee(seeded_db, monkeypatch):
+    from datetime import timedelta
+
+    from app import maintenance, providers
+    from app.models import Site, Task, User, utcnow
+
+    sent = []
+    monkeypatch.setattr(providers, "deliver", lambda ch, to, msg, subject="": sent.append((ch, to, msg)))
+    site = seeded_db.query(Site).first()
+    person = seeded_db.query(User).filter(User.username == "admin").one()
+    person.phone, person.language = "+237670000001", "fr"
+    seeded_db.add(Task(site_id=site.id, title="Rincer les filtres", assigned_to=person.id,
+                       due_on=utcnow() - timedelta(hours=1)))
+    seeded_db.flush()
+    assert maintenance.remind_overdue_tasks(seeded_db) == 1
+    assert sent and sent[0][1] == "+237670000001" and "en retard" in sent[0][2]
