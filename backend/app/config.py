@@ -149,6 +149,10 @@ class Settings(BaseSettings):
     WEATHER_ENABLED: bool = True
     HEAT_WARNING_C: float = 38.0
 
+    # The overview is polled by every open dashboard; serve it from memory
+    # for this many seconds. 0 disables the cache.
+    OVERVIEW_CACHE_SECONDS: float = 5.0
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"

@@ -372,3 +372,18 @@ def test_admin_can_rename_a_site(client, admin_token, seeded_db):
     res = client.patch(f"/api/v1/sites/{site.id}", headers=auth(admin_token),
                        json={"name": "GSS Maroua North"})
     assert res.status_code == 200 and res.json()["name"] == "GSS Maroua North"
+
+
+def test_overview_cache_serves_repeat_requests(client, admin_token, monkeypatch):
+    from app.config import settings
+    from app.routers import sites
+    from tests.conftest import auth
+
+    monkeypatch.setattr(settings, "OVERVIEW_CACHE_SECONDS", 60)
+    sites.clear_overview_cache()
+    first = client.get("/api/v1/sites", headers=auth(admin_token)).json()
+    calls = []
+    monkeypatch.setattr(sites, "_open_alerts_by_site", lambda *a: calls.append(1) or {})
+    assert client.get("/api/v1/sites", headers=auth(admin_token)).json() == first
+    assert calls == []
+    sites.clear_overview_cache()

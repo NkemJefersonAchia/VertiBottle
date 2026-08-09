@@ -1,6 +1,7 @@
 """Site endpoints: overview cards, per-site detail, registration and
 threshold management (FR 3, FR 7)."""
 
+import time
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -98,12 +99,24 @@ def _open_alerts_by_site(db: Session, user: User) -> dict[str, list[Alert]]:
     return grouped
 
 
+_overview_cache: dict[tuple[str, bool], tuple[float, list]] = {}
+
+
+def clear_overview_cache() -> None:
+    _overview_cache.clear()
+
+
 @router.get("/sites", response_model=list[SiteCard])
 def list_sites(include_inactive: bool = False,
                db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Multi-site overview (Programme Coordinator landing screen). All roles
     may read it; operators just see their own site highlighted client-side.
     Deactivated sites are left out unless `include_inactive=true`."""
+    key = (user.organisation_id, include_inactive)
+    ttl = settings.OVERVIEW_CACHE_SECONDS
+    hit = _overview_cache.get(key)
+    if ttl and hit and time.monotonic() - hit[0] < ttl:
+        return hit[1]
     q = select(Site).where(Site.organisation_id == user.organisation_id)
     if not include_inactive:
         q = q.where(Site.active.is_(True))
@@ -112,7 +125,10 @@ def list_sites(include_inactive: bool = False,
         .options(selectinload(Site.crop_profile), selectinload(Site.sensor_nodes))
     ).all()
     grouped = _open_alerts_by_site(db, user)
-    return [_card(s, grouped.get(s.id, [])) for s in sites]
+    cards = [_card(s, grouped.get(s.id, [])) for s in sites]
+    if ttl:
+        _overview_cache[key] = (time.monotonic(), cards)
+    return cards
 
 
 @router.get("/sites/{site_id}", response_model=SiteDetail)
