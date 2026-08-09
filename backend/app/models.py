@@ -473,6 +473,21 @@ class Cost(Base):
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
+class Webhook(Base):
+    """An organisation's URL that receives alert events as JSON, signed
+    with HMAC-SHA256 of the body using the webhook's secret."""
+
+    __tablename__ = "webhooks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    organisation_id: Mapped[str] = mapped_column(ForeignKey("organisations.id"), index=True)
+    url: Mapped[str] = mapped_column(String(500))
+    secret: Mapped[str] = mapped_column(String(64))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
