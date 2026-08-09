@@ -1,0 +1,24 @@
+import hashlib
+import hmac
+
+from app import webhooks
+from app.models import Organisation
+from tests.conftest import auth
+
+
+def test_sign():
+    body = b'{"a":1}'
+    assert webhooks.sign("k", body) == "sha256=" + hmac.new(b"k", body, hashlib.sha256).hexdigest()
+
+
+def test_register_and_emit(client, admin_token, seeded_db, monkeypatch):
+    sent = []
+    monkeypatch.setattr(webhooks, "_deliver", lambda *a: sent.append(a))
+    res = client.post("/api/v1/admin/webhooks", headers=auth(admin_token),
+                      json={"url": "https://example.org/hook"})
+    assert res.status_code == 201 and len(res.json()["secret"]) == 64
+    assert client.post("/api/v1/admin/webhooks", headers=auth(admin_token),
+                       json={"url": "http://insecure"}).status_code == 422
+    org = seeded_db.query(Organisation).first()
+    assert webhooks.emit(seeded_db, org.id, "alert.raised", {"x": 1}, background=False) == 1
+    assert sent and sent[0][1] == "https://example.org/hook"

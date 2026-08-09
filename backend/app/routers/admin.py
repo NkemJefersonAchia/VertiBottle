@@ -6,13 +6,14 @@ import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
 from ..config import settings
 from ..database import get_db
-from ..models import AuditLog, AuthToken, Role, SensorNode, Site, User, ensure_utc, utcnow
+from ..models import AuditLog, AuthToken, Role, SensorNode, Site, User, Webhook, ensure_utc, utcnow
 from ..pagination import Page, paginate
 from ..schemas import AuditEntry, NodeHealth, OperatorCreate, OperatorUpdate, UserOut
 from ..security import ADMIN_ONLY, current_user, hash_password, require_roles
@@ -164,3 +165,43 @@ def unlock_user(user_id: str, db: Session = Depends(get_db), user: User = ADMIN_
               organisation_id=user.organisation_id)
     db.commit()
     return target
+
+
+class WebhookIn(BaseModel):
+    url: str = Field(pattern=r"^https://", max_length=500)
+
+
+class WebhookOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    url: str
+    active: bool
+    last_status: int | None
+
+
+@router.get("/webhooks", response_model=list[WebhookOut])
+def list_webhooks(db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    return db.scalars(select(Webhook).where(Webhook.organisation_id == user.organisation_id)
+                      .order_by(Webhook.created_at)).all()
+
+
+@router.post("/webhooks", status_code=201)
+def add_webhook(body: WebhookIn, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Register an HTTPS endpoint for alert events. The signing secret is
+    returned once."""
+    hook = Webhook(organisation_id=user.organisation_id, url=body.url,
+                   secret=secrets.token_hex(32))
+    db.add(hook)
+    audit.log(db, user.username, "webhook_added", body.url,
+              organisation_id=user.organisation_id)
+    db.commit()
+    return {"id": hook.id, "url": hook.url, "secret": hook.secret}
+
+
+@router.delete("/webhooks/{webhook_id}", status_code=204)
+def delete_webhook(webhook_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    hook = db.get(Webhook, webhook_id)
+    if hook is None or hook.organisation_id != user.organisation_id:
+        raise HTTPException(404, "Webhook not found")
+    db.delete(hook)
+    db.commit()

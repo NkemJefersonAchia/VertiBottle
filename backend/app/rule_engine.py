@@ -126,6 +126,12 @@ def evaluate(db: Session, reading: Reading, site: Site) -> Alert | None:
         notifier.dispatch(db, alert, site)
         transition(alert, AlertState.notification_sent)
         _apply_actuator_rules(db, alert, site)
+        from . import webhooks
+        webhooks.emit(db, site.organisation_id, "alert.raised", {
+            "alert_id": alert.id, "site_id": site.id, "site": site.name,
+            "parameter": alert.parameter.value, "value": alert.trigger_value,
+            "band_min": alert.band_min, "band_max": alert.band_max,
+            "severity": alert.severity})
         return alert
 
     # Already raised/notified/acknowledged and still out of band: keep the
