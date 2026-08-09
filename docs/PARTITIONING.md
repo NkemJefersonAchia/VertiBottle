@@ -3,7 +3,7 @@
 `readings` is by far the largest table: one row per sensor per parameter
 every few minutes. At 6 parameters × 30 s per node that is about 17,000
 rows per node per day. Rollups (`reading_rollups`) keep charts fast, and
-`prune_old_data` deletes raw rows past `READING_RETENTION_DAYS`, but on a
+`prune_old_data` deletes raw rows older than `RETENTION_HOURS`, but on a
 big network the deletes themselves get slow. Partitioning by month turns
 pruning into dropping a table.
 
@@ -15,6 +15,7 @@ Add a retention policy instead of relying on the app's prune:
 
 ```sql
 SELECT add_retention_policy('readings', INTERVAL '180 days');
+-- and set RETENTION_HOURS=0 so the app does not prune as well
 ```
 
 ## Option 2: native declarative partitioning
@@ -51,5 +52,5 @@ drop old months instead of deleting rows:
 DROP TABLE readings_2026_02;
 ```
 
-Set `READING_RETENTION_DAYS=0` once you prune by dropping partitions, so
+Set `RETENTION_HOURS=0` once you prune by dropping partitions, so
 the app does not also delete row by row.
