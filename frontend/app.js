@@ -103,6 +103,8 @@ const STR = {
     col_battery: "Battery", col_signal: "Signal", col_fw: "Firmware", issue_key: "Issue key",
     key_confirm: "Issue a new device key for this node? Any existing key stops working immediately.",
     key_shown: "Device key (shown once, copy it onto the node now):",
+    wh_title: "Webhooks", wh_sub: "Raised alerts are POSTed as signed JSON to these HTTPS URLs.",
+    wh_add: "Add webhook", wh_shown: "Signing secret (shown once):", wh_status: "last delivery",
     reset_pw: "Reset password", reset_confirm: "Reset this user's password? They will be signed out everywhere.",
     reset_shown: "Temporary password (give it to the user; they should change it):",
     crops_manage: "Crop profiles", crop_builtin: "built-in", crop_new: "New crop name",
@@ -221,10 +223,14 @@ const STR = {
     col_battery: "Batterie", col_signal: "Signal", col_fw: "Micrologiciel", issue_key: "Émettre une clé",
     key_confirm: "Émettre une nouvelle clé pour ce nœud ? L'ancienne cesse de fonctionner immédiatement.",
     key_shown: "Clé de l'appareil (affichée une seule fois, copiez-la sur le nœud) :",
+    wh_title: "Webhooks", wh_sub: "Raised alerts are POSTed as signed JSON to these HTTPS URLs.",
+    wh_add: "Add webhook", wh_shown: "Signing secret (shown once):", wh_status: "last delivery",
     reset_pw: "Reset password", reset_confirm: "Reset this user's password? They will be signed out everywhere.",
     reset_shown: "Temporary password (give it to the user; they should change it):",
     crops_manage: "Crop profiles", crop_builtin: "built-in", crop_new: "New crop name",
     crop_based_on: "based on", crop_delete_confirm: "Delete this crop profile?",
+    wh_title: "Webhooks", wh_sub: "Les alertes levées sont envoyées en JSON signé à ces URL HTTPS.",
+    wh_add: "Ajouter un webhook", wh_shown: "Secret de signature (affiché une seule fois) :", wh_status: "dernier envoi",
     reset_pw: "Réinitialiser le mot de passe", reset_confirm: "Réinitialiser le mot de passe ? L'utilisateur sera déconnecté partout.",
     reset_shown: "Mot de passe temporaire (à transmettre ; à changer ensuite) :",
     crops_manage: "Profils de culture", crop_builtin: "intégré", crop_new: "Nom de la nouvelle culture",
@@ -1205,10 +1211,10 @@ function isLocked(user) {
 async function renderAdmin(view) {
   if (me.role !== "admin") { view.innerHTML = `<p class="empty">${t("admin_only")}</p>`; return; }
 
-  const [sites, crops, users, outbox, audit, health, allSites] = await Promise.all([
+  const [sites, crops, users, outbox, audit, health, allSites, hooks] = await Promise.all([
     api("/sites"), api("/crops"), api("/admin/users"),
     api("/notifications/outbox?limit=40"), api("/admin/audit?limit=60"), api("/admin/health"),
-    api("/sites?include_inactive=true"),
+    api("/sites?include_inactive=true"), api("/admin/webhooks"),
   ]);
 
   const cropOpts = crops.map((c) => `<option value="${c.crop_name}">${c.crop_name}</option>`).join("");
@@ -1231,6 +1237,18 @@ async function renderAdmin(view) {
         </div>
         <button class="btn-secondary">${t("create")}</button>
         <div id="site-form-msg"></div>
+      </form>
+    </div>
+
+    <div class="section">
+      <h2>${t("wh_title")}</h2>
+      <p class="page-sub">${t("wh_sub")}</p>
+      <table class="table"><tbody>${hooks.map((h) => `<tr><td class="mono">${escapeHtml(h.url)}</td>
+        <td class="muted">${t("wh_status")}: ${h.last_status ?? "—"}</td>
+        <td><button class="btn-secondary wh-del" data-id="${h.id}">✕</button></td></tr>`).join("")}</tbody></table>
+      <form id="wh-form" class="filter-row">
+        <input name="url" type="url" placeholder="https://…" pattern="https://.*" required>
+        <button class="btn-secondary">${t("wh_add")}</button>
       </form>
     </div>
 
@@ -1342,6 +1360,19 @@ async function renderAdmin(view) {
       </div>
       <div class="table-scroll"><table class="table"><tbody id="audit-body"></tbody></table></div>
     </div>`;
+
+  document.getElementById("wh-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api("/admin/webhooks", { method: "POST", body: JSON.stringify({ url: new FormData(e.target).get("url") }) });
+      prompt(t("wh_shown"), res.secret);
+      renderAdmin(view);
+    } catch (err) { alert(err.message); }
+  });
+  view.querySelectorAll(".wh-del").forEach((b) => b.addEventListener("click", async () => {
+    await api(`/admin/webhooks/${b.dataset.id}`, { method: "DELETE" });
+    renderAdmin(view);
+  }));
 
   document.getElementById("crop-form").addEventListener("submit", async (e) => {
     e.preventDefault();
