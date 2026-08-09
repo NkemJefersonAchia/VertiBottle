@@ -1,0 +1,18 @@
+from app.models import utcnow
+from app.simulator import Simulator
+from tests.conftest import auth, get_site
+
+
+def test_monthly_report(client, admin_token, seeded_db):
+    Simulator().step(seeded_db)
+    seeded_db.commit()
+    site = get_site(seeded_db, "GSS Maroua")
+    month = utcnow().strftime("%Y-%m")
+    r = client.get(f"/api/v1/sites/{site.id}/report?month={month}", headers=auth(admin_token))
+    assert r.status_code == 200
+    assert next(c for c in r.json()["conditions"] if c["parameter"] == "ph")["readings"] == 1
+    csv = client.get(f"/api/v1/sites/{site.id}/report.csv?month={month}",
+                     headers=auth(admin_token))
+    assert csv.text.startswith("site,")
+    assert client.get(f"/api/v1/sites/{site.id}/report?month=Aug",
+                      headers=auth(admin_token)).status_code == 422

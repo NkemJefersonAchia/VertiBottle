@@ -1,0 +1,85 @@
+"""Monthly site report: conditions, alerts, harvests and money for a month."""
+
+import csv
+import io
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..models import Alert, Cost, Harvest, Parameter, Reading, Sale, Site, User
+from ..security import current_user
+from ..tenancy import get_site_or_404
+
+router = APIRouter(prefix="/api/v1/sites/{site_id}/report", tags=["reports"])
+
+
+def _month_bounds(month: str) -> tuple[datetime, datetime]:
+    try:
+        start = datetime.strptime(month, "%Y-%m").replace(tzinfo=UTC)
+    except ValueError:
+        raise HTTPException(422, "month must look like 2026-08") from None
+    end = start.replace(year=start.year + 1, month=1) if start.month == 12 \
+        else start.replace(month=start.month + 1)
+    return start, end
+
+
+def build_report(db: Session, site: Site, month: str) -> dict:
+    start, end = _month_bounds(month)
+    stats = {p: s for p, *s in db.execute(
+        select(Reading.parameter, func.count(), func.min(Reading.value),
+               func.max(Reading.value), func.avg(Reading.value))
+        .where(Reading.site_id == site.id, Reading.ts >= start, Reading.ts < end)
+        .group_by(Reading.parameter))}
+    conditions = []
+    for p in Parameter:
+        count, lo, hi, mean = stats.get(p, (0, None, None, None))
+        band_min, band_max = site.band(p)
+        conditions.append({"parameter": p.value, "readings": count, "min": lo, "max": hi,
+                           "mean": round(mean, 2) if mean is not None else None,
+                           "band_min": band_min, "band_max": band_max})
+
+    def total(col, model, ts_col):
+        return db.scalar(select(func.coalesce(func.sum(col), 0)).where(
+            model.site_id == site.id, ts_col >= start, ts_col < end))
+
+    alerts = db.scalar(select(func.count(Alert.id)).where(
+        Alert.site_id == site.id, Alert.raised_at.is_not(None),
+        Alert.created_at >= start, Alert.created_at < end))
+    revenue = int(total(Sale.amount, Sale, Sale.sold_on))
+    costs = int(total(Cost.amount, Cost, Cost.spent_on))
+    return {
+        "site": site.name, "month": month, "conditions": conditions, "alerts": alerts,
+        "harvested_kg": round(total(Harvest.quantity_kg, Harvest, Harvest.harvested_on), 2),
+        "revenue": revenue, "costs": costs, "profit": revenue - costs,
+    }
+
+
+@router.get("")
+def report(site_id: str, month: str = Query(..., description="YYYY-MM"),
+           db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return build_report(db, get_site_or_404(db, site_id, user), month)
+
+
+@router.get(".csv")
+def report_csv(site_id: str, month: str = Query(...), db: Session = Depends(get_db),
+               user: User = Depends(current_user)):
+    site = get_site_or_404(db, site_id, user)
+    r = build_report(db, site, month)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["site", r["site"]])
+    w.writerow(["month", r["month"]])
+    for key in ("alerts", "harvested_kg", "revenue", "costs", "profit"):
+        w.writerow([key, r[key]])
+    w.writerow([])
+    w.writerow(["parameter", "readings", "min", "max", "mean", "band_min", "band_max"])
+    for c in r["conditions"]:
+        w.writerow([c[k] for k in ("parameter", "readings", "min", "max", "mean",
+                                   "band_min", "band_max")])
+    name = f'{site.name.replace(" ", "_")}_{month}_report.csv'
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"'})

@@ -43,6 +43,7 @@ from .routers import (
     ingest,
     notifications,
     readings,
+    reports,
     sites,
     stock,
     tasks,
@@ -99,6 +100,7 @@ app.include_router(tasks.router)
 app.include_router(stock.router)
 app.include_router(actuators.router)
 app.include_router(finance.router)
+app.include_router(reports.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
