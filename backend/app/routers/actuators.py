@@ -10,7 +10,16 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Actuator, ActuatorRule, Command, Parameter, SensorNode, User, utcnow
+from ..models import (
+    Actuator,
+    ActuatorRule,
+    Command,
+    Parameter,
+    SensorNode,
+    User,
+    ensure_utc,
+    utcnow,
+)
 from ..security import THRESHOLD_MANAGERS, current_user
 from ..tenancy import get_site_or_404
 
@@ -174,3 +183,36 @@ def delete_rule(site_id: str, actuator_id: str, rule_id: str, db: Session = Depe
         raise HTTPException(404, "Rule not found")
     db.delete(rule)
     db.commit()
+
+
+def runtime_hours(db: Session, act: Actuator, since, until) -> float:
+    """Hours the actuator was on between `since` and `until`, from the
+    commands the node acknowledged. Unacknowledged commands never ran."""
+    cmds = db.scalars(select(Command).where(Command.actuator_id == act.id,
+                                            Command.acked_at.is_not(None),
+                                            Command.acked_at < until)
+                      .order_by(Command.acked_at)).all()
+    on_since, total = None, timedelta()
+    for c in cmds:
+        at = max(ensure_utc(c.acked_at), since)
+        if c.turn_on and on_since is None:
+            on_since = at
+        elif not c.turn_on and on_since is not None:
+            total += at - on_since
+            on_since = None
+    if on_since is not None:
+        total += until - on_since
+    return round(total.total_seconds() / 3600, 2)
+
+
+@router.get("/runtime")
+def runtime(site_id: str, days: int = 7, db: Session = Depends(get_db),
+            user: User = Depends(current_user)):
+    """On-time per actuator over the last `days` days: pump wear, light
+    hours and, with a wattage, a rough energy figure."""
+    nodes = _site_nodes(db, site_id, user)
+    until = utcnow()
+    since = until - timedelta(days=max(1, min(days, 90)))
+    acts = db.scalars(select(Actuator).where(Actuator.node_id.in_(nodes))).all()
+    return [{"id": a.id, "label": a.label, "kind": a.kind,
+             "hours": runtime_hours(db, a, since, until)} for a in acts]
