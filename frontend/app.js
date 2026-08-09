@@ -20,6 +20,8 @@ const STR = {
     pf_saved: "Saved.", pf_password: "Change password", pf_current: "Current password",
     pf_new: "New password (8+ characters)", pf_sessions: "Signed-in devices", pf_this: "this device",
     pf_signout: "Sign out", pf_none: "none",
+    pf_tokens: "API tokens", pf_token_name: "Token name", pf_token_new: "Create token",
+    pf_token_shown: "Your new API token (shown once):", pf_expires: "expires {d}", pf_never: "never expires",
     chip_school: "School operator", chip_cb: "CB operator", chip_coord: "Coordinator",
     chip_agro: "Agronomist", chip_admin: "Administrator",
     banner_alert: "Alert at {site}: {param} is {val}, outside the target band {band}. Action is needed.",
@@ -125,6 +127,8 @@ const STR = {
     pf_saved: "Enregistré.", pf_password: "Changer le mot de passe", pf_current: "Mot de passe actuel",
     pf_new: "Nouveau mot de passe (8 caractères min.)", pf_sessions: "Appareils connectés", pf_this: "cet appareil",
     pf_signout: "Déconnecter", pf_none: "aucune",
+    pf_tokens: "Jetons d'API", pf_token_name: "Nom du jeton", pf_token_new: "Créer un jeton",
+    pf_token_shown: "Votre nouveau jeton d'API (affiché une seule fois) :", pf_expires: "expire le {d}", pf_never: "n'expire jamais",
     chip_school: "Opérateur scolaire", chip_cb: "Opérateur CB", chip_coord: "Coordinateur",
     chip_agro: "Agronome", chip_admin: "Administrateur",
     banner_alert: "Alerte {site} : {param} = {val}, hors de la plage cible {band}. Une intervention est nécessaire.",
@@ -920,12 +924,30 @@ async function renderProfile(view) {
       </form><div id="pw-msg" class="muted"></div>
     </div>
     <div class="section"><h2>${t("pf_sessions")}</h2>
-      <table class="table"><tbody>${sessions.map((x) => `<tr>
+      <table class="table"><tbody>${sessions.filter((x) => !x.name).map((x) => `<tr>
         <td class="mono">${x.id}…</td><td class="muted">${fmtDateTime(x.created_at)}</td>
         <td>${x.current ? `<span class="muted">${t("pf_this")}</span>`
           : `<button class="btn-secondary sess-btn" data-id="${x.id}">${t("pf_signout")}</button>`}</td>
       </tr>`).join("")}</tbody></table>
+    </div>
+    <div class="section"><h2>${t("pf_tokens")}</h2>
+      <table class="table"><tbody>${sessions.filter((x) => x.name).map((x) => `<tr>
+        <td><b>${escapeHtml(x.name)}</b> <span class="mono muted">${x.id}…</span></td>
+        <td class="muted">${x.expires_at ? t("pf_expires").replace("{d}", fmtDateTime(x.expires_at)) : t("pf_never")}</td>
+        <td><button class="btn-secondary sess-btn" data-id="${x.id}">${t("pf_signout")}</button></td>
+      </tr>`).join("")}</tbody></table>
+      <form id="tok-form" class="log-form">
+        <label>${t("pf_token_name")} <input name="name" required maxlength="64"></label>
+        <button class="btn-secondary">${t("pf_token_new")}</button>
+      </form>
     </div>`;
+
+  document.getElementById("tok-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const res = await api("/auth/tokens", { method: "POST", body: JSON.stringify({ name: new FormData(e.target).get("name"), days: 90 }) });
+    prompt(t("pf_token_shown"), res.token);
+    renderProfile(view);
+  });
 
   document.getElementById("pf-form").addEventListener("submit", async (e) => {
     e.preventDefault();
