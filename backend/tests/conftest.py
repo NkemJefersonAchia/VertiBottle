@@ -17,6 +17,7 @@ import os
 os.environ.setdefault("PASSWORD_HASH_ITERATIONS", "1000")
 os.environ.setdefault("WEATHER_ENABLED", "false")  # tests never call the internet
 os.environ.setdefault("OVERVIEW_CACHE_SECONDS", "0")  # tests expect fresh overviews
+os.environ.setdefault("NOTIFY_QUEUE", "false")  # deliver inline unless a test opts in
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

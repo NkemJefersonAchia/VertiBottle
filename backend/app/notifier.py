@@ -122,8 +122,11 @@ def dispatch(db: Session, alert: Alert, site: Site) -> list[Notification]:
                 continue
             external_id = None
             if channel is not Channel.dashboard:
-                status, external_id = providers.deliver_with_id(
-                    channel, recipient, message, subject=f"VertiBottle alert: {site.name}")
+                if settings.NOTIFY_QUEUE:
+                    status = "queued"  # sent by deliver_queued on the next pass
+                else:
+                    status, external_id = providers.deliver_with_id(
+                        channel, recipient, message, subject=f"VertiBottle alert: {site.name}")
             note = Notification(
                 alert_id=alert.id,
                 site_id=site.id,
@@ -139,3 +142,20 @@ def dispatch(db: Session, alert: Alert, site: Site) -> list[Notification]:
                       f"{channel.value} to {recipient} for {alert.parameter.value} alert",
                       site.id)
     return created
+
+
+def deliver_queued(db: Session, limit: int = 50) -> int:
+    """Send queued notifications, oldest first. Runs from the maintenance
+    loop so a slow SMS gateway or SMTP server never holds up ingestion or
+    the rule engine. Caller commits."""
+    rows = db.scalars(select(Notification).where(Notification.status == "queued")
+                      .order_by(Notification.sent_at).limit(limit)).all()
+    for note in rows:
+        site = db.get(Site, note.site_id)
+        note.status, note.external_id = providers.deliver_with_id(
+            note.channel, note.recipient, note.message,
+            subject=f"VertiBottle alert: {site.name}")
+        note.sent_at = utcnow()
+    if rows:
+        db.flush()
+    return len(rows)

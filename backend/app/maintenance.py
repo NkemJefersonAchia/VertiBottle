@@ -219,6 +219,9 @@ class Maintenance:
         self._task: asyncio.Task | None = None
 
     def run_once(self, db: Session) -> None:
+        from .notifier import deliver_queued
+
+        deliver_queued(db)
         escalate_unacknowledged(db)
         sweep_ack_timeouts(db)
         remind_overdue_tasks(db)

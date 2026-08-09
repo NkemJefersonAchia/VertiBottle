@@ -153,6 +153,10 @@ class Settings(BaseSettings):
     # for this many seconds. 0 disables the cache.
     OVERVIEW_CACHE_SECONDS: float = 5.0
 
+    # Queue e-mail/SMS/USSD and send them from the maintenance loop instead
+    # of inside the request that raised the alert.
+    NOTIFY_QUEUE: bool = True
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"
