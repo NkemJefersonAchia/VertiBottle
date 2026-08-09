@@ -30,3 +30,25 @@ def test_registered_provider_is_used(monkeypatch):
     monkeypatch.setitem(providers._registry, Channel.email, ok)
     assert providers.deliver(Channel.email, "a@b.c", "hi") == "sent"
     assert ok.sent == ["a@b.c"]
+
+
+def test_whatsapp_payload_text_and_template():
+    from app.providers import WhatsAppCloud
+
+    plain = WhatsAppCloud("t", "123").payload("+237670000000", "pH low")
+    assert plain["to"] == "237670000000" and plain["text"]["body"] == "pH low"
+    tpl = WhatsAppCloud("t", "123", template="vb_alert").payload("+237670000000", "pH low")
+    assert tpl["type"] == "template"
+    assert tpl["template"]["components"][0]["parameters"][0]["text"] == "pH low"
+
+
+def test_whatsapp_selected_by_transport(monkeypatch):
+    from app import providers
+    from app.config import settings
+    from app.models import Channel
+
+    monkeypatch.setattr(settings, "SMS_TRANSPORT", "whatsapp")
+    monkeypatch.setattr(settings, "WA_TOKEN", "x")
+    monkeypatch.setattr(providers, "_registry", {})
+    providers.configure_from_settings()
+    assert isinstance(providers.provider_for(Channel.sms), providers.WhatsAppCloud)

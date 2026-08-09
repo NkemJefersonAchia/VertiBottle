@@ -75,6 +75,38 @@ class AfricasTalkingSms:
                 first.get("messageId"))
 
 
+class WhatsAppCloud:
+    """Text messages through the WhatsApp Business Cloud API. Recipients are
+    the same phone numbers SMS uses; WhatsApp only delivers free-form text
+    inside a 24-hour customer window, so a template can be configured for
+    alerts sent outside it."""
+
+    URL = "https://graph.facebook.com/v20.0/{phone_id}/messages"
+
+    def __init__(self, token: str, phone_id: str, template: str = ""):
+        self.token, self.template = token, template
+        self.url = self.URL.format(phone_id=phone_id)
+
+    def payload(self, recipient: str, message: str) -> dict:
+        to = recipient.lstrip("+")
+        if self.template:
+            return {"messaging_product": "whatsapp", "to": to, "type": "template",
+                    "template": {"name": self.template, "language": {"code": "en"},
+                                 "components": [{"type": "body", "parameters": [
+                                     {"type": "text", "text": message[:1000]}]}]}}
+        return {"messaging_product": "whatsapp", "to": to, "type": "text",
+                "text": {"body": message[:4096]}}
+
+    def send(self, recipient: str, message: str, subject: str = "") -> str:
+        import httpx
+
+        res = httpx.post(self.url, json=self.payload(recipient, message), timeout=10,
+                         headers={"Authorization": f"Bearer {self.token}"})
+        res.raise_for_status()
+        ids = [m.get("id") for m in res.json().get("messages", [])]
+        return ("sent", ids[0]) if ids else "failed"
+
+
 _registry: dict[Channel, Provider] = {}
 
 
@@ -111,6 +143,9 @@ def configure_from_settings() -> None:
         register(Channel.email, SmtpProvider(settings.SMTP_HOST, settings.SMTP_PORT,
                                              settings.SMTP_USER, settings.SMTP_PASSWORD,
                                              settings.SMTP_FROM))
-    if settings.AT_API_KEY:
+    if settings.SMS_TRANSPORT == "whatsapp" and settings.WA_TOKEN:
+        register(Channel.sms, WhatsAppCloud(settings.WA_TOKEN, settings.WA_PHONE_ID,
+                                            settings.WA_TEMPLATE))
+    elif settings.AT_API_KEY:
         register(Channel.sms, AfricasTalkingSms(settings.AT_USERNAME, settings.AT_API_KEY,
                                                 settings.AT_SENDER_ID, settings.AT_SANDBOX))

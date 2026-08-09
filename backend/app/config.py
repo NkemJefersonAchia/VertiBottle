@@ -135,6 +135,12 @@ class Settings(BaseSettings):
     AT_SENDER_ID: str = ""
     AT_SANDBOX: bool = True
 
+    # Send phone alerts over WhatsApp instead of SMS ("sms" or "whatsapp").
+    SMS_TRANSPORT: str = "sms"
+    WA_TOKEN: str = ""
+    WA_PHONE_ID: str = ""
+    WA_TEMPLATE: str = ""
+
     # Shared secret in provider callback URLs (delivery receipts). Empty
     # disables the callbacks.
     CALLBACK_TOKEN: str = ""
