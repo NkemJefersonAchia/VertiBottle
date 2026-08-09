@@ -367,6 +367,7 @@ class Task(Base):
     calibrate the pH probe monthly..."""
 
     __tablename__ = "tasks"
+    __table_args__ = (Index("ix_tasks_open_due", "done", "due_on"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
@@ -545,6 +546,9 @@ class Dosing(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
+    # Open-alert lookups (rule engine, overview, sweeps) filter by site and state.
+    __table_args__ = (Index("ix_alerts_site_state", "site_id", "state"),
+                      Index("ix_alerts_created_at", "created_at"))
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"))
@@ -570,6 +574,9 @@ class Alert(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
+    # The banner feed: a user's unread notifications, newest first.
+    __table_args__ = (Index("ix_notifications_recipient_read", "recipient", "read"),
+                      Index("ix_notifications_alert_id", "alert_id"))
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     alert_id: Mapped[str] = mapped_column(ForeignKey("alerts.id"))
