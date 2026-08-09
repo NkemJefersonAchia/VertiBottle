@@ -135,7 +135,7 @@ Items are ticked as they land on `main`.
 
 ## Phase 16 — Scale
 
-- [ ] Query performance pass and indexes
-- [ ] Response caching for overview
-- [ ] Postgres partitioning guide for readings
+- [x] Query performance pass and indexes
+- [x] Response caching for overview
+- [x] Postgres partitioning guide for readings (docs/PARTITIONING.md)
 - [ ] Background job queue for slow notifications
