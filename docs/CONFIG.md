@@ -31,6 +31,8 @@ Postgres.app install.
 | `WEATHER_ENABLED` / `HEAT_WARNING_C` | `true` / `38` | Five-day forecasts from Open-Meteo for sites with coordinates; days at or above the heat threshold are flagged. |
 | `SMS_TRANSPORT` | `sms` | Set to `whatsapp` to send phone alerts through the WhatsApp Cloud API instead of Africa's Talking. |
 | `WA_TOKEN` / `WA_PHONE_ID` / `WA_TEMPLATE` | empty | WhatsApp Cloud API access token, sender phone-number id, and an optional approved template for messages outside the 24-hour window. |
+| `OVERVIEW_CACHE_SECONDS` | `5` | Serve the site overview from memory for this long per organisation; `0` disables. |
+| `NOTIFY_QUEUE` | `true` | Queue e-mail, SMS and USSD notifications and send them from the maintenance loop (every `MAINTENANCE_INTERVAL_SECONDS`). `false` sends inline. |
 | `LOG_FORMAT` | `text` | `text` for readable terminal lines, `json` for one JSON object per line (log collectors). Every line written while serving a request carries its request id. |
 | `LOG_LEVEL` | `INFO` | Minimum level for the app's own loggers (`vertibottle.*`). One `vertibottle.access` line is written per API request. |
 | `HOST` | `127.0.0.1` | Bind address (used by run.sh). Use `0.0.0.0` to demo to other devices on your network. |

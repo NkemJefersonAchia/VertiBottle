@@ -138,4 +138,20 @@ Items are ticked as they land on `main`.
 - [x] Query performance pass and indexes
 - [x] Response caching for overview
 - [x] Postgres partitioning guide for readings (docs/PARTITIONING.md)
-- [ ] Background job queue for slow notifications
+- [x] Background job queue for slow notifications (queued rows, sent by maintenance)
+
+## Phase 17 — Field crew
+- [ ] Offline queue for farm-log entries made without signal
+- [ ] Photo notes on batches and tasks
+- [ ] QR codes on nodes that open the site page
+- [ ] Shift handover notes per site
+
+## Phase 18 — Water and energy
+- [ ] Reservoir top-up log and water use per kg harvested
+- [ ] Solar battery tracking from node heartbeats
+- [ ] Pump runtime totals from commands
+
+## Phase 19 — Network view
+- [ ] Map of sites with status colours
+- [ ] Compare two sites side by side
+- [ ] Organisation-wide monthly report
