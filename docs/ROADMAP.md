@@ -87,7 +87,7 @@ Items are ticked as they land on `main`.
 
 - [x] Planting batches per site (crop, date, quantity)
 - [x] Growth stages (from batch age)
-- [ ] Stage-specific target bands
+- [x] Stage-specific target bands (EC follows the youngest batch)
 - [x] Expected harvest date and days-to-harvest
 - [x] Link harvests to batches; yield per batch
 
