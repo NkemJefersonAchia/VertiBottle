@@ -13,7 +13,7 @@ Items are ticked as they land on `main`.
 - [x] Bound `hours`/`days` query windows on readings and export
 - [x] Input validation on schemas (lengths, phone/e-mail format, language codes)
 - [x] Threshold updates reject `min > max`
-- [ ] `mark_read` checks the notification belongs to the caller
+- [x] `mark_read` checks the notification belongs to the caller
 - [x] Token expiry and logout
 - [x] Login rate limiting / lockout after repeated failures
 - [x] Consistent JSON error envelope
