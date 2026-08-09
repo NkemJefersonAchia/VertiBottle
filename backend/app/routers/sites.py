@@ -162,6 +162,7 @@ def register_site(body: SiteCreate, db: Session = Depends(get_db), user: User = 
               f"{body.name} ({body.site_type.value}) in {body.location}, crop={body.crop_name}",
               site.id)
     db.commit()
+    clear_overview_cache()
     return site_detail(site.id, db, user)
 
 
@@ -176,6 +177,7 @@ def update_site(site_id: str, body: SiteUpdate, db: Session = Depends(get_db),
     if changes:
         audit.log(db, user.username, "site_updated", f"{site.name}: {changes}", site.id)
     db.commit()
+    clear_overview_cache()
     return site_detail(site.id, db, user)
 
 
@@ -241,6 +243,7 @@ def update_thresholds(site_id: str, body: ThresholdUpdate,
         else:
             existing.band_min, existing.band_max = new
     db.commit()
+    clear_overview_cache()
     db.refresh(site)
     return site_bands(site)
 
@@ -260,6 +263,7 @@ def reset_threshold(site_id: str, parameter: Parameter,
                   f"{site.name} {parameter.value} reset to crop default: "
                   f"{old[0]:g}-{old[1]:g} -> {new[0]:g}-{new[1]:g}", site.id)
         db.commit()
+        clear_overview_cache()
         db.refresh(site)
     return site_bands(site)
 
@@ -279,6 +283,7 @@ def _set_active(db: Session, site_id: str, user: User, active: bool) -> SiteDeta
                 audit.log(db, user.username, "alert_closed",
                           f"{alert.parameter.value} alert closed: site deactivated", site.id)
         db.commit()
+        clear_overview_cache()
     return site_detail(site.id, db, user)
 
 
@@ -307,6 +312,7 @@ def add_node(site_id: str, body: NodeCreate, db: Session = Depends(get_db),
     db.add(node)
     audit.log(db, user.username, "node_added", f"{site.name}: {body.label}", site.id)
     db.commit()
+    clear_overview_cache()
     return node
 
 
@@ -330,6 +336,7 @@ def issue_node_key(site_id: str, node_id: str, db: Session = Depends(get_db),
     audit.log(db, user.username, "node_key_rotated" if rotated else "node_key_issued",
               f"{node.site.name}: {node.label} ({node.key_prefix}…)", node.site_id)
     db.commit()
+    clear_overview_cache()
     return NodeKey(node_id=node.id, device_key=key)
 
 
@@ -343,6 +350,7 @@ def revoke_node_key(site_id: str, node_id: str, db: Session = Depends(get_db),
         audit.log(db, user.username, "node_key_revoked",
                   f"{node.site.name}: {node.label}", node.site_id)
         db.commit()
+        clear_overview_cache()
 
 
 @router.get("/sites/{site_id}/weather")
