@@ -51,7 +51,7 @@ const STR = {
     overview_title: "Farm sites", overview_sub: "Live status of every bottle farm in the programme",
     off_saved: "No signal: {n} entr(ies) saved on this phone, sent when you are back online.",
     off_sent: "Back online: {n} saved entr(ies) sent.",
-    nt_title: "Handover notes", nt_ph: "Note for the next shift…", nt_pin: "Pin", nt_add: "Post",
+    nt_title: "Handover notes", nt_ph: "Note for the next shift…", nt_pin: "Pin", nt_add: "Post", nt_photo: "Photo",
     cmp_title: "Compare sites", cmp_pick: "Compare with…",
     rp_org: "Network report", rp_site: "Site", rp_total: "Total",
     map_title: "Map", map_none: "{n} site(s) have no coordinates yet.",
@@ -168,7 +168,7 @@ const STR = {
     overview_title: "Sites agricoles", overview_sub: "État en direct de chaque ferme du programme",
     off_saved: "Pas de réseau : {n} saisie(s) gardée(s) sur ce téléphone, envoyée(s) au retour du réseau.",
     off_sent: "Réseau revenu : {n} saisie(s) envoyée(s).",
-    nt_title: "Notes de relève", nt_ph: "Note pour l'équipe suivante…", nt_pin: "Épingler", nt_add: "Publier",
+    nt_title: "Notes de relève", nt_ph: "Note pour l'équipe suivante…", nt_pin: "Épingler", nt_add: "Publier", nt_photo: "Photo",
     cmp_title: "Comparer des sites", cmp_pick: "Comparer avec…",
     rp_org: "Rapport du réseau", rp_site: "Site", rp_total: "Total",
     map_title: "Carte", map_none: "{n} site(s) sans coordonnées pour l'instant.",
@@ -862,22 +862,40 @@ async function renderReport(view, siteId, month) {
   });
 }
 
+// Phone photos are several MB; scale to 800 px and JPEG-compress so a note
+// stays under the server's 300 kB cap and uploads on 2G.
+async function shrinkPhoto(file, max = 800) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  for (const q of [0.7, 0.5, 0.35]) {
+    const url = canvas.toDataURL("image/jpeg", q);
+    if (url.length < 290000) return url;
+  }
+  return null;
+}
+
 async function renderNotes(el, siteId) {
   const notes = await api(`/sites/${siteId}/notes?limit=5`);
   el.innerHTML = `<h2>${t("nt_title")}</h2>
     <ul class="log-list">${notes.map((n) => `<li class="${n.pinned ? "pinned" : ""}">
       ${n.pinned ? "📌 " : ""}${escapeHtml(n.body)}
+      ${n.photo && n.photo.startsWith("data:image/") ? `<br><img class="note-photo" src="${n.photo}" alt="">` : ""}
       <span class="muted">— ${escapeHtml(n.author || "")}, ${fmtDateTime(n.created_at)}</span>
       <button class="btn-secondary note-del" data-id="${n.id}" aria-label="delete">✕</button></li>`).join("")}</ul>
     <form id="note-form" class="filter-row">
       <input name="body" required maxlength="2000" placeholder="${t("nt_ph")}" aria-label="${t("nt_title")}">
       <label><input type="checkbox" name="pinned"> ${t("nt_pin")}</label>
+      <label>${t("nt_photo")} <input type="file" name="photo" accept="image/*" capture="environment"></label>
       <button class="btn-secondary">${t("nt_add")}</button>
     </form>`;
   el.querySelector("#note-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    await api(`/sites/${siteId}/notes`, { method: "POST", body: JSON.stringify({ body: f.get("body"), pinned: f.get("pinned") === "on" }) });
+    const file = f.get("photo");
+    const photo = file && file.size ? await shrinkPhoto(file) : null;
+    await api(`/sites/${siteId}/notes`, { method: "POST", body: JSON.stringify({ body: f.get("body"), pinned: f.get("pinned") === "on", photo }) });
     renderNotes(el, siteId);
   });
   el.querySelectorAll(".note-del").forEach((b) => b.addEventListener("click", async () => {

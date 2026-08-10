@@ -608,3 +608,4 @@ html, body { overflow-x: hidden; }
 .offline-note { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); max-width: 92vw;
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; z-index: 50; }
 .offline-note[hidden] { display: none; }
+.note-photo { max-width: 220px; max-height: 160px; border-radius: 6px; margin-top: 4px; }
