@@ -93,6 +93,7 @@ const STR = {
     log_due: "due {d}", log_left: "{n} days left", log_mark_done: "Harvested",
     stage: { seedling: "Seedling", vegetative: "Vegetative", mature: "Mature", ready: "Ready to harvest",
              harvested: "Harvested", failed: "Failed" },
+    log_water: "Water", log_litres: "Litres added", log_lpk: "{v} L per kg harvested (30 days)",
     log_title: "Farm log", log_harvests: "Harvests", log_dosings: "Dosing",
     log_crop: "Crop", log_kg: "kg", log_product: "Product", log_amount: "Amount",
     log_add: "Add", log_empty: "Nothing recorded yet.", log_notes: "Notes",
@@ -203,6 +204,7 @@ const STR = {
     log_due: "prévu le {d}", log_left: "{n} jours restants", log_mark_done: "Récolté",
     stage: { seedling: "Semis", vegetative: "Croissance", mature: "Maturité", ready: "Prêt à récolter",
              harvested: "Récolté", failed: "Échec" },
+    log_water: "Eau", log_litres: "Litres ajoutés", log_lpk: "{v} L par kg récolté (30 jours)",
     log_title: "Journal de la ferme", log_harvests: "Récoltes", log_dosings: "Dosage",
     log_crop: "Culture", log_kg: "kg", log_product: "Produit", log_amount: "Quantité",
     log_add: "Ajouter", log_empty: "Rien d'enregistré pour l'instant.", log_notes: "Notes",
@@ -738,13 +740,15 @@ async function renderEquipment(el, siteId) {
 }
 
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
     api(`/sites/${siteId}/tasks`),
     api(`/sites/${siteId}/stock`),
     api(`/sites/${siteId}/profit?days=90`),
+    api(`/sites/${siteId}/water`),
+    api(`/sites/${siteId}/water/summary?days=30`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -825,6 +829,15 @@ async function renderFarmLog(el, siteId, cropName) {
         </form>
         ${list(dosings, (d) => `<li>${fmtDateTime(d.dosed_at)} · ${escapeHtml(d.product)} · <b>${d.amount} ${d.unit}</b></li>`)}
       </div>
+      <div class="log-card">
+        <h3>${t("log_water")}</h3>
+        ${waterSum.litres_per_kg != null ? `<p class="muted">${t("log_lpk").replace("{v}", waterSum.litres_per_kg)}</p>` : ""}
+        <form id="water-form" class="log-form">
+          <label>${t("log_litres")} <input name="litres" type="number" step="1" min="1" required></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(water, (w) => `<li>${fmtDateTime(w.topped_on)} · <b>${w.litres} L</b></li>`)}
+      </div>
     </div>`;
   const submit = (formId, path, numeric) => {
     el.querySelector(formId).addEventListener("submit", async (e) => {
@@ -838,6 +851,7 @@ async function renderFarmLog(el, siteId, cropName) {
     });
   };
   submit("#harvest-form", "harvests", "quantity_kg");
+  submit("#water-form", "water", "litres");
   el.querySelector("#batch-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
