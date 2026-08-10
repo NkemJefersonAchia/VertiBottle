@@ -179,6 +179,7 @@ revoked there.
 
 ### Reports
 `GET /sites/{id}/report?month=YYYY-MM` (JSON) and `/report.csv`.
+`GET /report?month=YYYY-MM`: every active site in the organisation with totals.
 
 ## Insight
 
