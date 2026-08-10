@@ -601,3 +601,6 @@ html, body { overflow-x: hidden; }
 .map-pin.amber circle { fill: var(--amber); }
 .map-pin.red circle { fill: var(--red); }
 .map-pin text { font-size: 13px; fill: var(--ink); }
+
+.notes .pinned { font-weight: 600; }
+.notes .note-del { padding: 0 6px; margin-left: 6px; }

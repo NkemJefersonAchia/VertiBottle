@@ -49,6 +49,7 @@ const STR = {
     ussd_pick: "Dial as",
     nav_overview: "Overview", nav_alerts: "Alerts", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Farm sites", overview_sub: "Live status of every bottle farm in the programme",
+    nt_title: "Handover notes", nt_ph: "Note for the next shift…", nt_pin: "Pin", nt_add: "Post",
     cmp_title: "Compare sites", cmp_pick: "Compare with…",
     rp_org: "Network report", rp_site: "Site", rp_total: "Total",
     map_title: "Map", map_none: "{n} site(s) have no coordinates yet.",
@@ -163,6 +164,7 @@ const STR = {
     ussd_pick: "Composer en tant que",
     nav_overview: "Vue d'ensemble", nav_alerts: "Alertes", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Sites agricoles", overview_sub: "État en direct de chaque ferme du programme",
+    nt_title: "Notes de relève", nt_ph: "Note pour l'équipe suivante…", nt_pin: "Épingler", nt_add: "Publier",
     cmp_title: "Comparer des sites", cmp_pick: "Comparer avec…",
     rp_org: "Rapport du réseau", rp_site: "Site", rp_total: "Total",
     map_title: "Carte", map_none: "{n} site(s) sans coordonnées pour l'instant.",
@@ -622,6 +624,7 @@ async function renderSite(view, siteId) {
         · <a href="#/compare/${siteId}/">${t("cmp_title")}</a></p>
       <div id="site-ribbon"></div>
       <div id="farm-panel" class="farm-panel"></div>
+      <section class="section notes" id="notes"></section>
       <section class="weather" id="weather"></section>
       <section class="farm-log" id="equipment"></section>
       <div class="chart-grid"></div>
@@ -629,6 +632,7 @@ async function renderSite(view, siteId) {
     renderFarmLog(document.getElementById("farm-log"), siteId, site.crop_name);
     renderEquipment(document.getElementById("equipment"), siteId);
     renderWeather(document.getElementById("weather"), siteId);
+    renderNotes(document.getElementById("notes"), siteId);
 
     const grid = view.querySelector(".chart-grid");
     series.forEach((s) => {
@@ -780,6 +784,30 @@ async function renderReport(view, siteId, month) {
     Object.assign(document.createElement("a"), { href: url, download: `${r.site}_${month}.csv` }).click();
     URL.revokeObjectURL(url);
   });
+}
+
+async function renderNotes(el, siteId) {
+  const notes = await api(`/sites/${siteId}/notes?limit=5`);
+  el.innerHTML = `<h2>${t("nt_title")}</h2>
+    <ul class="log-list">${notes.map((n) => `<li class="${n.pinned ? "pinned" : ""}">
+      ${n.pinned ? "📌 " : ""}${escapeHtml(n.body)}
+      <span class="muted">— ${escapeHtml(n.author || "")}, ${fmtDateTime(n.created_at)}</span>
+      <button class="btn-secondary note-del" data-id="${n.id}" aria-label="delete">✕</button></li>`).join("")}</ul>
+    <form id="note-form" class="filter-row">
+      <input name="body" required maxlength="2000" placeholder="${t("nt_ph")}" aria-label="${t("nt_title")}">
+      <label><input type="checkbox" name="pinned"> ${t("nt_pin")}</label>
+      <button class="btn-secondary">${t("nt_add")}</button>
+    </form>`;
+  el.querySelector("#note-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    await api(`/sites/${siteId}/notes`, { method: "POST", body: JSON.stringify({ body: f.get("body"), pinned: f.get("pinned") === "on" }) });
+    renderNotes(el, siteId);
+  });
+  el.querySelectorAll(".note-del").forEach((b) => b.addEventListener("click", async () => {
+    try { await api(`/sites/${siteId}/notes/${b.dataset.id}`, { method: "DELETE" }); } catch (err) { alert(err.message); }
+    renderNotes(el, siteId);
+  }));
 }
 
 async function renderWeather(el, siteId) {
