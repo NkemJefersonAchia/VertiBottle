@@ -526,6 +526,21 @@ class WaterTopUp(Base):
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
+class SiteNote(Base):
+    """A handover note: what the morning crew tells the afternoon crew."""
+
+    __tablename__ = "site_notes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    author_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    body: Mapped[str] = mapped_column(Text)
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    author: Mapped["User | None"] = relationship()
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 

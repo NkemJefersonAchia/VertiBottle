@@ -41,6 +41,7 @@ from .routers import (
     finance,
     harvests,
     ingest,
+    notes,
     notifications,
     readings,
     reports,
@@ -104,6 +105,7 @@ app.include_router(finance.router)
 app.include_router(reports.router)
 app.include_router(reports.org_router)
 app.include_router(water.router)
+app.include_router(notes.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
