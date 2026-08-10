@@ -157,6 +157,9 @@ class Settings(BaseSettings):
     # of inside the request that raised the alert.
     NOTIFY_QUEUE: bool = True
 
+    # Audit a node whose heartbeat battery is at or below this (0 = off).
+    LOW_BATTERY_PCT: float = 20.0
+
     # Logging: "text" for a terminal, "json" for a log collector.
     LOG_FORMAT: str = "text"
     LOG_LEVEL: str = "INFO"

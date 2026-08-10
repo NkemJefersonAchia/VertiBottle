@@ -61,3 +61,14 @@ def test_overdue_task_texts_the_assignee(seeded_db, monkeypatch):
     seeded_db.flush()
     assert maintenance.remind_overdue_tasks(seeded_db) == 1
     assert sent and sent[0][1] == "+237670000001" and "en retard" in sent[0][2]
+
+
+def test_low_battery_flagged_once_a_day(seeded_db):
+    from app import maintenance
+    from app.models import SensorNode
+
+    node = seeded_db.query(SensorNode).first()
+    node.battery_pct = 12
+    seeded_db.flush()
+    assert maintenance.flag_low_batteries(seeded_db) == 1
+    assert maintenance.flag_low_batteries(seeded_db) == 0

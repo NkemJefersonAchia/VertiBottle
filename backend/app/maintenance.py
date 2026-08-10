@@ -25,6 +25,7 @@ from .models import (
     Notification,
     Reading,
     Role,
+    SensorNode,
     Site,
     StockItem,
     Task,
@@ -156,6 +157,28 @@ def flag_low_stock(db: Session) -> int:
     return len(items)
 
 
+def flag_low_batteries(db: Session) -> int:
+    """Audit a node whose last heartbeat reported a battery at or below
+    LOW_BATTERY_PCT, at most once a day per node. Solar nodes dip at night;
+    a node that stays low needs its panel cleaned or its battery replaced."""
+    threshold = settings.LOW_BATTERY_PCT
+    if threshold <= 0:
+        return 0
+    since = utcnow() - timedelta(days=1)
+    recent = set(db.scalars(select(AuditLog.detail).where(
+        AuditLog.action == "battery_low", AuditLog.ts >= since)).all())
+    flagged = 0
+    for node in db.scalars(select(SensorNode).where(SensorNode.battery_pct <= threshold)).all():
+        detail = f"{node.label} ({node.id[:8]}): battery {node.battery_pct:g}%"
+        if any(d.startswith(f"{node.label} ({node.id[:8]})") for d in recent):
+            continue
+        audit.log(db, "system", "battery_low", detail, node.site_id)
+        flagged += 1
+    if flagged:
+        db.flush()
+    return flagged
+
+
 def scheduled_state(on_minute: int, off_minute: int, minute: int) -> bool:
     """Whether a daily window [on, off) contains `minute`; it may wrap
     midnight (a light on 18:00-06:00)."""
@@ -226,6 +249,7 @@ class Maintenance:
         sweep_ack_timeouts(db)
         remind_overdue_tasks(db)
         flag_low_stock(db)
+        flag_low_batteries(db)
         run_schedules(db)
         self._maybe_send_digest(db)
         if self.passes % HOUSEKEEPING_EVERY == 0:
