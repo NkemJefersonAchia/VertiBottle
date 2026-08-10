@@ -153,5 +153,5 @@ Items are ticked as they land on `main`.
 
 ## Phase 19 — Network view
 - [x] Map of sites with status colours
-- [ ] Compare two sites side by side
+- [x] Compare two sites side by side
 - [x] Organisation-wide monthly report
