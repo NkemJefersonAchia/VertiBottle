@@ -144,7 +144,7 @@ Items are ticked as they land on `main`.
 - [ ] Offline queue for farm-log entries made without signal
 - [ ] Photo notes on batches and tasks
 - [ ] QR codes on nodes that open the site page
-- [ ] Shift handover notes per site
+- [x] Shift handover notes per site
 
 ## Phase 18 — Water and energy
 - [x] Reservoir top-up log and water use per kg harvested

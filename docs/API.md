@@ -145,6 +145,11 @@ use case; operators use the charts.
 Tokens are stored as SHA-256 digests; the session `id` is the first 8
 characters of that digest.
 
+## Handover notes
+
+`GET · POST /sites/{id}/notes` (`{"body": "…", "pinned": false}`), pinned
+first then newest; `DELETE /sites/{id}/notes/{note_id}` by the author or staff.
+
 ## Water and energy
 
 - `GET · POST /sites/{id}/water`, `DELETE /sites/{id}/water/{topup_id}`:
