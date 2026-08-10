@@ -147,9 +147,9 @@ Items are ticked as they land on `main`.
 - [ ] Shift handover notes per site
 
 ## Phase 18 — Water and energy
-- [ ] Reservoir top-up log and water use per kg harvested
-- [ ] Solar battery tracking from node heartbeats
-- [ ] Pump runtime totals from commands
+- [x] Reservoir top-up log and water use per kg harvested
+- [x] Solar battery tracking from node heartbeats
+- [x] Pump runtime totals from commands
 
 ## Phase 19 — Network view
 - [ ] Map of sites with status colours

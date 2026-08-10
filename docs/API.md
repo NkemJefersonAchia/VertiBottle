@@ -145,6 +145,17 @@ use case; operators use the charts.
 Tokens are stored as SHA-256 digests; the session `id` is the first 8
 characters of that digest.
 
+## Water and energy
+
+- `GET · POST /sites/{id}/water`, `DELETE /sites/{id}/water/{topup_id}`:
+  reservoir top-ups in litres.
+- `GET /sites/{id}/water/summary?days=30`: litres, kg harvested and
+  `litres_per_kg` over the window.
+- `GET /sites/{id}/actuators/runtime?days=7`: hours each actuator was on,
+  from commands the node acknowledged.
+- Nodes whose heartbeat battery is at or below `LOW_BATTERY_PCT` get a
+  `battery_low` audit entry, at most once a day.
+
 ## Integrations
 
 ### Webhooks — admin
