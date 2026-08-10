@@ -604,3 +604,7 @@ html, body { overflow-x: hidden; }
 
 .notes .pinned { font-weight: 600; }
 .notes .note-del { padding: 0 6px; margin-left: 6px; }
+
+.offline-note { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); max-width: 92vw;
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; z-index: 50; }
+.offline-note[hidden] { display: none; }

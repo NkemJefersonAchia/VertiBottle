@@ -49,6 +49,8 @@ const STR = {
     ussd_pick: "Dial as",
     nav_overview: "Overview", nav_alerts: "Alerts", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Farm sites", overview_sub: "Live status of every bottle farm in the programme",
+    off_saved: "No signal: {n} entr(ies) saved on this phone, sent when you are back online.",
+    off_sent: "Back online: {n} saved entr(ies) sent.",
     nt_title: "Handover notes", nt_ph: "Note for the next shift…", nt_pin: "Pin", nt_add: "Post",
     cmp_title: "Compare sites", cmp_pick: "Compare with…",
     rp_org: "Network report", rp_site: "Site", rp_total: "Total",
@@ -164,6 +166,8 @@ const STR = {
     ussd_pick: "Composer en tant que",
     nav_overview: "Vue d'ensemble", nav_alerts: "Alertes", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Sites agricoles", overview_sub: "État en direct de chaque ferme du programme",
+    off_saved: "Pas de réseau : {n} saisie(s) gardée(s) sur ce téléphone, envoyée(s) au retour du réseau.",
+    off_sent: "Réseau revenu : {n} saisie(s) envoyée(s).",
     nt_title: "Notes de relève", nt_ph: "Note pour l'équipe suivante…", nt_pin: "Épingler", nt_add: "Publier",
     cmp_title: "Comparer des sites", cmp_pick: "Comparer avec…",
     rp_org: "Rapport du réseau", rp_site: "Site", rp_total: "Total",
@@ -265,8 +269,72 @@ function errorText(detail) {
   return JSON.stringify(detail);
 }
 
+/* ---------------- offline queue ----------------
+   Farm-log entries made without signal are kept in localStorage and sent,
+   oldest first, when the browser comes back online. Each entry keeps the
+   time it was made, so a harvest logged at 7:00 is not dated 16:00. */
+
+const OUTBOX_KEY = "vb_outbox";
+const QUEUEABLE = { harvests: "harvested_on", dosings: "dosed_at", water: "topped_on", notes: null };
+
+function outbox() { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); }
+
+function queueable(path, options) {
+  if ((options.method || "GET") !== "POST") return null;
+  const m = path.match(/^\/sites\/[^/]+\/(\w+)$/);
+  return m && m[1] in QUEUEABLE ? m[1] : null;
+}
+
+function offlineNote(text) {
+  let el = document.getElementById("offline-note");
+  if (!el) {
+    el = Object.assign(document.createElement("div"), { id: "offline-note", className: "offline-note" });
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+async function flushOutbox() {
+  const items = outbox();
+  if (!items.length || !token) return;
+  let sent = 0;
+  for (const item of items) {
+    try {
+      await api(item.path, { method: "POST", body: item.body, noQueue: true });
+      sent++;
+    } catch (err) {
+      if (err.offline) break;  // still no signal: keep the rest
+      sent++;  // the server refused it (e.g. a deleted batch): drop it
+    }
+  }
+  localStorage.setItem(OUTBOX_KEY, JSON.stringify(items.slice(sent)));
+  offlineNote(items.length > sent ? t("off_saved").replace("{n}", items.length - sent)
+    : t("off_sent").replace("{n}", sent));
+  if (items.length === sent) setTimeout(() => offlineNote(""), 5000);
+}
+window.addEventListener("online", flushOutbox);
+
 async function api(path, options = {}) {
-  const res = await fetch(API + path, {
+  let res;
+  try {
+    res = await fetchApi(path, options);
+  } catch (err) {
+    const kind = !options.noQueue && queueable(path, options);
+    if (!kind) { err.offline = true; throw err; }
+    const body = JSON.parse(options.body || "{}");
+    if (QUEUEABLE[kind] && !body[QUEUEABLE[kind]]) body[QUEUEABLE[kind]] = new Date().toISOString();
+    const items = [...outbox(), { path, body: JSON.stringify(body) }];
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify(items));
+    offlineNote(t("off_saved").replace("{n}", items.length));
+    return { ...body, queued: true };
+  }
+  return handleResponse(path, res);
+}
+
+function fetchApi(path, options) {
+  return fetch(API + path, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -274,6 +342,9 @@ async function api(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+}
+
+async function handleResponse(path, res) {
   // A 401 on login is a wrong password, not an expired session.
   if (res.status === 401 && path !== "/auth/login") { logout(); throw new Error("unauthorized"); }
   if (!res.ok) {
@@ -482,6 +553,7 @@ function route() {
 
   Promise.resolve(render()).then(() => labelFields(view)).catch(() => {});
   pollBanners();
+  if (navigator.onLine) flushOutbox();
   // USSD and admin pages don't need chart re-renders every 30 s.
   if (!["#/ussd", "#/admin", "#/profile", "#/report", "#/compare"].some((p) => hash.startsWith(p))) {
     pollTimer = setInterval(() => { render(); pollBanners(); }, POLL_MS);
