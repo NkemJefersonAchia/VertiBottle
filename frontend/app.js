@@ -49,6 +49,7 @@ const STR = {
     ussd_pick: "Dial as",
     nav_overview: "Overview", nav_alerts: "Alerts", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Farm sites", overview_sub: "Live status of every bottle farm in the programme",
+    rp_org: "Network report", rp_site: "Site", rp_total: "Total",
     map_title: "Map", map_none: "{n} site(s) have no coordinates yet.",
     school: "School", community: "Community", last_update: "Updated",
     alerts_active: "active alert", alerts_active_pl: "active alerts", no_alerts_site: "All parameters in range",
@@ -161,6 +162,7 @@ const STR = {
     ussd_pick: "Composer en tant que",
     nav_overview: "Vue d'ensemble", nav_alerts: "Alertes", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Sites agricoles", overview_sub: "État en direct de chaque ferme du programme",
+    rp_org: "Rapport du réseau", rp_site: "Site", rp_total: "Total",
     map_title: "Carte", map_none: "{n} site(s) sans coordonnées pour l'instant.",
     school: "École", community: "Communautaire", last_update: "Mis à jour",
     alerts_active: "alerte active", alerts_active_pl: "alertes actives", no_alerts_site: "Tous les paramètres dans la plage",
@@ -463,7 +465,8 @@ function route() {
 
   const view = document.getElementById("view");
   let render;
-  if (hash.startsWith("#/report/")) render = () => renderReport(view, hash.split("/")[2], hash.split("/")[3]);
+  if (hash.startsWith("#/report/all/")) render = () => renderOrgReport(view, hash.split("/")[3]);
+  else if (hash.startsWith("#/report/")) render = () => renderReport(view, hash.split("/")[2], hash.split("/")[3]);
   else if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
   else if (hash.startsWith("#/alerts")) render = () => renderAlerts(view);
   else if (hash.startsWith("#/analytics")) render = () => renderAnalytics(view);
@@ -542,7 +545,8 @@ async function renderOverview(view) {
   const mySite = me.site_id;
   view.innerHTML = `
     <h1 class="page-title">${t("overview_title")}</h1>
-    <p class="page-sub">${t("overview_sub")}</p>
+    <p class="page-sub">${t("overview_sub")}
+      · <a href="#/report/all/${new Date().toISOString().slice(0, 7)}">${t("rp_org")}</a></p>
     <div class="site-grid"></div>
     <div class="section" id="site-map"></div>`;
   renderSiteMap(view.querySelector("#site-map"), sites);
@@ -701,6 +705,25 @@ async function renderSite(view, siteId) {
     if (el) el.textContent = tr.warning ? t("trend_warn").replace("{h}", tr.hours_to_edge) : "";
   });
   if (window.Farm) Farm.push(series, alerts);
+}
+
+async function renderOrgReport(view, month) {
+  const r = await api(`/report?month=${month}`);
+  const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
+  const [y, m] = month.split("-").map(Number);
+  const shift = (d) => new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7);
+  const row = (x, label) => `<tr><td>${label}</td><td>${x.alerts}</td><td>${x.harvested_kg} kg</td>
+    <td>${xaf(x.revenue)}</td><td>${xaf(x.costs)}</td><td><b>${xaf(x.profit)}</b></td></tr>`;
+  view.innerHTML = `
+    <div class="no-print"><a class="back-link" href="#/overview">← ${t("back")}</a>
+      <a href="#/report/all/${shift(-1)}">‹</a> <b>${month}</b> <a href="#/report/all/${shift(1)}">›</a>
+      · <button class="btn-secondary" onclick="window.print()">${t("rp_print")}</button></div>
+    <h1 class="page-title">${t("rp_org")}</h1>
+    <p class="page-sub">${month}</p>
+    <table class="data-table"><thead><tr><th>${t("rp_site")}</th><th>${t("rp_alerts")}</th><th>${t("rp_harvest")}</th>
+      <th>${t("fin_rev")}</th><th>${t("fin_cost")}</th><th>${t("fin_profit")}</th></tr></thead>
+      <tbody>${r.sites.map((x) => row(x, escapeHtml(x.site))).join("")}</tbody>
+      <tfoot>${row(r.totals, `<b>${t("rp_total")}</b>`)}</tfoot></table>`;
 }
 
 async function renderReport(view, siteId, month) {
