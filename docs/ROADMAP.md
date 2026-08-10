@@ -141,7 +141,7 @@ Items are ticked as they land on `main`.
 - [x] Background job queue for slow notifications (queued rows, sent by maintenance)
 
 ## Phase 17 — Field crew
-- [ ] Offline queue for farm-log entries made without signal
+- [x] Offline queue for farm-log entries made without signal
 - [ ] Photo notes on batches and tasks
 - [ ] QR codes on nodes that open the site page
 - [x] Shift handover notes per site
