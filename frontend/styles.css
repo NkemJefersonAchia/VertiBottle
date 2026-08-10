@@ -594,3 +594,10 @@ html, body { overflow-x: hidden; }
   .topbar, .no-print, #banner-area, .skip-link { display: none !important; }
   body { background: #fff; }
 }
+
+.site-map { width: 100%; max-width: 640px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.map-pin circle { fill: var(--ink-3); stroke: #fff; stroke-width: 2; }
+.map-pin.green circle { fill: var(--green); }
+.map-pin.amber circle { fill: var(--amber); }
+.map-pin.red circle { fill: var(--red); }
+.map-pin text { font-size: 13px; fill: var(--ink); }

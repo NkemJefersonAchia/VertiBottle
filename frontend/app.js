@@ -49,6 +49,7 @@ const STR = {
     ussd_pick: "Dial as",
     nav_overview: "Overview", nav_alerts: "Alerts", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Farm sites", overview_sub: "Live status of every bottle farm in the programme",
+    map_title: "Map", map_none: "{n} site(s) have no coordinates yet.",
     school: "School", community: "Community", last_update: "Updated",
     alerts_active: "active alert", alerts_active_pl: "active alerts", no_alerts_site: "All parameters in range",
     back: "Back to overview", target: "Target",
@@ -160,6 +161,7 @@ const STR = {
     ussd_pick: "Composer en tant que",
     nav_overview: "Vue d'ensemble", nav_alerts: "Alertes", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Sites agricoles", overview_sub: "État en direct de chaque ferme du programme",
+    map_title: "Carte", map_none: "{n} site(s) sans coordonnées pour l'instant.",
     school: "École", community: "Communautaire", last_update: "Mis à jour",
     alerts_active: "alerte active", alerts_active_pl: "alertes actives", no_alerts_site: "Tous les paramètres dans la plage",
     back: "Retour à la vue d'ensemble", target: "Cible",
@@ -503,13 +505,47 @@ function fmtDateTime(iso) {
 
 /* ---------------- overview ---------------- */
 
+// A plain SVG plot of site coordinates, coloured by status. No map tiles:
+// it has to work offline and on 2G.
+function renderSiteMap(el, sites) {
+  const placed = sites.filter((s) => s.latitude != null && s.longitude != null);
+  const missing = sites.length - placed.length;
+  if (!placed.length) { el.remove(); return; }
+  const W = 600, H = 360, pad = 50;
+  const lats = placed.map((s) => s.latitude), lons = placed.map((s) => s.longitude);
+  const [minLat, maxLat, minLon, maxLon] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
+  const span = Math.max(maxLat - minLat, maxLon - minLon, 0.05);
+  const scale = Math.min(W - 2 * pad, H - 2 * pad) / span;
+  // Centre the plot, then fan out sites that share coordinates (same town).
+  const cx = W / 2 - ((minLon + maxLon) / 2 - minLon) * scale, cy = H / 2 + ((minLat + maxLat) / 2 - minLat) * scale;
+  const seen = {};
+  const pins = placed.map((s) => {
+    const key = `${s.latitude},${s.longitude}`;
+    const n = (seen[key] = (seen[key] ?? -1) + 1);
+    return { s, x: cx + (s.longitude - minLon) * scale, y: cy - (s.latitude - minLat) * scale + n * 22 };
+  });
+  el.innerHTML = `<h2>${t("map_title")}</h2>
+    <svg class="site-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("map_title")}">
+      ${pins.map(({ s, x, y }) => {
+        const right = x > W / 2;
+        return `<a href="#/site/${s.id}"><g class="map-pin ${s.status}">
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"><title>${escapeHtml(s.name)}: ${t("status")[s.status]}</title></circle>
+        <text x="${(right ? x - 14 : x + 14).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${right ? "end" : "start"}">${escapeHtml(s.name)}</text>
+      </g></a>`;
+      }).join("")}
+    </svg>
+    ${missing ? `<p class="muted">${t("map_none").replace("{n}", missing)}</p>` : ""}`;
+}
+
 async function renderOverview(view) {
   const sites = await api("/sites");
   const mySite = me.site_id;
   view.innerHTML = `
     <h1 class="page-title">${t("overview_title")}</h1>
     <p class="page-sub">${t("overview_sub")}</p>
-    <div class="site-grid"></div>`;
+    <div class="site-grid"></div>
+    <div class="section" id="site-map"></div>`;
+  renderSiteMap(view.querySelector("#site-map"), sites);
   const grid = view.querySelector(".site-grid");
   sites
     .sort((a, b) => (a.id === mySite ? -1 : b.id === mySite ? 1 : 0))
