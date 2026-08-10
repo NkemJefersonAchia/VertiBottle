@@ -152,6 +152,6 @@ Items are ticked as they land on `main`.
 - [x] Pump runtime totals from commands
 
 ## Phase 19 — Network view
-- [ ] Map of sites with status colours
+- [x] Map of sites with status colours
 - [ ] Compare two sites side by side
 - [ ] Organisation-wide monthly report
