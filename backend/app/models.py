@@ -536,6 +536,9 @@ class SiteNote(Base):
     author_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     body: Mapped[str] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean, default=False)
+    # A small JPEG as a data: URL, shrunk on the phone before upload. Kept
+    # in the row so one backup covers everything; capped at PHOTO_MAX_BYTES.
+    photo: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     author: Mapped["User | None"] = relationship()

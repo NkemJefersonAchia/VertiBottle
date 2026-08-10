@@ -15,9 +15,14 @@ from ..tenancy import get_site_or_404
 router = APIRouter(prefix="/api/v1/sites/{site_id}/notes", tags=["notes"])
 
 
+PHOTO_MAX_BYTES = 300_000
+
+
 class NoteIn(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
     pinned: bool = False
+    photo: str | None = Field(None, max_length=PHOTO_MAX_BYTES,
+                              pattern=r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
 
 
 class NoteOut(BaseModel):
@@ -26,11 +31,12 @@ class NoteOut(BaseModel):
     pinned: bool
     created_at: datetime
     author: str | None
+    photo: str | None = None
 
 
 def _out(n: SiteNote) -> NoteOut:
     return NoteOut(id=n.id, body=n.body, pinned=n.pinned, created_at=n.created_at,
-                   author=n.author.name if n.author else None)
+                   author=n.author.name if n.author else None, photo=n.photo)
 
 
 @router.get("", response_model=list[NoteOut])
@@ -48,7 +54,8 @@ def list_notes(site_id: str, limit: int = 20, db: Session = Depends(get_db),
 def add_note(site_id: str, body: NoteIn, db: Session = Depends(get_db),
              user: User = Depends(current_user)):
     site = get_site_or_404(db, site_id, user)
-    note = SiteNote(site_id=site.id, author_id=user.id, body=body.body, pinned=body.pinned)
+    note = SiteNote(site_id=site.id, author_id=user.id, body=body.body, pinned=body.pinned,
+                    photo=body.photo)
     db.add(note)
     db.commit()
     return _out(note)

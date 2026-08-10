@@ -9,3 +9,14 @@ def test_handover_notes_pinned_first(client, admin_token, seeded_db):
     notes = client.get(base, headers=auth(admin_token)).json()
     assert [n["body"] for n in notes] == ["Pump noisy", "Topped up 40 L"]
     assert client.delete(f"{base}/{notes[0]['id']}", headers=auth(admin_token)).status_code == 204
+
+
+def test_note_photo_must_be_an_image_data_url(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    base = f"/api/v1/sites/{site.id}/notes"
+    ok = client.post(base, headers=auth(admin_token),
+                     json={"body": "Leaf spots", "photo": "data:image/jpeg;base64,/9j/4AAQ"})
+    assert ok.status_code == 201 and ok.json()["photo"].startswith("data:image/jpeg")
+    bad = client.post(base, headers=auth(admin_token),
+                      json={"body": "x", "photo": "javascript:alert(1)"})
+    assert bad.status_code == 422
