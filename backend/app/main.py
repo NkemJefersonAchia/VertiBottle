@@ -48,6 +48,7 @@ from .routers import (
     stock,
     tasks,
     ussd,
+    water,
 )
 from .seed import seed
 from .simulator import simulator
@@ -101,6 +102,7 @@ app.include_router(stock.router)
 app.include_router(actuators.router)
 app.include_router(finance.router)
 app.include_router(reports.router)
+app.include_router(water.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
