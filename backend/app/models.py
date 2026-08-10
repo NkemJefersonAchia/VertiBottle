@@ -513,6 +513,19 @@ class Webhook(Base):
     last_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
+class WaterTopUp(Base):
+    """Water added to a site's reservoir. In the dry season water is the
+    scarce input, so litres per kilogram harvested is worth tracking."""
+
+    __tablename__ = "water_topups"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    litres: Mapped[float] = mapped_column(Float)
+    topped_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
