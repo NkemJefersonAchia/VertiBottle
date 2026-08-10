@@ -88,6 +88,8 @@ class SiteCard(BaseModel):
     last_updated: datetime | None
     node_online: bool
     active: bool = True
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class SiteBands(BaseModel):

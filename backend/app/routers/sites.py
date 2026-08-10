@@ -87,6 +87,8 @@ def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
         last_updated=site.last_seen,
         node_online=online,
         active=site.active,
+        latitude=site.latitude,
+        longitude=site.longitude,
     )
 
 
