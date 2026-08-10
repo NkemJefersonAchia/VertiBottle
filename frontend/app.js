@@ -297,7 +297,11 @@ function offlineNote(text) {
 }
 
 async function flushOutbox() {
-  const items = outbox();
+  // Only send what the signed-in person logged: a shared phone must not
+  // post one operator's entries under another's name.
+  const all = outbox();
+  const items = all.filter((i) => !i.user || (me && i.user === me.username));
+  const others = all.filter((i) => !items.includes(i));
   if (!items.length || !token) return;
   let sent = 0;
   for (const item of items) {
@@ -309,7 +313,7 @@ async function flushOutbox() {
       sent++;  // the server refused it (e.g. a deleted batch): drop it
     }
   }
-  localStorage.setItem(OUTBOX_KEY, JSON.stringify(items.slice(sent)));
+  localStorage.setItem(OUTBOX_KEY, JSON.stringify([...others, ...items.slice(sent)]));
   offlineNote(items.length > sent ? t("off_saved").replace("{n}", items.length - sent)
     : t("off_sent").replace("{n}", sent));
   if (items.length === sent) setTimeout(() => offlineNote(""), 5000);
@@ -325,7 +329,7 @@ async function api(path, options = {}) {
     if (!kind) { err.offline = true; throw err; }
     const body = JSON.parse(options.body || "{}");
     if (QUEUEABLE[kind] && !body[QUEUEABLE[kind]]) body[QUEUEABLE[kind]] = new Date().toISOString();
-    const items = [...outbox(), { path, body: JSON.stringify(body) }];
+    const items = [...outbox(), { path, body: JSON.stringify(body), user: me && me.username }];
     localStorage.setItem(OUTBOX_KEY, JSON.stringify(items));
     offlineNote(t("off_saved").replace("{n}", items.length));
     return { ...body, queued: true };
