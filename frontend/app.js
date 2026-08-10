@@ -49,6 +49,7 @@ const STR = {
     ussd_pick: "Dial as",
     nav_overview: "Overview", nav_alerts: "Alerts", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Farm sites", overview_sub: "Live status of every bottle farm in the programme",
+    cmp_title: "Compare sites", cmp_pick: "Compare with…",
     rp_org: "Network report", rp_site: "Site", rp_total: "Total",
     map_title: "Map", map_none: "{n} site(s) have no coordinates yet.",
     school: "School", community: "Community", last_update: "Updated",
@@ -162,6 +163,7 @@ const STR = {
     ussd_pick: "Composer en tant que",
     nav_overview: "Vue d'ensemble", nav_alerts: "Alertes", nav_ussd: "USSD", nav_admin: "Admin",
     overview_title: "Sites agricoles", overview_sub: "État en direct de chaque ferme du programme",
+    cmp_title: "Comparer des sites", cmp_pick: "Comparer avec…",
     rp_org: "Rapport du réseau", rp_site: "Site", rp_total: "Total",
     map_title: "Carte", map_none: "{n} site(s) sans coordonnées pour l'instant.",
     school: "École", community: "Communautaire", last_update: "Mis à jour",
@@ -465,7 +467,8 @@ function route() {
 
   const view = document.getElementById("view");
   let render;
-  if (hash.startsWith("#/report/all/")) render = () => renderOrgReport(view, hash.split("/")[3]);
+  if (hash.startsWith("#/compare/")) render = () => renderCompare(view, hash.split("/")[2], hash.split("/")[3]);
+  else if (hash.startsWith("#/report/all/")) render = () => renderOrgReport(view, hash.split("/")[3]);
   else if (hash.startsWith("#/report/")) render = () => renderReport(view, hash.split("/")[2], hash.split("/")[3]);
   else if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
   else if (hash.startsWith("#/alerts")) render = () => renderAlerts(view);
@@ -478,7 +481,7 @@ function route() {
   Promise.resolve(render()).then(() => labelFields(view)).catch(() => {});
   pollBanners();
   // USSD and admin pages don't need chart re-renders every 30 s.
-  if (!["#/ussd", "#/admin", "#/profile", "#/report"].some((p) => hash.startsWith(p))) {
+  if (!["#/ussd", "#/admin", "#/profile", "#/report", "#/compare"].some((p) => hash.startsWith(p))) {
     pollTimer = setInterval(() => { render(); pollBanners(); }, POLL_MS);
   } else {
     pollTimer = setInterval(pollBanners, POLL_MS);
@@ -615,7 +618,8 @@ async function renderSite(view, siteId) {
       </div>
       <p class="page-sub">${site.site_type === "school" ? t("school") : t("community")}
         · <span id="site-updated"></span>
-        · <a href="#/report/${siteId}/${new Date().toISOString().slice(0, 7)}">${t("rp_open")}</a></p>
+        · <a href="#/report/${siteId}/${new Date().toISOString().slice(0, 7)}">${t("rp_open")}</a>
+        · <a href="#/compare/${siteId}/">${t("cmp_title")}</a></p>
       <div id="site-ribbon"></div>
       <div id="farm-panel" class="farm-panel"></div>
       <section class="weather" id="weather"></section>
@@ -705,6 +709,25 @@ async function renderSite(view, siteId) {
     if (el) el.textContent = tr.warning ? t("trend_warn").replace("{h}", tr.hours_to_edge) : "";
   });
   if (window.Farm) Farm.push(series, alerts);
+}
+
+async function renderCompare(view, a, b) {
+  const month = new Date().toISOString().slice(0, 7);
+  const [sites, ra, rb] = await Promise.all([api("/sites"),
+    api(`/sites/${a}/report?month=${month}`), b ? api(`/sites/${b}/report?month=${month}`) : null]);
+  const cell = (c) => c && c.mean != null ? `${c.mean} <span class="muted">(${c.min}–${c.max})</span>` : "—";
+  const pick = `<select id="cmp-b" aria-label="${t("cmp_pick")}"><option value="">${t("cmp_pick")}</option>
+    ${sites.filter((s) => s.id !== a).map((s) => `<option value="${s.id}" ${s.id === b ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}</select>`;
+  view.innerHTML = `
+    <a class="back-link" href="#/site/${a}">← ${t("back")}</a>
+    <h1 class="page-title">${t("cmp_title")}</h1>
+    <p class="page-sub">${month} · ${pick}</p>
+    <table class="data-table"><thead><tr><th></th><th>${escapeHtml(ra.site)}</th><th>${rb ? escapeHtml(rb.site) : ""}</th></tr></thead>
+      <tbody>${ra.conditions.map((c, i) => `<tr><td>${t("param")[c.parameter]}</td><td>${cell(c)}</td><td>${rb ? cell(rb.conditions[i]) : ""}</td></tr>`).join("")}
+      <tr><th>${t("rp_alerts")}</th><td>${ra.alerts}</td><td>${rb ? rb.alerts : ""}</td></tr>
+      <tr><th>${t("rp_harvest")}</th><td>${ra.harvested_kg} kg</td><td>${rb ? `${rb.harvested_kg} kg` : ""}</td></tr>
+      </tbody></table>`;
+  document.getElementById("cmp-b").addEventListener("change", (e) => { location.hash = `#/compare/${a}/${e.target.value}`; });
 }
 
 async function renderOrgReport(view, month) {
