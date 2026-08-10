@@ -142,7 +142,7 @@ Items are ticked as they land on `main`.
 
 ## Phase 17 — Field crew
 - [x] Offline queue for farm-log entries made without signal
-- [ ] Photo notes on batches and tasks
+- [x] Photo notes (on handover notes, shrunk on the phone)
 - [ ] QR codes on nodes that open the site page
 - [x] Shift handover notes per site
 
