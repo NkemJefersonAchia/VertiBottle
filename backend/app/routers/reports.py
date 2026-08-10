@@ -83,3 +83,22 @@ def report_csv(site_id: str, month: str = Query(...), db: Session = Depends(get_
     name = f'{site.name.replace(" ", "_")}_{month}_report.csv'
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+org_router = APIRouter(prefix="/api/v1/report", tags=["reports"])
+
+
+@org_router.get("")
+def organisation_report(month: str = Query(..., description="YYYY-MM"),
+                        db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """The month for every active site in the organisation, plus totals."""
+    _month_bounds(month)
+    sites = db.scalars(select(Site).where(Site.organisation_id == user.organisation_id,
+                                          Site.active.is_(True)).order_by(Site.name)).all()
+    rows = [build_report(db, s, month) for s in sites]
+    totals = {k: sum(r[k] for r in rows)
+              for k in ("alerts", "harvested_kg", "revenue", "costs", "profit")}
+    totals["harvested_kg"] = round(totals["harvested_kg"], 2)
+    return {"month": month, "totals": totals, "sites": [
+        {k: r[k] for k in ("site", "alerts", "harvested_kg", "revenue", "costs", "profit")}
+        for r in rows]}

@@ -16,3 +16,13 @@ def test_monthly_report(client, admin_token, seeded_db):
     assert csv.text.startswith("site,")
     assert client.get(f"/api/v1/sites/{site.id}/report?month=Aug",
                       headers=auth(admin_token)).status_code == 422
+
+
+def test_organisation_report_totals(client, admin_token, seeded_db):
+    site = get_site(seeded_db, "GSS Maroua")
+    client.post(f"/api/v1/sites/{site.id}/harvests", headers=auth(admin_token),
+                json={"crop_name": "lettuce", "quantity_kg": 5})
+    month = utcnow().strftime("%Y-%m")
+    r = client.get(f"/api/v1/report?month={month}", headers=auth(admin_token)).json()
+    assert r["totals"]["harvested_kg"] == 5
+    assert len(r["sites"]) >= 2
