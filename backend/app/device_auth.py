@@ -36,6 +36,7 @@ def issue_key(node: SensorNode) -> str:
 
 
 def revoke_key(node: SensorNode) -> None:
+    """Clear the node's key so it can no longer post readings. Caller commits."""
     node.key_hash = node.key_prefix = node.key_created_at = None
 
 
