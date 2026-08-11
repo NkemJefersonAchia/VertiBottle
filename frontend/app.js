@@ -832,6 +832,16 @@ async function renderCompare(view, a, b) {
   document.getElementById("cmp-b").addEventListener("change", (e) => { location.hash = `#/compare/${a}/${e.target.value}`; });
 }
 
+// Files behind the API need the bearer token, so fetch them as a blob
+// rather than following a plain link.
+async function download(url, filename) {
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) { alert(res.statusText); return; }
+  const href = URL.createObjectURL(await res.blob());
+  Object.assign(document.createElement("a"), { href, download: filename }).click();
+  URL.revokeObjectURL(href);
+}
+
 async function renderOrgReport(view, month) {
   const r = await api(`/report?month=${month}`);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
@@ -874,13 +884,9 @@ async function renderReport(view, siteId, month) {
     <table class="data-table"><thead><tr><th></th><th>min</th><th>max</th><th>avg</th><th>${t("target")}</th></tr></thead>
       <tbody>${r.conditions.map((c) => `<tr><td>${t("param")[c.parameter]}</td><td>${c.min ?? "—"}</td>
         <td>${c.max ?? "—"}</td><td>${c.mean ?? "—"}</td><td>${c.band_min} – ${c.band_max}</td></tr>`).join("")}</tbody></table>`;
-  // The CSV needs the bearer token, so fetch it rather than following the link.
-  document.getElementById("rp-csv").addEventListener("click", async (e) => {
+  document.getElementById("rp-csv").addEventListener("click", (e) => {
     e.preventDefault();
-    const res = await fetch(e.target.href, { headers: { Authorization: `Bearer ${token}` } });
-    const url = URL.createObjectURL(await res.blob());
-    Object.assign(document.createElement("a"), { href: url, download: `${r.site}_${month}.csv` }).click();
-    URL.revokeObjectURL(url);
+    download(e.target.href, `${r.site}_${month}.csv`);
   });
 }
 
