@@ -39,6 +39,34 @@ def audit_log(action: str | None = None, site_id: str | None = None,
     return db.scalars(q).all()
 
 
+@router.get("/audit.csv")
+def audit_csv(days: int = 30, action: str | None = None, db: Session = Depends(get_db),
+              user: User = Depends(require_roles(Role.admin, Role.coordinator))):
+    """The audit trail as CSV for the last `days` days (at most 365), for
+    funders and inspections. Per-reading entries are left out."""
+    import csv
+    import io
+    from datetime import timedelta
+
+    from fastapi.responses import StreamingResponse
+
+    from ..models import utcnow
+
+    since = utcnow() - timedelta(days=max(1, min(days, 365)))
+    q = (select(AuditLog).where(AuditLog.organisation_id == user.organisation_id,
+                                AuditLog.ts >= since, AuditLog.action != "reading")
+         .order_by(AuditLog.ts))
+    if action:
+        q = q.where(AuditLog.action == action)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["time", "actor", "action", "detail", "site_id"])
+    for row in db.scalars(q):
+        w.writerow([row.ts.isoformat(), row.actor, row.action, row.detail, row.site_id or ""])
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={
+        "Content-Disposition": 'attachment; filename="vertibottle_audit.csv"'})
+
+
 @router.get("/health", response_model=list[NodeHealth])
 def node_health(db: Session = Depends(get_db), user: User = Depends(current_user)):
     """FR 8.2: which nodes are up and when they last reported. Any logged-in

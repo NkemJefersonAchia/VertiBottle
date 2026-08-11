@@ -334,3 +334,11 @@ def test_metrics_endpoint(client, monkeypatch, SessionFactory, seeded_db):
     body = client.get("/metrics").text
     assert "vertibottle_sites_active" in body
     assert 'vertibottle_http_requests_total{method="GET",status="2xx"}' in body
+
+
+def test_audit_csv_export(client, admin_token):
+    from tests.conftest import auth
+
+    res = client.get("/api/v1/admin/audit.csv", headers=auth(admin_token))
+    assert res.status_code == 200 and res.text.startswith("time,actor,action")
+    assert ",reading," not in res.text
