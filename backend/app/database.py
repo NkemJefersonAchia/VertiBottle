@@ -17,6 +17,9 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_db():
+    """FastAPI dependency: one session per request, always closed afterwards. Routes commit
+    explicitly.
+    """
     db = SessionLocal()
     try:
         yield db
