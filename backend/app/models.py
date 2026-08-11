@@ -500,7 +500,8 @@ class Cost(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
-    category: Mapped[str] = mapped_column(String(16))  # nutrients|seeds|equipment|labour|power|other
+    # nutrients | seeds | equipment | labour | power | other
+    category: Mapped[str] = mapped_column(String(16))
     amount: Mapped[int] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(String(200), nullable=True)
     spent_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

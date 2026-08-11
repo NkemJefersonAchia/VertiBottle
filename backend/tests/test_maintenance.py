@@ -52,7 +52,8 @@ def test_overdue_task_texts_the_assignee(seeded_db, monkeypatch):
     from app.models import Site, Task, User, utcnow
 
     sent = []
-    monkeypatch.setattr(providers, "deliver", lambda ch, to, msg, subject="": sent.append((ch, to, msg)))
+    monkeypatch.setattr(providers, "deliver",
+                        lambda ch, to, msg, subject="": sent.append((ch, to, msg)))
     site = seeded_db.query(Site).first()
     person = seeded_db.query(User).filter(User.username == "admin").one()
     person.phone, person.language = "+237670000001", "fr"
