@@ -19,6 +19,9 @@ KEY_PREFIX = "vbk_"
 
 
 def digest(key: str) -> str:
+    """SHA-256 of a device key. Only this digest is stored, so a database leak does not expose
+    working keys.
+    """
     return hashlib.sha256(key.encode()).hexdigest()
 
 
