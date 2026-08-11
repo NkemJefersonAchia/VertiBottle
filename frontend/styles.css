@@ -101,7 +101,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px 28px; border-bottom: 1px solid var(--line);
-  position: sticky; top: 0; background: rgba(255,255,255,0.92);
+  position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(12px); z-index: 20;
 }
 .topbar-left { display: flex; align-items: center; gap: 10px; }
@@ -588,12 +588,12 @@ html, body { overflow-x: hidden; }
 .log-form label { display: flex; flex-direction: column; font-size: 12px; color: #666; }
 .log-form input { width: 120px; }
 .log-list { list-style: none; padding: 0; margin: 0; font-size: 14px; }
-.log-list li { padding: 6px 0; border-top: 1px solid #f0f0f2; }
+.log-list li { padding: 6px 0; border-top: 1px solid var(--line); }
 
 .trend-note { color: #b26a00; font-weight: 600; margin-left: 6px; }
 .data-table { width: 100%; border-collapse: collapse; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.data-table th, .data-table td { text-align: left; padding: 10px 12px; border-top: 1px solid #f0f0f2; font-size: 14px; }
-.data-table th { background: #fafafb; font-weight: 600; color: #555; border-top: none; }
+.data-table th, .data-table td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 14px; }
+.data-table th { background: var(--bg-2); font-weight: 600; color: var(--ink-2); border-top: none; }
 
 /* Keyboard focus must always be visible (WCAG 2.4.7). */
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
