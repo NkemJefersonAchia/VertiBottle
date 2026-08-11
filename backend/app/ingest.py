@@ -80,6 +80,9 @@ def latest_ts(db: Session, site_id: str, parameter: Parameter) -> datetime | Non
 
 
 def is_duplicate(db: Session, node: SensorNode, parameter: Parameter, ts: datetime) -> bool:
+    """True if this node already sent this parameter at exactly this time. Nodes resend batches
+    after a lost response, so duplicates are expected and skipped.
+    """
     return db.scalar(select(Reading.id).where(Reading.node_id == node.id,
                                               Reading.parameter == parameter,
                                               Reading.ts == ts).limit(1)) is not None
