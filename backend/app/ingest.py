@@ -73,6 +73,7 @@ def bad_timestamp(ts: datetime) -> str | None:
 
 
 def latest_ts(db: Session, site_id: str, parameter: Parameter) -> datetime | None:
+    """Newest reading time for a parameter at a site, as aware UTC, or None if there is none yet."""
     ts = db.scalar(select(func.max(Reading.ts)).where(Reading.site_id == site_id,
                                                       Reading.parameter == parameter))
     return ts.replace(tzinfo=UTC) if ts is not None and ts.tzinfo is None else ts
