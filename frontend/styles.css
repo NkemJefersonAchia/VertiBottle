@@ -20,6 +20,28 @@
   --radius: 14px;
   --radius-sm: 10px;
   font-size: 16px;
+  color-scheme: light dark;
+}
+
+/* Dark mode follows the phone's setting: easier on the eyes during
+   evening rounds, and it saves battery on OLED screens. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --green: #3fb872;
+    --green-soft: #15301f;
+    --blue: #4a8fd0;
+    --blue-soft: #14263a;
+    --amber: #e5ab35;
+    --amber-soft: #352a10;
+    --red: #ec6161;
+    --red-soft: #3a1717;
+    --ink: #f2f2f5;
+    --ink-2: #a1a1a8;
+    --ink-3: #6b6b72;
+    --bg: #121214;
+    --bg-2: #1c1c1f;
+    --line: #2c2c31;
+  }
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
