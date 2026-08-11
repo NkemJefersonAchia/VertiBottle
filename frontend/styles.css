@@ -631,3 +631,8 @@ html, body { overflow-x: hidden; }
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; z-index: 50; }
 .offline-note[hidden] { display: none; }
 .note-photo { max-width: 220px; max-height: 160px; border-radius: 6px; margin-top: 4px; }
+
+.node-label { width: 90mm; border: 2px solid var(--ink); border-radius: 8px; padding: 12px 14px; margin-top: 16px; display: grid; gap: 4px; }
+.nl-brand { font-weight: 700; color: var(--green); }
+.nl-site { font-size: 1.2rem; font-weight: 700; }
+.nl-url { font-size: 0.8rem; word-break: break-all; }

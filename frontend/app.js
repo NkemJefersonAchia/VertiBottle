@@ -108,7 +108,7 @@ const STR = {
     outbox: "Notification outbox", outbox_sub: "Email, SMS and USSD sends are simulated — this is what would have gone out.",
     col_channel: "Channel", col_recipient: "Recipient", col_message: "Message", col_status: "Status",
     audit: "Audit log", audit_sub: "Append-only. Every reading, alert and action.",
-    col_battery: "Battery", col_signal: "Signal", col_fw: "Firmware", issue_key: "Issue key",
+    col_battery: "Battery", col_signal: "Signal", col_fw: "Firmware", issue_key: "Issue key", node_label: "Label", lbl_help: "Open this address on a phone to see the site:", lbl_call: "Problem? Call your coordinator.",
     key_confirm: "Issue a new device key for this node? Any existing key stops working immediately.",
     key_shown: "Device key (shown once, copy it onto the node now):",
     wh_title: "Webhooks", wh_sub: "Raised alerts are POSTed as signed JSON to these HTTPS URLs.",
@@ -225,7 +225,7 @@ const STR = {
     outbox: "Boîte d'envoi", outbox_sub: "Les envois email, SMS et USSD sont simulés — voici ce qui serait parti.",
     col_channel: "Canal", col_recipient: "Destinataire", col_message: "Message", col_status: "Statut",
     audit: "Journal d'audit", audit_sub: "Inaltérable. Chaque lecture, alerte et action.",
-    col_battery: "Batterie", col_signal: "Signal", col_fw: "Micrologiciel", issue_key: "Émettre une clé",
+    col_battery: "Batterie", col_signal: "Signal", col_fw: "Micrologiciel", issue_key: "Émettre une clé", node_label: "Étiquette", lbl_help: "Ouvrez cette adresse pour voir le site :", lbl_call: "Un problème ? Appelez votre coordinateur.",
     key_confirm: "Émettre une nouvelle clé pour ce nœud ? L'ancienne cesse de fonctionner immédiatement.",
     key_shown: "Clé de l'appareil (affichée une seule fois, copiez-la sur le nœud) :",
     wh_title: "Webhooks", wh_sub: "Les alertes levées sont envoyées en JSON signé à ces URL HTTPS.",
@@ -544,7 +544,8 @@ function route() {
 
   const view = document.getElementById("view");
   let render;
-  if (hash.startsWith("#/compare/")) render = () => renderCompare(view, hash.split("/")[2], hash.split("/")[3]);
+  if (hash.startsWith("#/label/")) render = () => renderNodeLabel(view, hash.split("/")[2], hash.split("/")[3]);
+  else if (hash.startsWith("#/compare/")) render = () => renderCompare(view, hash.split("/")[2], hash.split("/")[3]);
   else if (hash.startsWith("#/report/all/")) render = () => renderOrgReport(view, hash.split("/")[3]);
   else if (hash.startsWith("#/report/")) render = () => renderReport(view, hash.split("/")[2], hash.split("/")[3]);
   else if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
@@ -559,7 +560,7 @@ function route() {
   pollBanners();
   if (navigator.onLine) flushOutbox();
   // USSD and admin pages don't need chart re-renders every 30 s.
-  if (!["#/ussd", "#/admin", "#/profile", "#/report", "#/compare"].some((p) => hash.startsWith(p))) {
+  if (!["#/ussd", "#/admin", "#/profile", "#/report", "#/compare", "#/label"].some((p) => hash.startsWith(p))) {
     pollTimer = setInterval(() => { render(); pollBanners(); }, POLL_MS);
   } else {
     pollTimer = setInterval(pollBanners, POLL_MS);
@@ -789,6 +790,25 @@ async function renderSite(view, siteId) {
     if (el) el.textContent = tr.warning ? t("trend_warn").replace("{h}", tr.hours_to_edge) : "";
   });
   if (window.Farm) Farm.push(series, alerts);
+}
+
+// A sticker for the enclosure: which site and node this is, and the
+// address that opens the site page on a phone.
+async function renderNodeLabel(view, siteId, nodeId) {
+  const site = await api(`/sites/${siteId}`);
+  const node = site.nodes.find((n) => n.id === nodeId) || {};
+  const url = `${location.origin}${location.pathname}#/site/${siteId}`;
+  view.innerHTML = `
+    <div class="no-print"><a class="back-link" href="#/admin">← ${t("back")}</a>
+      · <button class="btn-secondary" onclick="window.print()">${t("rp_print")}</button></div>
+    <div class="node-label">
+      <div class="nl-brand">VertiBottle</div>
+      <div class="nl-site">${escapeHtml(site.name)}</div>
+      <div>${escapeHtml(node.label || "")} · <span class="mono">${nodeId.slice(0, 8)}</span></div>
+      <div class="muted">${t("lbl_help")}</div>
+      <div class="mono nl-url">${escapeHtml(url)}</div>
+      <div class="muted">${t("lbl_call")}</div>
+    </div>`;
 }
 
 async function renderCompare(view, a, b) {
@@ -1514,7 +1534,8 @@ async function renderAdmin(view) {
         <td>${h.rssi_dbm == null ? "—" : `${h.rssi_dbm} dBm`}</td>
         <td class="mono">${escapeHtml(h.firmware || "—")}</td>
         <td><span class="online-dot ${h.online ? "on" : "off"}"></span>${h.online ? t("online") : t("offline")}</td>
-        <td><button class="btn-secondary key-btn" data-site="${h.site_id}" data-node="${h.node_id}">${t("issue_key")}</button></td>
+        <td><button class="btn-secondary key-btn" data-site="${h.site_id}" data-node="${h.node_id}">${t("issue_key")}</button>
+          <a class="btn-secondary" href="#/label/${h.site_id}/${h.node_id}">${t("node_label")}</a></td>
       </tr>`).join("")}
       </tbody></table></div>
     </div>
