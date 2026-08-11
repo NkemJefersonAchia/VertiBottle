@@ -112,6 +112,7 @@ const STR = {
     col_battery: "Battery", col_signal: "Signal", col_fw: "Firmware", issue_key: "Issue key", node_label: "Label", lbl_help: "Open this address on a phone to see the site:", lbl_call: "Problem? Call your coordinator.",
     key_confirm: "Issue a new device key for this node? Any existing key stops working immediately.",
     key_shown: "Device key (shown once, copy it onto the node now):",
+    audit_csv: "Download CSV (90 days)",
     wh_title: "Webhooks", wh_sub: "Raised alerts are POSTed as signed JSON to these HTTPS URLs.",
     wh_add: "Add webhook", wh_shown: "Signing secret (shown once):", wh_status: "last delivery",
     reset_pw: "Reset password", reset_confirm: "Reset this user's password? They will be signed out everywhere.",
@@ -230,6 +231,7 @@ const STR = {
     col_battery: "Batterie", col_signal: "Signal", col_fw: "Micrologiciel", issue_key: "Émettre une clé", node_label: "Étiquette", lbl_help: "Ouvrez cette adresse pour voir le site :", lbl_call: "Un problème ? Appelez votre coordinateur.",
     key_confirm: "Émettre une nouvelle clé pour ce nœud ? L'ancienne cesse de fonctionner immédiatement.",
     key_shown: "Clé de l'appareil (affichée une seule fois, copiez-la sur le nœud) :",
+    audit_csv: "Télécharger CSV (90 jours)",
     wh_title: "Webhooks", wh_sub: "Les alertes levées sont envoyées en JSON signé à ces URL HTTPS.",
     wh_add: "Ajouter un webhook", wh_shown: "Secret de signature (affiché une seule fois) :", wh_status: "dernier envoi",
     reset_pw: "Réinitialiser le mot de passe", reset_confirm: "Réinitialiser le mot de passe ? L'utilisateur sera déconnecté partout.",
@@ -1591,6 +1593,7 @@ async function renderAdmin(view) {
       <h2>${t("audit")}</h2>
       <p class="page-sub">${t("audit_sub")}</p>
       <div class="filter-row">
+        <button class="btn-secondary" id="audit-csv">${t("audit_csv")}</button>
         <select id="audit-filter">
           <option value="">${t("all_actions")}</option>
           ${[...new Set(audit.map((a) => a.action))].map((a) => `<option>${a}</option>`).join("")}
@@ -1599,6 +1602,8 @@ async function renderAdmin(view) {
       <div class="table-scroll"><table class="table"><tbody id="audit-body"></tbody></table></div>
     </div>`;
 
+  document.getElementById("audit-csv").addEventListener("click", () =>
+    download(`${API}/admin/audit.csv?days=90`, "vertibottle_audit.csv"));
   document.getElementById("wh-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
