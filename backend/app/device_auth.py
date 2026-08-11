@@ -42,6 +42,9 @@ def revoke_key(node: SensorNode) -> None:
 
 def current_node(x_device_key: str = Header(default="", alias="X-Device-Key"),
                  db: Session = Depends(get_db)) -> SensorNode:
+    """FastAPI dependency for device endpoints: resolve the X-Device-Key header to its node. 401 for
+    a missing or unknown key, 403 when the node's site is deactivated.
+    """
     if not x_device_key.startswith(KEY_PREFIX):
         raise HTTPException(401, "Missing or malformed device key")
     node = db.scalar(select(SensorNode).where(SensorNode.key_hash == digest(x_device_key)))
