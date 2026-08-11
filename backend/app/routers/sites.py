@@ -5,6 +5,7 @@ import time
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -368,3 +369,31 @@ def site_weather(site_id: str, db: Session = Depends(get_db),
     if days is None:
         return {"available": False, "reason": "unavailable", "days": [], "warnings": []}
     return {"available": True, "days": days, "warnings": weather.warnings(days)}
+
+
+class PauseIn(BaseModel):
+    minutes: int = Field(ge=5, le=24 * 60)
+
+
+@router.post("/sites/{site_id}/pause")
+def pause_alerts(site_id: str, body: PauseIn, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """Maintenance mode: no new alerts for `minutes`. Open alerts still
+    resolve normally. Anyone at the site may pause it; it is audited."""
+    site = get_site_or_404(db, site_id, user)
+    site.alerts_paused_until = utcnow() + timedelta(minutes=body.minutes)
+    audit.log(db, user.username, "alerts_paused",
+              f"{site.name}: paused for {body.minutes} min", site.id)
+    db.commit()
+    clear_overview_cache()
+    return {"alerts_paused_until": site.alerts_paused_until}
+
+
+@router.delete("/sites/{site_id}/pause", status_code=204)
+def resume_alerts(site_id: str, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    site = get_site_or_404(db, site_id, user)
+    site.alerts_paused_until = None
+    audit.log(db, user.username, "alerts_resumed", site.name, site.id)
+    db.commit()
+    clear_overview_cache()

@@ -96,6 +96,8 @@ def evaluate(db: Session, reading: Reading, site: Site) -> Alert | None:
         return alert
 
     # Out of band.
+    if site.alerts_paused and (alert is None or alert.state is AlertState.watch):
+        return alert  # maintenance mode: nothing new starts or escalates
     if alert is None:
         alert = Alert(
             site_id=site.id,

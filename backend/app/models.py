@@ -209,6 +209,10 @@ class Site(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Maintenance mode: while set and in the future, out-of-band readings
+    # start no new alerts (reservoir cleaning, probe calibration).
+    alerts_paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
+                                                                 nullable=True)
     crop_profile_id: Mapped[str] = mapped_column(ForeignKey("crop_profiles.id"))
     organisation_id: Mapped[str] = mapped_column(ForeignKey("organisations.id"), index=True)
 
@@ -244,6 +248,11 @@ class Site(Base):
             factor = EC_STAGE_FACTOR.get(self.youngest_stage() or "", 1.0)
             lo, hi = round(lo * factor, 1), round(hi * factor, 1)
         return lo, hi
+
+    @property
+    def alerts_paused(self) -> bool:
+        return self.alerts_paused_until is not None and \
+            ensure_utc(self.alerts_paused_until) > utcnow()
 
     def youngest_stage(self) -> str | None:
         """Growth stage of the most recently planted growing batch, which
