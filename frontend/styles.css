@@ -468,7 +468,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 40px 28px 80px; }
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   padding: 11px 13px; background: var(--bg-2);
 }
-.twin-card.power { background: linear-gradient(180deg, #f6f8fb, #eef2f6); }
+.twin-card.power { background: linear-gradient(180deg, var(--bg-2), var(--blue-soft)); }
 .twin-k { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
 .twin-v { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums;
   font-family: "SF Mono", ui-monospace, Menlo, monospace; letter-spacing: -0.02em; }
