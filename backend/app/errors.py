@@ -63,5 +63,6 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
+        """422 with the field list, minus the echoed input (see field_errors)."""
         return JSONResponse(error_body(422, field_errors(exc)), status_code=422)
 
