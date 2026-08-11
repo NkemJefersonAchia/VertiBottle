@@ -61,6 +61,9 @@ def normalise_ts(ts: datetime | None) -> datetime:
 
 
 def bad_timestamp(ts: datetime) -> str | None:
+    """Why a device timestamp is unacceptable, or None if it is fine: too far in the future (clock
+    skew) or older than the retention window.
+    """
     now = utcnow()
     if ts > now + timedelta(seconds=settings.INGEST_MAX_CLOCK_SKEW_SECONDS):
         return "timestamp is in the future (check the node's clock)"
