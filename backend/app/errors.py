@@ -56,6 +56,7 @@ def install(app: FastAPI) -> None:
     """Register handlers so HTTP and validation errors both use error_body."""
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):
+        """HTTPException as the shared error body, keeping any headers such as WWW-Authenticate."""
         return JSONResponse(error_body(exc.status_code, exc.detail),
                             status_code=exc.status_code,
                             headers=getattr(exc, "headers", None))
