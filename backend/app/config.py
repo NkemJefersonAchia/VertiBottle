@@ -23,6 +23,9 @@ class Settings(BaseSettings):
 
     @staticmethod
     def _driver() -> str:
+        """The SQLAlchemy Postgres driver to use: psycopg when it is installed (production on
+        Linux), otherwise the pure-Python pg8000.
+        """
         try:
             import psycopg  # noqa: F401
             return "psycopg"
