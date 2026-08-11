@@ -2,10 +2,13 @@
 viewing, node health. Audit log is read-only by design — there is no write
 endpoint (the backend appends internally) and no update/delete anywhere."""
 
+import csv
+import io
 import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
@@ -44,14 +47,6 @@ def audit_csv(days: int = 30, action: str | None = None, db: Session = Depends(g
               user: User = Depends(require_roles(Role.admin, Role.coordinator))):
     """The audit trail as CSV for the last `days` days (at most 365), for
     funders and inspections. Per-reading entries are left out."""
-    import csv
-    import io
-    from datetime import timedelta
-
-    from fastapi.responses import StreamingResponse
-
-    from ..models import utcnow
-
     since = utcnow() - timedelta(days=max(1, min(days, 365)))
     q = (select(AuditLog).where(AuditLog.organisation_id == user.organisation_id,
                                 AuditLog.ts >= since, AuditLog.action != "reading")
