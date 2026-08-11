@@ -44,6 +44,7 @@ class BatchOut(BaseModel):
     stage: str
     notes: str | None
     harvested_kg: float
+    grams_per_plant: float | None = None
 
 
 def _out(db: Session, b: Batch) -> BatchOut:
@@ -52,7 +53,8 @@ def _out(db: Session, b: Batch) -> BatchOut:
     return BatchOut(id=b.id, crop_name=b.crop_name, plants=b.plants,
                     planted_on=ensure_utc(b.planted_on), days_to_harvest=b.days_to_harvest,
                     expected_harvest=b.expected_harvest, days_left=max(left, 0),
-                    status=b.status, stage=b.stage, notes=b.notes, harvested_kg=round(kg, 2))
+                    status=b.status, stage=b.stage, notes=b.notes, harvested_kg=round(kg, 2),
+                    grams_per_plant=round(kg * 1000 / b.plants, 1) if kg and b.plants else None)
 
 
 def _batch_or_404(db: Session, site_id: str, batch_id: str) -> Batch:

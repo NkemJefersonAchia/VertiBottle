@@ -11,6 +11,7 @@ def test_batch_lifecycle(client, admin_token, seeded_db):
                 json={"crop_name": "lettuce", "quantity_kg": 4.2, "batch_id": b["id"]})
     b = client.patch(f"{url}/{b['id']}", headers=h, json={"status": "harvested"}).json()
     assert b["harvested_kg"] == 4.2 and b["status"] == "harvested"
+    assert b["grams_per_plant"] == 105.0
 
 
 def test_stage_follows_age():
