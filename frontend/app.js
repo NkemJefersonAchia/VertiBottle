@@ -100,6 +100,7 @@ const STR = {
     stage: { seedling: "Seedling", vegetative: "Vegetative", mature: "Mature", ready: "Ready to harvest",
              harvested: "Harvested", failed: "Failed" },
     log_water: "Water", log_litres: "Litres added", log_lpk: "{v} L per kg harvested (30 days)",
+    log_past: "Past batches", log_gpp: "{g} g per plant",
     log_title: "Farm log", log_harvests: "Harvests", log_dosings: "Dosing",
     log_crop: "Crop", log_kg: "kg", log_product: "Product", log_amount: "Amount",
     log_add: "Add", log_empty: "Nothing recorded yet.", log_notes: "Notes",
@@ -217,6 +218,7 @@ const STR = {
     stage: { seedling: "Semis", vegetative: "Croissance", mature: "Maturité", ready: "Prêt à récolter",
              harvested: "Récolté", failed: "Échec" },
     log_water: "Eau", log_litres: "Litres ajoutés", log_lpk: "{v} L par kg récolté (30 jours)",
+    log_past: "Lots précédents", log_gpp: "{g} g par plant",
     log_title: "Journal de la ferme", log_harvests: "Récoltes", log_dosings: "Dosage",
     log_crop: "Culture", log_kg: "kg", log_product: "Produit", log_amount: "Quantité",
     log_add: "Ajouter", log_empty: "Rien d'enregistré pour l'instant.", log_notes: "Notes",
@@ -976,6 +978,7 @@ async function renderFarmLog(el, siteId, cropName) {
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
+  const done = batches.filter((b) => b.status === "harvested").slice(0, 5);
   const list = (rows, fmt) => rows.length
     ? `<ul class="log-list">${rows.slice(0, 10).map(fmt).join("")}</ul>`
     : `<p class="muted">${t("log_empty")}</p>`;
@@ -1004,6 +1007,8 @@ async function renderFarmLog(el, siteId, cropName) {
         ${list(growing, (b) => `<li><b>${escapeHtml(b.crop_name)}</b> × ${b.plants} · ${t("stage")[b.stage] || b.stage}
           · <span class="muted">${t("log_left").replace("{n}", b.days_left)}</span>
           <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
+        ${done.length ? `<h4>${t("log_past")}</h4>${list(done, (b) => `<li>${escapeHtml(b.crop_name)} × ${b.plants}
+          · ${b.harvested_kg} kg${b.grams_per_plant ? ` · <b>${t("log_gpp").replace("{g}", b.grams_per_plant)}</b>` : ""}</li>`)}` : ""}
       </div>
       <div class="log-card">
         <h3>${t("fin_title")}</h3>
