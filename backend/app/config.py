@@ -33,6 +33,9 @@ class Settings(BaseSettings):
             return "pg8000"
 
     def resolved_database_url(self) -> str:
+        """DATABASE_URL rewritten for SQLAlchemy: a bare postgres:// URL gets the installed driver
+        and TLS for remote hosts; empty means a local database named after the OS user.
+        """
         raw = self.DATABASE_URL
         if not raw:
             import getpass
