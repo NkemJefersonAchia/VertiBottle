@@ -33,6 +33,9 @@ CODES = {
 
 
 def error_body(status: int, detail) -> dict:
+    """The JSON body every error shares: detail, a stable machine-readable code, and the request id
+    to quote when reporting a problem.
+    """
     return {
         "detail": detail,
         "code": CODES.get(status, "error"),
