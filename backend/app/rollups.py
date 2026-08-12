@@ -26,6 +26,7 @@ def _aware(ts: datetime | None) -> datetime | None:
 
 
 def floor(ts: datetime, period: str) -> datetime:
+    """Start of the hour or UTC day that contains ts."""
     ts = _aware(ts).astimezone(UTC)
     if period == "hour":
         return ts.replace(minute=0, second=0, microsecond=0)
