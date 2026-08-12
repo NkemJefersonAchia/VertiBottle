@@ -429,6 +429,7 @@ class StockItem(Base):
 
     @property
     def low(self) -> bool:
+        """True when the quantity is at or below the reorder level."""
         return self.quantity <= self.reorder_level
 
 
