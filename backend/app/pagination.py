@@ -32,6 +32,7 @@ def paginate(default_limit: int = 100, max_limit: int = MAX_LIMIT):
                            description=f"Page size (1-{max_limit})"),
         offset: int = Query(0, ge=0, description="Rows to skip"),
     ) -> Page:
+        """Read limit and offset from the query string, validated against the bounds."""
         return Page(limit=limit, offset=offset)
 
     return dependency
