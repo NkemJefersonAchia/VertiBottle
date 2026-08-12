@@ -102,5 +102,6 @@ def roll_up(db: Session, period: str, now: datetime | None = None) -> int:
 
 
 def roll_up_all(db: Session, now: datetime | None = None) -> None:
+    """Bring hourly then daily rollups up to date. Hourly first, since days are built from hours."""
     roll_up(db, "hour", now)
     roll_up(db, "day", now)
