@@ -189,6 +189,7 @@ def add_rule(site_id: str, actuator_id: str, body: RuleIn, db: Session = Depends
 @router.delete("/{actuator_id}/rules/{rule_id}", status_code=204)
 def delete_rule(site_id: str, actuator_id: str, rule_id: str, db: Session = Depends(get_db),
                 user: User = THRESHOLD_MANAGERS):
+    """Remove one switching rule from this actuator."""
     _actuator(db, site_id, actuator_id, user)
     rule = db.get(ActuatorRule, rule_id)
     if rule is None or rule.actuator_id != actuator_id:
