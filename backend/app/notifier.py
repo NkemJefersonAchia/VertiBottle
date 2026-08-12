@@ -37,6 +37,9 @@ PARAM_UNITS = {
 
 
 def _fmt(value: float) -> str:
+    """A reading for a message: whole or one-decimal values as-is, anything finer rounded to one
+    decimal.
+    """
     return f"{value:g}" if value == round(value, 1) else f"{value:.1f}"
 
 
