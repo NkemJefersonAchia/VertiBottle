@@ -113,6 +113,7 @@ def list_actuators(site_id: str, db: Session = Depends(get_db),
 @router.post("", response_model=ActuatorOut, status_code=201)
 def add_actuator(site_id: str, body: ActuatorIn, db: Session = Depends(get_db),
                  user: User = THRESHOLD_MANAGERS):
+    """Register a relay channel on one of the site's nodes (pump, valve, light or fan)."""
     if body.node_id not in _site_nodes(db, site_id, user):
         raise HTTPException(400, "Unknown node_id")
     act = Actuator(**body.model_dump())
