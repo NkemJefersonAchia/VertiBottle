@@ -135,6 +135,7 @@ def deliver_with_id(channel: Channel, recipient: str, message: str,
 
 
 def deliver(channel: Channel, recipient: str, message: str, subject: str = "") -> str:
+    """Like deliver_with_id, for callers that only need the status."""
     return deliver_with_id(channel, recipient, message, subject)[0]
 
 
