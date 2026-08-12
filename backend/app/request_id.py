@@ -27,6 +27,7 @@ request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 
 def current_request_id() -> str | None:
+    """The id of the request being handled, or None outside one."""
     return request_id_var.get()
 
 
