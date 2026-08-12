@@ -91,6 +91,9 @@ def in_quiet_hours(user: User, hour: int) -> bool:
 
 
 def _local_hour() -> int:
+    """The hour on the farm's clock (UTC shifted by LOCAL_UTC_OFFSET_HOURS), used for quiet
+    hours.
+    """
     return (utcnow() + timedelta(hours=settings.LOCAL_UTC_OFFSET_HOURS)).hour
 
 
