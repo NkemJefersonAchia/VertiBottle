@@ -46,6 +46,7 @@ def ensure_utc(dt: datetime | None) -> datetime | None:
 
 
 def new_id() -> str:
+    """A random UUID4 string for primary keys."""
     return str(uuid.uuid4())
 
 
