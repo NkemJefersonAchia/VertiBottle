@@ -125,6 +125,9 @@ def add_actuator(site_id: str, body: ActuatorIn, db: Session = Depends(get_db),
 @router.put("/{actuator_id}/schedule", response_model=ActuatorOut)
 def set_schedule(site_id: str, actuator_id: str, body: ScheduleIn,
                  db: Session = Depends(get_db), user: User = THRESHOLD_MANAGERS):
+    """Set or clear the daily on/off window, in minutes after local midnight. Applied by the
+    maintenance loop.
+    """
     act = _actuator(db, site_id, actuator_id, user)
     act.schedule_on, act.schedule_off = body.schedule_on, body.schedule_off
     audit.log(db, user.username, "actuator_scheduled",
