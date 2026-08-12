@@ -165,6 +165,7 @@ class RuleOut(RuleIn):
 @router.get("/{actuator_id}/rules", response_model=list[RuleOut])
 def list_rules(site_id: str, actuator_id: str, db: Session = Depends(get_db),
                user: User = Depends(current_user)):
+    """Rules that switch this actuator when an alert is raised."""
     _actuator(db, site_id, actuator_id, user)
     return db.scalars(select(ActuatorRule).where(ActuatorRule.actuator_id == actuator_id)).all()
 
