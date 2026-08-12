@@ -21,6 +21,7 @@ MAX_BUCKETS_PER_RUN = 168
 
 
 def _aware(ts: datetime | None) -> datetime | None:
+    """Treat a naive timestamp (from SQLite) as UTC."""
     return ts.replace(tzinfo=UTC) if ts is not None and ts.tzinfo is None else ts
 
 
