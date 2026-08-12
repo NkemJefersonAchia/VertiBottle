@@ -49,6 +49,9 @@ TEXT_FORMAT = "%(asctime)s %(levelname)-7s %(name)s [%(request_id)s] %(message)s
 
 
 def configure(fmt: str = "text", level: str = "INFO") -> None:
+    """Send the vertibottle loggers to stdout as text or JSON, tagged with the request id. Safe to
+    call more than once.
+    """
     handler = logging.StreamHandler(sys.stdout)
     handler.addFilter(RequestIdFilter())
     handler.setFormatter(JsonFormatter() if fmt == "json" else logging.Formatter(TEXT_FORMAT))
