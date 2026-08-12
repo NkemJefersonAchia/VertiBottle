@@ -406,6 +406,9 @@ class Calibration(Base):
 
     @property
     def offset(self) -> float:
+        """What to add to this probe's raw values: the reference solution's value minus what the
+        probe read.
+        """
         return round(self.reference_value - self.measured_value, 4)
 
 
