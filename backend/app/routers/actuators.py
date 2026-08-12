@@ -71,6 +71,7 @@ def _site_nodes(db, site_id, user) -> dict[str, SensorNode]:
 
 
 def _actuator(db, site_id, actuator_id, user) -> Actuator:
+    """An actuator on one of the site's nodes, or 404. Ids from other sites get the same 404."""
     nodes = _site_nodes(db, site_id, user)
     act = db.get(Actuator, actuator_id)
     if act is None or act.node_id not in nodes:
