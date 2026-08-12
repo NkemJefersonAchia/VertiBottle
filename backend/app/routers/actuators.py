@@ -65,6 +65,7 @@ class ActuatorOut(BaseModel):
 
 
 def _site_nodes(db, site_id, user) -> dict[str, SensorNode]:
+    """The site's nodes by id, after checking the caller may see the site."""
     site = get_site_or_404(db, site_id, user)
     return {n.id: n for n in site.sensor_nodes}
 
