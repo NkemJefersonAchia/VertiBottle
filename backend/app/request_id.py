@@ -52,6 +52,9 @@ class RequestIdMiddleware:
         response_started = False
 
         async def send_with_id(message: Message):
+            """Add the X-Request-ID header to the response and note its status for the access log
+            and metrics.
+            """
             nonlocal status, response_started
             if message["type"] == "http.response.start":
                 response_started = True
