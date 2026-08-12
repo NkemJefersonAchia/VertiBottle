@@ -80,6 +80,7 @@ def _actuator(db, site_id, actuator_id, user) -> Actuator:
 
 
 def _out(db: Session, a: Actuator) -> ActuatorOut:
+    """The actuator with `pending` set while a command to it is still unacknowledged."""
     out = ActuatorOut.model_validate(a)
     out.pending = db.scalar(select(Command.id).where(Command.actuator_id == a.id,
                                                      Command.acked_at.is_(None))) is not None
