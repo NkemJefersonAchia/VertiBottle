@@ -103,6 +103,7 @@ def queue_command(db: Session, act: Actuator, on: bool, source: str,
 @router.get("", response_model=list[ActuatorOut])
 def list_actuators(site_id: str, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
+    """Equipment wired to the site's nodes, by label, with whether a switch is still in flight."""
     nodes = _site_nodes(db, site_id, user)
     rows = db.scalars(select(Actuator).where(Actuator.node_id.in_(nodes))
                       .order_by(Actuator.label)).all()
