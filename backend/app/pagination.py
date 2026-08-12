@@ -20,6 +20,7 @@ class Page:
     offset: int
 
     def apply(self, query: Select) -> Select:
+        """Add this page's LIMIT and OFFSET to a select."""
         return query.limit(self.limit).offset(self.offset)
 
 
