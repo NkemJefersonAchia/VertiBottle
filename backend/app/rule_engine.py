@@ -37,6 +37,7 @@ OPEN_STATES = (
 
 
 def _open_alert(db: Session, site_id: str, parameter) -> Alert | None:
+    """The newest alert for this site and parameter that is not yet resolved or closed."""
     return db.scalar(
         select(Alert)
         .where(Alert.site_id == site_id,
