@@ -34,6 +34,7 @@ def floor(ts: datetime, period: str) -> datetime:
 
 
 def _hour_rows(db: Session, start: datetime, end: datetime):
+    """Count, min, max and mean per site and parameter for raw readings in [start, end)."""
     return db.execute(
         select(Reading.site_id, Reading.parameter, func.count(), func.min(Reading.value),
                func.max(Reading.value), func.avg(Reading.value))
