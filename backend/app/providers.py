@@ -140,6 +140,9 @@ def deliver(channel: Channel, recipient: str, message: str, subject: str = "") -
 
 
 def configure_from_settings() -> None:
+    """Register real e-mail and SMS/WhatsApp providers for whichever credentials are set; anything
+    unset stays simulated.
+    """
     from .config import settings
 
     if settings.SMTP_HOST:
