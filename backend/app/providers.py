@@ -111,6 +111,7 @@ _registry: dict[Channel, Provider] = {}
 
 
 def register(channel: Channel, provider: Provider) -> None:
+    """Route a channel's messages through this provider from now on."""
     _registry[channel] = provider
 
 
