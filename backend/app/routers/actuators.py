@@ -173,6 +173,9 @@ def list_rules(site_id: str, actuator_id: str, db: Session = Depends(get_db),
 @router.post("/{actuator_id}/rules", response_model=RuleOut, status_code=201)
 def add_rule(site_id: str, actuator_id: str, body: RuleIn, db: Session = Depends(get_db),
              user: User = THRESHOLD_MANAGERS):
+    """Switch this actuator when the parameter goes low or high, e.g. start the pump when the
+    water level is low.
+    """
     act = _actuator(db, site_id, actuator_id, user)
     rule = ActuatorRule(actuator_id=act.id, **body.model_dump())
     db.add(rule)
