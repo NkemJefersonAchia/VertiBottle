@@ -30,6 +30,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_sessio
 
 
 def utcnow() -> datetime:
+    """The current time as timezone-aware UTC. Use it everywhere instead of datetime.now()."""
     return datetime.now(UTC)
 
 
