@@ -116,6 +116,7 @@ def register(channel: Channel, provider: Provider) -> None:
 
 
 def provider_for(channel: Channel) -> Provider:
+    """The provider for a channel, or the simulated one when nothing is configured."""
     return _registry.get(channel, SimulatedProvider())
 
 
