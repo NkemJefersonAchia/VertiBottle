@@ -23,6 +23,9 @@ def count_request(method: str, status: int) -> None:
 
 
 def render(db: Session) -> str:
+    """The /metrics page in Prometheus text format: request counters plus gauges read from the
+    database.
+    """
     lines = ["# TYPE vertibottle_http_requests_total counter"]
     with _lock:
         for (method, cls), n in sorted(_requests.items()):
