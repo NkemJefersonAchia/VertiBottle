@@ -17,6 +17,7 @@ _requests: Counter = Counter()
 
 
 def count_request(method: str, status: int) -> None:
+    """Count one finished request by method and status class (2xx, 4xx...)."""
     with _lock:
         _requests[(method, status // 100)] += 1
 
