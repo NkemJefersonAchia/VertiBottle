@@ -27,6 +27,7 @@ router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
 def _locked(user: User) -> bool:
+    """True while the account is inside a lockout window."""
     until = ensure_utc(user.locked_until)
     return until is not None and until > utcnow()
 
