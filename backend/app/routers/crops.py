@@ -85,6 +85,9 @@ def update_crop(crop_id: str, body: ThresholdUpdate, db: Session = Depends(get_d
 
 @router.delete("/{crop_id}", status_code=204)
 def delete_crop(crop_id: str, db: Session = Depends(get_db), user: User = THRESHOLD_MANAGERS):
+    """Delete one of the organisation's crop profiles. Refused with 409 while any site still
+    grows it.
+    """
     crop = _own_crop_or_404(db, crop_id, user)
     in_use = db.scalar(select(func.count(Site.id)).where(Site.crop_profile_id == crop.id))
     if in_use:
