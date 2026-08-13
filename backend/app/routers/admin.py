@@ -235,6 +235,7 @@ def add_webhook(body: WebhookIn, db: Session = Depends(get_db), user: User = ADM
 
 @router.delete("/webhooks/{webhook_id}", status_code=204)
 def delete_webhook(webhook_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Stop sending events to this endpoint."""
     hook = db.get(Webhook, webhook_id)
     if hook is None or hook.organisation_id != user.organisation_id:
         raise HTTPException(404, "Webhook not found")
