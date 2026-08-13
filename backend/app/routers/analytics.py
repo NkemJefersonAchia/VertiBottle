@@ -26,6 +26,9 @@ class SiteAlertStats(BaseModel):
 
 
 def _minutes(pairs):
+    """Mean gap in minutes across (start, end) pairs, skipping incomplete pairs; None if there
+    are none.
+    """
     deltas = [(b - a).total_seconds() / 60 for a, b in pairs if a and b]
     return round(sum(deltas) / len(deltas), 1) if deltas else None
 
