@@ -72,6 +72,7 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
+    """The signed-in account."""
     return user
 
 
