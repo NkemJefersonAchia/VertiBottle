@@ -36,6 +36,9 @@ def _minutes(pairs):
 @router.get("/alerts", response_model=list[SiteAlertStats])
 def alert_stats(days: int = Query(30, ge=1, le=366), db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
+    """Per site over the last `days` days: alerts raised, mean time to acknowledge (MTTA) and
+    mean time to resolve (MTTR).
+    """
     since = utcnow() - timedelta(days=days)
     alerts = db.scalars(select(Alert).where(Alert.site_id.in_(org_site_ids(user)),
                                             Alert.raised_at.is_not(None),
