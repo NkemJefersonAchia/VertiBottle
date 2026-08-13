@@ -85,6 +85,7 @@ def node_health(db: Session = Depends(get_db), user: User = Depends(current_user
 
 
 def _site_in_org(db: Session, site_id: str, user: User) -> bool:
+    """True if the site exists and belongs to the caller's organisation."""
     site = db.get(Site, site_id)
     return site is not None and site.organisation_id == user.organisation_id
 
