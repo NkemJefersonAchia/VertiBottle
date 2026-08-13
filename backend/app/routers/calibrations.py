@@ -61,6 +61,9 @@ def list_calibrations(site_id: str, node_id: str, db: Session = Depends(get_db),
 @router.post("", response_model=CalibrationOut, status_code=201)
 def record_calibration(site_id: str, node_id: str, body: CalibrationIn,
                        db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Record a probe check against a reference solution. From now on the node's readings for
+    that parameter are corrected by the offset.
+    """
     node = _node(db, site_id, node_id, user)
     cal = Calibration(node_id=node.id, done_by=user.id, **body.model_dump())
     db.add(cal)
