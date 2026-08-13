@@ -49,6 +49,9 @@ def _out(c: Calibration) -> CalibrationOut:
 @router.get("", response_model=list[CalibrationOut])
 def list_calibrations(site_id: str, node_id: str, db: Session = Depends(get_db),
                       user: User = Depends(current_user)):
+    """The node's calibrations, newest first. The newest per parameter is the one applied to
+    incoming readings.
+    """
     _node(db, site_id, node_id, user)
     rows = db.scalars(select(Calibration).where(Calibration.node_id == node_id)
                       .order_by(Calibration.done_at.desc())).all()
