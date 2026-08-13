@@ -31,6 +31,7 @@ class CalibrationOut(CalibrationIn):
 
 
 def _node(db: Session, site_id: str, node_id: str, user: User) -> SensorNode:
+    """A node at the site, or 404."""
     site = get_site_or_404(db, site_id, user)
     node = next((n for n in site.sensor_nodes if n.id == node_id), None)
     if node is None:
