@@ -119,6 +119,9 @@ def list_users(db: Session = Depends(get_db), user: User = ADMIN_ONLY):
 
 @router.post("/users", response_model=UserOut, status_code=201)
 def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Create an account. Usernames are unique across the system; a phone number may belong to
+    only one active account so USSD sign-in is unambiguous.
+    """
     if db.scalar(select(User).where(User.username == body.username)):
         raise HTTPException(409, "Username already exists")
     if body.site_id is not None and not _site_in_org(db, body.site_id, user):
