@@ -213,6 +213,9 @@ class WebhookOut(BaseModel):
 
 @router.get("/webhooks", response_model=list[WebhookOut])
 def list_webhooks(db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """The organisation's webhook endpoints, oldest first, with the last delivery status. Secrets
+    are never shown again.
+    """
     return db.scalars(select(Webhook).where(Webhook.organisation_id == user.organisation_id)
                       .order_by(Webhook.created_at)).all()
 
