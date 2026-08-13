@@ -52,6 +52,7 @@ def _deduct_from_stock(db: Session, site_id: str, dosing: Dosing) -> None:
 @router.get("", response_model=list[DosingOut])
 def list_dosings(site_id: str, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
+    """Nutrient and pH doses given at the site, newest first."""
     get_site_or_404(db, site_id, user)
     return db.scalars(select(Dosing).where(Dosing.site_id == site_id)
                       .order_by(Dosing.dosed_at.desc())).all()
