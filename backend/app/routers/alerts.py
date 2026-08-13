@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/v1/alerts", tags=["alerts"])
 
 
 def _with_site_name(alert: Alert, site_names: dict[str, str]) -> AlertOut:
+    """The alert as returned by the API, with its site's name filled in."""
     out = AlertOut.model_validate(alert)
     out.site_name = site_names.get(alert.site_id)
     return out
