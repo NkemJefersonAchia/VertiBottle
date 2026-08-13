@@ -40,6 +40,7 @@ def _node(db: Session, site_id: str, node_id: str, user: User) -> SensorNode:
 
 
 def _out(c: Calibration) -> CalibrationOut:
+    """The calibration as returned by the API, with its computed offset."""
     return CalibrationOut(id=c.id, parameter=c.parameter, reference_value=c.reference_value,
                           measured_value=c.measured_value, offset=c.offset,
                           done_at=c.done_at, done_by=c.done_by)
