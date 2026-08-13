@@ -40,6 +40,7 @@ class ScheduleIn(BaseModel):
 
     @model_validator(mode="after")
     def both_or_neither(self):
+        """A schedule needs both an on and an off time; clearing it needs both empty."""
         if (self.schedule_on is None) != (self.schedule_off is None):
             raise ValueError("Give both schedule_on and schedule_off, or neither")
         return self
