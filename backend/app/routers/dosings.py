@@ -61,6 +61,9 @@ def list_dosings(site_id: str, db: Session = Depends(get_db),
 @router.post("", response_model=DosingOut, status_code=201)
 def record_dosing(site_id: str, body: DosingIn, db: Session = Depends(get_db),
                   user: User = Depends(current_user)):
+    """Log a dose. A stock item with the same name is reduced by the amount, converted to its
+    unit.
+    """
     site = get_site_or_404(db, site_id, user)
     dosing = Dosing(site_id=site.id, recorded_by=user.id,
                     **body.model_dump(exclude={"dosed_at"}),
