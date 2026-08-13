@@ -21,6 +21,7 @@ router = APIRouter(prefix="/api/v1/crops", tags=["crops"])
 
 @router.get("", response_model=list[CropProfileOut])
 def list_crops(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Built-in crop profiles plus the organisation's own, the organisation's first, by name."""
     q = visible_crops(user).order_by(CropProfile.organisation_id.is_(None),
                                      CropProfile.crop_name)
     return db.scalars(q).all()
