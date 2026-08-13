@@ -151,6 +151,9 @@ def create_user(body: OperatorCreate, db: Session = Depends(get_db), user: User 
 @router.patch("/users/{user_id}", response_model=UserOut)
 def update_user(user_id: str, body: OperatorUpdate,
                 db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Change an account's details, site, role or active flag. The phone-number rule is checked
+    against the account as it will be after the change.
+    """
     target = _user_in_org_or_404(db, user_id, user)
     changes = body.model_dump(exclude_none=True)
     if "site_id" in changes and not _site_in_org(db, changes["site_id"], user):
