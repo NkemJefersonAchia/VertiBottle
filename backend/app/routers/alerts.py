@@ -28,6 +28,9 @@ def _with_site_name(alert: Alert, site_names: dict[str, str]) -> AlertOut:
 def list_alerts(site_id: str | None = None, active: bool = False,
                 page: Page = Depends(paginate(100)),
                 db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Alerts in the caller's organisation, newest first. Filter by site, or `active=true` for
+    those still open.
+    """
     q = page.apply(select(Alert)
                    .where(Alert.site_id.in_(org_site_ids(user)))
                    .order_by(Alert.created_at.desc()))
