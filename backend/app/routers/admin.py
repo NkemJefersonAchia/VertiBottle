@@ -91,6 +91,7 @@ def _site_in_org(db: Session, site_id: str, user: User) -> bool:
 
 
 def _user_in_org_or_404(db: Session, user_id: str, user: User) -> User:
+    """A user in the caller's organisation, or 404. Other organisations' users look missing."""
     target = db.get(User, user_id)
     if target is None or target.organisation_id != user.organisation_id:
         raise HTTPException(404, "User not found")
