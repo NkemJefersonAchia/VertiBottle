@@ -79,6 +79,9 @@ def me(user: User = Depends(current_user)):
 @router.patch("/me", response_model=UserOut)
 def update_me(body: ProfileUpdate, user: User = Depends(current_user),
               db: Session = Depends(get_db)):
+    """Change your own name, contact details, language or quiet hours. Role and site stay with
+    the admin.
+    """
     changes = body.model_dump(exclude_none=True)
     for field, value in changes.items():
         setattr(user, field, value)
