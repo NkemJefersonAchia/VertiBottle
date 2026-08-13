@@ -112,6 +112,7 @@ def _phone_taken(db: Session, phone: str | None, exclude_id: str | None = None) 
 
 @router.get("/users", response_model=list[UserOut])
 def list_users(db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Every account in the organisation, by username."""
     return db.scalars(select(User).where(User.organisation_id == user.organisation_id)
                       .order_by(User.username)).all()
 
