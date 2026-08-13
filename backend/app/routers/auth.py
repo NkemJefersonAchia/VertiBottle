@@ -49,6 +49,9 @@ def _record_failure(db: Session, user: User) -> None:
 
 @router.post("/login", response_model=LoginResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
+    """Exchange a username and password for a bearer token. Wrong password and unknown user give
+    the same 401 so usernames cannot be probed.
+    """
     user = db.scalar(select(User).where(User.username == body.username))
     if user is not None and _locked(user):
         # Checked before the password so a locked account cannot be used to
