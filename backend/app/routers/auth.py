@@ -33,6 +33,9 @@ def _locked(user: User) -> bool:
 
 
 def _record_failure(db: Session, user: User) -> None:
+    """Count a failed sign-in; after LOGIN_MAX_FAILURES, lock the account for
+    LOGIN_LOCKOUT_MINUTES and audit it.
+    """
     user.failed_logins = (user.failed_logins or 0) + 1
     if user.failed_logins >= settings.LOGIN_MAX_FAILURES:
         user.locked_until = utcnow() + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
