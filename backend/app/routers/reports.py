@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/report", tags=["reports"])
 
 
 def _month_bounds(month: str) -> tuple[datetime, datetime]:
+    """Start and end (exclusive) of a YYYY-MM month in UTC; 422 for anything else."""
     try:
         start = datetime.strptime(month, "%Y-%m").replace(tzinfo=UTC)
     except ValueError:
