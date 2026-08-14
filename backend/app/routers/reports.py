@@ -65,6 +65,7 @@ def build_report(db: Session, site: Site, month: str) -> dict:
 @router.get("")
 def report(site_id: str, month: str = Query(..., description="YYYY-MM"),
            db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """The monthly site report as JSON."""
     return build_report(db, get_site_or_404(db, site_id, user), month)
 
 
