@@ -35,6 +35,7 @@ class NoteOut(BaseModel):
 
 
 def _out(n: SiteNote) -> NoteOut:
+    """The note as returned by the API, with the author's name."""
     return NoteOut(id=n.id, body=n.body, pinned=n.pinned, created_at=n.created_at,
                    author=n.author.name if n.author else None, photo=n.photo)
 
