@@ -72,6 +72,7 @@ def report(site_id: str, month: str = Query(..., description="YYYY-MM"),
 @router.get(".csv")
 def report_csv(site_id: str, month: str = Query(...), db: Session = Depends(get_db),
                user: User = Depends(current_user)):
+    """The monthly site report as a CSV download: totals first, then one row per parameter."""
     site = get_site_or_404(db, site_id, user)
     r = build_report(db, site, month)
     buf = io.StringIO()
