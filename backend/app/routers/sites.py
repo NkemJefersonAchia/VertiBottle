@@ -80,6 +80,7 @@ def site_bands(site: Site) -> SiteBands:
 
 
 def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
+    """One overview card for the site, from its open alerts."""
     status, online = _site_status(site, open_alerts)
     return SiteCard(
         id=site.id,
