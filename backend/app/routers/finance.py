@@ -129,6 +129,7 @@ def delete_cost(site_id: str, entry_id: str, db: Session = Depends(get_db),
 @router.get("/profit", response_model=Profit)
 def profit(site_id: str, days: int = Query(90, ge=1, le=3660), db: Session = Depends(get_db),
            user: User = Depends(current_user)):
+    """Revenue by crop, costs by category, and profit over the last `days` days."""
     get_site_or_404(db, site_id, user)
     since = utcnow() - timedelta(days=days)
     sales = db.execute(select(Sale.crop_name, func.sum(Sale.amount), func.sum(Sale.quantity_kg))
