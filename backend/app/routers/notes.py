@@ -54,6 +54,7 @@ def list_notes(site_id: str, limit: int = 20, db: Session = Depends(get_db),
 @router.post("", response_model=NoteOut, status_code=201)
 def add_note(site_id: str, body: NoteIn, db: Session = Depends(get_db),
              user: User = Depends(current_user)):
+    """Post a handover note, optionally pinned and with a small photo."""
     site = get_site_or_404(db, site_id, user)
     note = SiteNote(site_id=site.id, author_id=user.id, body=body.body, pinned=body.pinned,
                     photo=body.photo)
