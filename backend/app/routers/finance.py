@@ -90,6 +90,7 @@ def list_costs(site_id: str, db: Session = Depends(get_db), user: User = Depends
 @router.post("/costs", response_model=CostOut, status_code=201)
 def record_cost(site_id: str, body: CostIn, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
+    """Log a cost in XAF under a category; the date defaults to now."""
     site = get_site_or_404(db, site_id, user)
     cost = Cost(site_id=site.id, recorded_by=user.id, **body.model_dump(exclude={"spent_on"}),
                 spent_on=body.spent_on or utcnow())
