@@ -56,6 +56,9 @@ def my_banner_feed(unread_only: bool = True, page: Page = Depends(paginate(20, 2
 @router.post("/{notification_id}/read", status_code=204)
 def mark_read(notification_id: str, db: Session = Depends(get_db),
               user: User = Depends(current_user)):
+    """Dismiss a banner. Operators may only dismiss their own; staff may dismiss any in the
+    organisation.
+    """
     note = db.get(Notification, notification_id)
     # Operators may only dismiss their own banners. Someone else's id gets
     # the same 404 as a missing one, so ids can't be probed. Staff see every
