@@ -81,6 +81,7 @@ def record_sale(site_id: str, body: SaleIn, db: Session = Depends(get_db),
 
 @router.get("/costs", response_model=list[CostOut])
 def list_costs(site_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Costs at the site, newest first."""
     get_site_or_404(db, site_id, user)
     return db.scalars(select(Cost).where(Cost.site_id == site_id)
                       .order_by(Cost.spent_on.desc())).all()
