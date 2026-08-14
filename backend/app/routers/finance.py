@@ -58,6 +58,7 @@ class Profit(BaseModel):
 
 @router.get("/sales", response_model=list[SaleOut])
 def list_sales(site_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Sales at the site, newest first."""
     get_site_or_404(db, site_id, user)
     return db.scalars(select(Sale).where(Sale.site_id == site_id)
                       .order_by(Sale.sold_on.desc())).all()
