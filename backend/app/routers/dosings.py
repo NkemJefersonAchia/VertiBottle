@@ -79,6 +79,7 @@ def record_dosing(site_id: str, body: DosingIn, db: Session = Depends(get_db),
 @router.delete("/{dosing_id}", status_code=204)
 def delete_dosing(site_id: str, dosing_id: str, db: Session = Depends(get_db),
                   user: User = Depends(current_user)):
+    """Remove a dose logged by mistake. Stock is not given back automatically."""
     site = get_site_or_404(db, site_id, user)
     dosing = db.get(Dosing, dosing_id)
     if dosing is None or dosing.site_id != site.id:
