@@ -113,6 +113,7 @@ def _delete(db: Session, site_id: str, model, entry_id: str) -> None:
 @router.delete("/sales/{entry_id}", status_code=204)
 def delete_sale(site_id: str, entry_id: str, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
+    """Remove a sale logged by mistake."""
     get_site_or_404(db, site_id, user)
     _delete(db, site_id, Sale, entry_id)
 
