@@ -62,6 +62,7 @@ def record_harvest(site_id: str, body: HarvestIn, db: Session = Depends(get_db),
 @router.delete("/{harvest_id}", status_code=204)
 def delete_harvest(site_id: str, harvest_id: str, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
+    """Remove a harvest logged by mistake."""
     site = get_site_or_404(db, site_id, user)
     harvest = db.get(Harvest, harvest_id)
     if harvest is None or harvest.site_id != site.id:
