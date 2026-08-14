@@ -47,6 +47,7 @@ def build_report(db: Session, site: Site, month: str) -> dict:
                            "band_min": band_min, "band_max": band_max})
 
     def total(col, model, ts_col):
+        """Sum of a column for this site within the month, 0 when empty."""
         return db.scalar(select(func.coalesce(func.sum(col), 0)).where(
             model.site_id == site.id, ts_col >= start, ts_col < end))
 
