@@ -22,6 +22,9 @@ router = APIRouter(prefix="/api/v1/ingest", tags=["ingest"])
 @router.post("", response_model=IngestResult)
 def ingest_readings(body: IngestBatch, node: SensorNode = Depends(current_node),
                     db: Session = Depends(get_db)):
+    """Accept a batch of readings from an authenticated node. Each reading is checked on its own;
+    the response says how many were stored and why the rest were rejected.
+    """
     site = node.site
     accepted, rejected = 0, []
     # Oldest first, so a node flushing a backlog after a GSM outage replays
