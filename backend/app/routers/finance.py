@@ -67,6 +67,7 @@ def list_sales(site_id: str, db: Session = Depends(get_db), user: User = Depends
 @router.post("/sales", response_model=SaleOut, status_code=201)
 def record_sale(site_id: str, body: SaleIn, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
+    """Log a sale in XAF; the date defaults to now."""
     site = get_site_or_404(db, site_id, user)
     sale = Sale(site_id=site.id, recorded_by=user.id, **body.model_dump(exclude={"sold_on"}),
                 sold_on=body.sold_on or utcnow())
