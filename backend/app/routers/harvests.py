@@ -43,6 +43,7 @@ def list_harvests(site_id: str, db: Session = Depends(get_db),
 @router.post("", response_model=HarvestOut, status_code=201)
 def record_harvest(site_id: str, body: HarvestIn, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
+    """Log a harvest in kg, optionally against a batch at the same site."""
     site = get_site_or_404(db, site_id, user)
     if body.batch_id:
         batch = db.get(Batch, body.batch_id)
