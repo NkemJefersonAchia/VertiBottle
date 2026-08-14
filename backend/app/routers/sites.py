@@ -51,6 +51,10 @@ AMBER_STATES = {AlertState.watch, AlertState.acknowledged}
 
 
 def _site_status(site: Site, open_alerts: list[Alert]) -> tuple[str, bool]:
+    """Traffic-light status and whether the node is online: offline when it has not reported
+    recently, red while an alert is raised and unacknowledged, amber for a watch or an
+    acknowledged alert, green otherwise.
+    """
     last_seen = site.last_seen
     online = bool(
         last_seen
