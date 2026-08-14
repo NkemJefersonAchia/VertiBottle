@@ -29,6 +29,9 @@ def _month_bounds(month: str) -> tuple[datetime, datetime]:
 
 
 def build_report(db: Session, site: Site, month: str) -> dict:
+    """One month at one site: reading statistics against the target bands, alerts raised, kg
+    harvested, and money in and out.
+    """
     start, end = _month_bounds(month)
     stats = {p: s for p, *s in db.execute(
         select(Reading.parameter, func.count(), func.min(Reading.value),
