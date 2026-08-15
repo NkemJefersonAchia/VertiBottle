@@ -99,6 +99,9 @@ def _card(site: Site, open_alerts: list[Alert]) -> SiteCard:
 
 
 def _open_alerts_by_site(db: Session, user: User) -> dict[str, list[Alert]]:
+    """Every open alert in the caller's organisation, grouped by site, in one query for the whole
+    overview.
+    """
     rows = db.scalars(select(Alert).where(Alert.state.in_(OPEN_STATES),
                                           Alert.site_id.in_(org_site_ids(user)))).all()
     grouped: dict[str, list[Alert]] = {}
