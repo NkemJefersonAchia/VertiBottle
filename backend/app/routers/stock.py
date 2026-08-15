@@ -50,6 +50,7 @@ def _item(db: Session, site_id: str, item_id: str) -> StockItem:
 @router.get("", response_model=list[StockOut])
 def list_stock(site_id: str, db: Session = Depends(get_db),
                user: User = Depends(current_user)):
+    """The site's supplies, by name, with whether each is low."""
     get_site_or_404(db, site_id, user)
     return db.scalars(select(StockItem).where(StockItem.site_id == site_id)
                       .order_by(StockItem.name)).all()
