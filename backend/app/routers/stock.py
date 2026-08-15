@@ -92,6 +92,7 @@ def adjust_stock(site_id: str, item_id: str, body: StockAdjust,
 @router.delete("/{item_id}", status_code=204)
 def delete_stock_item(site_id: str, item_id: str, db: Session = Depends(get_db),
                       user: User = Depends(current_user)):
+    """Stop tracking a supply."""
     get_site_or_404(db, site_id, user)
     db.delete(_item(db, site_id, item_id))
     db.commit()
