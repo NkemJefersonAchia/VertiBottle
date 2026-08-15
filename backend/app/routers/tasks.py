@@ -36,6 +36,7 @@ class TaskOut(BaseModel):
 
 
 def _out(t: Task) -> TaskOut:
+    """The task as returned by the API, with `overdue` worked out now."""
     out = TaskOut.model_validate(t)
     out.overdue = not t.done and ensure_utc(t.due_on) < utcnow()
     return out
