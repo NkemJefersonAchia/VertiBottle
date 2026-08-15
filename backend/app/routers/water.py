@@ -31,6 +31,7 @@ class TopUpOut(BaseModel):
 @router.get("", response_model=list[TopUpOut])
 def list_topups(site_id: str, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
+    """The last 100 reservoir top-ups, newest first."""
     get_site_or_404(db, site_id, user)
     return db.scalars(select(WaterTopUp).where(WaterTopUp.site_id == site_id)
                       .order_by(WaterTopUp.topped_on.desc()).limit(100)).all()
