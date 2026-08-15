@@ -220,6 +220,7 @@ def update_thresholds(site_id: str, body: ThresholdUpdate,
     base = crop or site.crop_profile
 
     def effective(param: Parameter) -> tuple[float, float]:
+        """The band for a parameter: the site override if there is one, else the crop's."""
         return overrides.get(param, base.band(param))
 
     # Validate the bands as they would look after the update, before
