@@ -99,6 +99,7 @@ def complete_task(site_id: str, task_id: str, db: Session = Depends(get_db),
 @router.delete("/{task_id}", status_code=204)
 def delete_task(site_id: str, task_id: str, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
+    """Remove a task."""
     get_site_or_404(db, site_id, user)
     db.delete(_task_or_404(db, site_id, task_id))
     db.commit()
