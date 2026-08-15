@@ -405,6 +405,7 @@ def pause_alerts(site_id: str, body: PauseIn, db: Session = Depends(get_db),
 @router.delete("/sites/{site_id}/pause", status_code=204)
 def resume_alerts(site_id: str, db: Session = Depends(get_db),
                   user: User = Depends(current_user)):
+    """End maintenance mode early."""
     site = get_site_or_404(db, site_id, user)
     site.alerts_paused_until = None
     audit.log(db, user.username, "alerts_resumed", site.name, site.id)
