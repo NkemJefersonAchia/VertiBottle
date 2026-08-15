@@ -64,6 +64,9 @@ def list_tasks(site_id: str, include_done: bool = Query(False),
 @router.post("", response_model=TaskOut, status_code=201)
 def create_task(site_id: str, body: TaskIn, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
+    """Add a chore. A recurring task is first due one interval from now; a one-off defaults to
+    the end of today.
+    """
     site = get_site_or_404(db, site_id, user)
     now = utcnow()
     default_due = (now + timedelta(days=body.every_days) if body.every_days
