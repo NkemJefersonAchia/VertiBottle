@@ -40,6 +40,7 @@ def list_topups(site_id: str, db: Session = Depends(get_db),
 @router.post("", response_model=TopUpOut, status_code=201)
 def record_topup(site_id: str, body: TopUpIn, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
+    """Log water added to the reservoir; the time defaults to now."""
     site = get_site_or_404(db, site_id, user)
     row = WaterTopUp(site_id=site.id, litres=body.litres, recorded_by=user.id,
                      topped_on=body.topped_on or utcnow())
