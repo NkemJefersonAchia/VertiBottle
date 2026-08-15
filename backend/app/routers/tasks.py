@@ -43,6 +43,7 @@ def _out(t: Task) -> TaskOut:
 
 
 def _task_or_404(db: Session, site_id: str, task_id: str) -> Task:
+    """A task at this site, or 404."""
     task = db.get(Task, task_id)
     if task is None or task.site_id != site_id:
         raise HTTPException(404, "Task not found")
