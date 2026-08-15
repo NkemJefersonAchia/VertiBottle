@@ -104,6 +104,7 @@ def _latest_readings_text(db: Session, site: Site, lang: str) -> str:
 
 
 def _active_alerts_text(db: Session, site: Site, lang: str) -> str:
+    """The site's open alerts in one USSD screen, or a short all-clear."""
     alerts = db.scalars(
         select(Alert)
         .where(Alert.site_id == site.id, Alert.state.in_(OPEN_STATES))
