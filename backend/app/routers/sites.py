@@ -311,6 +311,7 @@ def deactivate_site(site_id: str, db: Session = Depends(get_db), user: User = AD
 
 @router.post("/sites/{site_id}/reactivate", response_model=SiteDetail)
 def reactivate_site(site_id: str, db: Session = Depends(get_db), user: User = ADMIN_ONLY):
+    """Bring a deactivated site back into the overview, simulation and rule engine."""
     return _set_active(db, site_id, user, True)
 
 
