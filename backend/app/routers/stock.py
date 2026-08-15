@@ -40,6 +40,7 @@ class StockOut(StockIn):
 
 
 def _item(db: Session, site_id: str, item_id: str) -> StockItem:
+    """A stock item at this site, or 404."""
     item = db.get(StockItem, item_id)
     if item is None or item.site_id != site_id:
         raise HTTPException(404, "Stock item not found")
