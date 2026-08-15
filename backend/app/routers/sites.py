@@ -282,6 +282,7 @@ def reset_threshold(site_id: str, parameter: Parameter,
 
 
 def _set_active(db: Session, site_id: str, user: User, active: bool) -> SiteDetail:
+    """Deactivate or reactivate a site, audited. Deactivating also closes its open alerts."""
     site = get_site_or_404(db, site_id, user)
     if site.active != active:
         site.active = active
