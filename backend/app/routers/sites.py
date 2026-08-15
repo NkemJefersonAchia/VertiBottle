@@ -114,6 +114,7 @@ _overview_cache: dict[tuple[str, bool], tuple[float, list]] = {}
 
 
 def clear_overview_cache() -> None:
+    """Forget every cached overview. Call after anything that changes a card."""
     _overview_cache.clear()
 
 
