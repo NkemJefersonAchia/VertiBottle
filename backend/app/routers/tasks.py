@@ -53,6 +53,7 @@ def _task_or_404(db: Session, site_id: str, task_id: str) -> Task:
 @router.get("", response_model=list[TaskOut])
 def list_tasks(site_id: str, include_done: bool = Query(False),
                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Open tasks soonest first; `include_done=true` adds finished one-off tasks."""
     get_site_or_404(db, site_id, user)
     q = select(Task).where(Task.site_id == site_id)
     if not include_done:
