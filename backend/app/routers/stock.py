@@ -59,6 +59,7 @@ def list_stock(site_id: str, db: Session = Depends(get_db),
 @router.post("", response_model=StockOut, status_code=201)
 def add_stock_item(site_id: str, body: StockIn, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
+    """Start tracking a supply. Names are unique per site (409 otherwise)."""
     site = get_site_or_404(db, site_id, user)
     item = StockItem(site_id=site.id, **body.model_dump())
     db.add(item)
