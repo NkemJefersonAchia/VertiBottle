@@ -69,6 +69,7 @@ def _clip(msg: str) -> str:
 
 
 def _fmt_value(param: str, value: float) -> str:
+    """A reading with its unit, as short as possible for a USSD screen."""
     return f"{value:g}{PARAM_UNITS[param]}"
 
 
