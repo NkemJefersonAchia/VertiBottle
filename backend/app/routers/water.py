@@ -53,6 +53,7 @@ def record_topup(site_id: str, body: TopUpIn, db: Session = Depends(get_db),
 @router.delete("/{topup_id}", status_code=204)
 def delete_topup(site_id: str, topup_id: str, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
+    """Remove a top-up logged by mistake."""
     get_site_or_404(db, site_id, user)
     row = db.get(WaterTopUp, topup_id)
     if row is None or row.site_id != site_id:
