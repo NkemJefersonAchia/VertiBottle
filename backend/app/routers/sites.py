@@ -145,6 +145,7 @@ def list_sites(include_inactive: bool = False,
 
 @router.get("/sites/{site_id}", response_model=SiteDetail)
 def site_detail(site_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """One site with its effective bands, crop profile, nodes and operators."""
     site = get_site_or_404(db, site_id, user)
     grouped = _open_alerts_by_site(db, user)
     card = _card(site, grouped.get(site.id, []))
