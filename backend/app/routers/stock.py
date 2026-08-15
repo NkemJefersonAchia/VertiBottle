@@ -74,6 +74,7 @@ def add_stock_item(site_id: str, body: StockIn, db: Session = Depends(get_db),
 @router.post("/{item_id}/adjust", response_model=StockOut)
 def adjust_stock(site_id: str, item_id: str, body: StockAdjust,
                  db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Add (restock) or remove (use) a quantity. Refuses to go below zero."""
     site = get_site_or_404(db, site_id, user)
     item = _item(db, site_id, item_id)
     if item.quantity + body.delta < 0:
