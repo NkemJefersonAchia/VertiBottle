@@ -124,6 +124,7 @@ def require_roles(*roles: Role):
     """Dependency factory: allow only the given roles through."""
 
     def checker(user: User = Depends(current_user)) -> User:
+        """403 unless the signed-in user has one of the allowed roles."""
         if user.role not in roles:
             raise HTTPException(403, f"Requires role: {', '.join(r.value for r in roles)}")
         return user
