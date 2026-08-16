@@ -22,6 +22,9 @@ _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="webhook")
 
 
 def sign(secret: str, body: bytes) -> str:
+    """The X-VertiBottle-Signature value for a body: sha256= plus the hex HMAC with the webhook's
+    secret.
+    """
     return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
 
 
