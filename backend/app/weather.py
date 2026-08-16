@@ -19,6 +19,7 @@ _cache: dict[tuple[float, float], tuple[float, list[dict]]] = {}
 
 
 def _fetch(lat: float, lon: float) -> list[dict]:
+    """Five daily forecasts for a point from Open-Meteo: date, high, low, rain and mean humidity."""
     res = httpx.get(URL, timeout=8, params={
         "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 5,
         "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,"
