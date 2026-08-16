@@ -94,6 +94,9 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
 
 
 def token_expired(row: AuthToken) -> bool:
+    """True if the token is past its expiry: personal API tokens by their own date, sign-in
+    sessions by TOKEN_TTL_HOURS.
+    """
     if row.name is not None:  # personal API token: its own expiry, or none
         return row.expires_at is not None and ensure_utc(row.expires_at) < utcnow()
     ttl = settings.TOKEN_TTL_HOURS
