@@ -82,6 +82,7 @@ def create_token(db: Session, user: User) -> str:
 
 
 def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+    """FastAPI dependency: the active user behind the bearer token, or 401."""
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
         raise HTTPException(401, "Missing bearer token")
