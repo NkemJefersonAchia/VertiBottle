@@ -59,6 +59,9 @@ FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Startup: logging, tables, TimescaleDB if available, seed data, providers, and the
+    background loops. Shutdown stops the loops.
+    """
     logging_setup.configure(settings.LOG_FORMAT, settings.LOG_LEVEL)
     Base.metadata.create_all(engine)
     app.state.timescale = try_enable_timescale()
