@@ -51,6 +51,9 @@ def forecast(lat: float, lon: float) -> list[dict] | None:
 
 
 def warnings(days: list[dict]) -> list[str]:
+    """Compact warning codes for the forecast: heat:DATE:MAX for hot days, rain:DATE:MM for heavy
+    rain.
+    """
     out = []
     for d in days:
         if d["temp_max"] is not None and d["temp_max"] >= settings.HEAT_WARNING_C:
