@@ -75,6 +75,7 @@ def request_token_digest(request: Request) -> str:
 
 
 def create_token(db: Session, user: User) -> str:
+    """Start a sign-in session and return its token. Only the digest is stored. Caller commits."""
     token = secrets.token_hex(32)
     db.add(AuthToken(token=token_digest(token), user_id=user.id))
     return token
