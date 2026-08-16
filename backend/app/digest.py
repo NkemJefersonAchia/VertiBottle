@@ -10,6 +10,9 @@ from .models import Alert, Channel, Harvest, Role, Site, User, utcnow
 
 
 def build_digest(db: Session, organisation_id: str) -> str:
+    """The daily summary text for an organisation: per active site, the last day's alerts, those
+    still open, and kg harvested.
+    """
     since = utcnow() - timedelta(days=1)
     sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
                                           Site.active.is_(True)).order_by(Site.name)).all()
