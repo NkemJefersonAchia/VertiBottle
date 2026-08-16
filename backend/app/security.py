@@ -52,6 +52,7 @@ def _parse(stored: str) -> tuple[int, bytes, str] | None:
 
 
 def verify_password(password: str, stored: str) -> bool:
+    """Check a password against its stored hash in constant time."""
     parsed = _parse(stored)
     if parsed is None:
         return False
