@@ -9,6 +9,7 @@ from datetime import datetime
 
 
 def slope_per_hour(points: list[tuple[datetime, float]]) -> float | None:
+    """Least-squares slope of the values in units per hour, or None with fewer than three points."""
     if len(points) < 3:
         return None
     t0 = points[0][0]
