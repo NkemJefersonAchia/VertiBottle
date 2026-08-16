@@ -37,6 +37,9 @@ def hash_password(password: str, iterations: int | None = None) -> str:
 
 
 def _parse(stored: str) -> tuple[int, bytes, str] | None:
+    """Split a stored hash into (rounds, salt, hex digest). Accepts the current scheme and the
+    older salt$digest form; None for anything else.
+    """
     parts = stored.split("$")
     try:
         if len(parts) == 4 and parts[0] == _SCHEME:
