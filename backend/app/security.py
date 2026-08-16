@@ -70,6 +70,7 @@ def token_digest(token: str) -> str:
 
 
 def request_token_digest(request: Request) -> str:
+    """Digest of the bearer token on this request, to find the caller's own session."""
     return token_digest(request.headers.get("Authorization", "").removeprefix("Bearer "))
 
 
