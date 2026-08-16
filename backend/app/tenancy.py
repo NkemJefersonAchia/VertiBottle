@@ -19,6 +19,9 @@ def org_site_ids(user: User) -> Select:
 
 
 def get_site_or_404(db: Session, site_id: str, user: User) -> Site:
+    """A site in the caller's organisation, or 404. Other organisations' sites look missing so
+    ids cannot be probed.
+    """
     site = db.get(Site, site_id)
     if site is None or site.organisation_id != user.organisation_id:
         raise HTTPException(404, "Site not found")
