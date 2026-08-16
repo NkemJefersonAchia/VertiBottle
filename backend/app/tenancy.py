@@ -29,6 +29,7 @@ def get_site_or_404(db: Session, site_id: str, user: User) -> Site:
 
 
 def same_org(user: User, other: User) -> bool:
+    """True if both users belong to the same organisation."""
     return user.organisation_id == other.organisation_id
 
 
