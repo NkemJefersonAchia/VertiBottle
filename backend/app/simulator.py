@@ -79,6 +79,9 @@ class ChannelSim:
     """Value generator for one (site, parameter) channel."""
 
     def __init__(self, band_min: float, band_max: float, param: Parameter):
+        """Start the channel at a random baseline near the middle of its band, with no drift
+        under way.
+        """
         self.param = param
         self.band_min = band_min
         self.band_max = band_max
