@@ -152,6 +152,9 @@ class NoStaleCache(StaticFiles):
     against a newer API. ETags make the revalidation round-trip cheap."""
 
     def file_response(self, *args, **kwargs):
+        """Serve static files with no-cache so a new deploy's app.js is picked up on the next
+        load.
+        """
         response = super().file_response(*args, **kwargs)
         response.headers["Cache-Control"] = "no-cache, must-revalidate"
         return response
