@@ -172,6 +172,7 @@ class CropCreate(BaseModel):
 
     @model_validator(mode="after")
     def _bands_not_inverted(self):
+        """Reject any band whose minimum is above its maximum."""
         for param in Parameter:
             lo, hi = getattr(self, f"{param.value}_min"), getattr(self, f"{param.value}_max")
             if lo > hi:
