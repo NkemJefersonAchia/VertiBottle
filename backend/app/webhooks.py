@@ -29,6 +29,7 @@ def sign(secret: str, body: bytes) -> str:
 
 
 def _deliver(webhook_id: str, url: str, secret: str, body: bytes) -> None:
+    """POST one event and record the HTTP status on the webhook (0 when the request failed)."""
     from .database import session_scope
 
     try:
