@@ -243,6 +243,9 @@ class Maintenance:
         self._task: asyncio.Task | None = None
 
     def run_once(self, db: Session) -> None:
+        """One pass: send queued notifications, escalate and time out alerts, remind, flag,
+        switch scheduled equipment, maybe send the digest, and every so often do housekeeping.
+        """
         from .notifier import deliver_queued
 
         deliver_queued(db)
