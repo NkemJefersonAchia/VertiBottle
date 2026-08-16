@@ -292,6 +292,7 @@ class Maintenance:
         self._task = asyncio.create_task(self.run())
 
     def stop(self):
+        """Cancel the loop, if it is running."""
         if self._task:
             self._task.cancel()
 
