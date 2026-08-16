@@ -237,6 +237,7 @@ class Maintenance:
     straight away)."""
 
     def __init__(self):
+        """Counters for housekeeping cadence and the last day a digest went out."""
         self.passes = 0
         self.last_digest_day = None
         self._task: asyncio.Task | None = None
