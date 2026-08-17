@@ -74,7 +74,8 @@ def _fmt_value(param: str, value: float) -> str:
 
 
 def _ackable_alerts(db: Session, site_id: str) -> list[Alert]:
-    # Only Notification Sent alerts can be acknowledged (state machine).
+    """Alerts the operator can acknowledge from the phone, oldest first. Only
+    Notification Sent alerts can be acknowledged (state machine)."""
     return db.scalars(
         select(Alert)
         .where(Alert.site_id == site_id, Alert.state == AlertState.notification_sent)
