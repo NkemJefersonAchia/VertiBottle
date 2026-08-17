@@ -269,7 +269,7 @@ class Maintenance:
             self.last_digest_day = local.date()
             digest.send_digests(db)
 
-    async def run(self):
+    async def run(self) -> None:
         """Run a pass every MAINTENANCE_INTERVAL_SECONDS. Same resilience as
         the simulator loop: one failing pass (a dropped managed-Postgres
         connection) must not stop alert timeouts forever."""
