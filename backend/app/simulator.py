@@ -184,7 +184,7 @@ class ChannelSim:
 
 
 class Simulator:
-    def __init__(self):
+    def __init__(self) -> None:
         self.channels: dict[tuple[str, str], ChannelSim] = {}
         self._sustained: set[tuple[str, str]] = set()
         self.tick = 0
