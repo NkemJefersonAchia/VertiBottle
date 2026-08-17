@@ -328,8 +328,8 @@ class OperatorCreate(BaseModel):
 
     @model_validator(mode="after")
     def _site_matches_role(self):
-        # Business rule from the models: operators look after exactly one
-        # site; staff roles oversee the whole programme and have none.
+        """Operators look after exactly one site; staff roles oversee the
+        whole programme and have none."""
         is_operator = self.role in (Role.school_operator, Role.cb_operator)
         if is_operator and self.site_id is None:
             raise ValueError("operators must be assigned to a site")
