@@ -7,7 +7,7 @@ rather than inside the simulator.
 
 import asyncio
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -187,7 +187,7 @@ def scheduled_state(on_minute: int, off_minute: int, minute: int) -> bool:
     return minute >= on_minute or minute < off_minute
 
 
-def run_schedules(db: Session, now=None) -> int:
+def run_schedules(db: Session, now: datetime | None = None) -> int:
     """Queue a command for each scheduled actuator whose wanted state differs
     from its known state, unless a manual override is in force or a command
     is already on its way. Returns commands queued."""
