@@ -189,6 +189,9 @@ class Simulator:
         self._task: asyncio.Task | None = None
 
     def _ensure_channels(self, db: Session, sites: list[Site]) -> None:
+        """Create a simulated channel for every site and parameter that lacks one, and follow
+        band changes on existing ones.
+        """
         for site in sites:
             for param in Parameter:
                 key = (site.id, param.value)
