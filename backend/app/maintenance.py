@@ -236,7 +236,7 @@ class Maintenance:
     HOUSEKEEPING_EVERY passes (including the first, so a restart cleans up
     straight away)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Counters for housekeeping cadence and the last day a digest went out."""
         self.passes = 0
         self.last_digest_day = None
