@@ -7,6 +7,8 @@ to plain PostgreSQL, where the composite (site_id, ts) index added in the
 model keeps range queries fast enough for a 5-site pilot.
 """
 
+from collections.abc import Iterator
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -16,7 +18,7 @@ engine = create_engine(settings.resolved_database_url(), pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
-def get_db():
+def get_db() -> Iterator[Session]:
     """FastAPI dependency: one session per request, always closed afterwards. Routes commit
     explicitly.
     """
