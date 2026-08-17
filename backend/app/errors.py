@@ -11,6 +11,8 @@ Unhandled exceptions (500) are turned into this shape by the request-id
 middleware, which still knows the id at that point.
 """
 
+from typing import Any
+
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -32,7 +34,7 @@ CODES = {
 }
 
 
-def error_body(status: int, detail) -> dict:
+def error_body(status: int, detail: Any) -> dict:
     """The JSON body every error shares: detail, a stable machine-readable code, and the request id
     to quote when reporting a problem.
     """
