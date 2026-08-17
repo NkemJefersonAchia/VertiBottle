@@ -288,7 +288,7 @@ class Maintenance:
                 db.close()
             await asyncio.sleep(settings.MAINTENANCE_INTERVAL_SECONDS)
 
-    def start(self):
+    def start(self) -> None:
         """Start the loop as a background task on the running event loop."""
         self._task = asyncio.create_task(self.run())
 
