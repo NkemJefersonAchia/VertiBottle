@@ -84,7 +84,7 @@ def _ackable_alerts(db: Session, site_id: str) -> list[Alert]:
 
 
 def _latest_readings_text(db: Session, site: Site, lang: str) -> str:
-    # Latest value per parameter, compact enough for one USSD screen.
+    """Latest value per parameter, compact enough for one USSD screen."""
     from ..models import Parameter, Reading  # local import to avoid cycle noise
 
     lines = [site.name[:28]]
