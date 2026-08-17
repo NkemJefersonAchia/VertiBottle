@@ -135,6 +135,7 @@ class ChannelSim:
         return self._finish(self.baseline + random.gauss(0, NOISE[self.param]))
 
     def next_value(self, tick: int) -> float:
+        """The channel's next reading for this tick."""
         # Post-recovery settling: keep easing to band centre with seasonal
         # and drift suppressed, so the hand-back to normal mode starts from
         # the middle of the band instead of the edge it recovered across.
