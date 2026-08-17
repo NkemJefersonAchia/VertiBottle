@@ -270,8 +270,9 @@ class Maintenance:
             digest.send_digests(db)
 
     async def run(self):
-        # Same resilience as the simulator loop: one failing pass (a dropped
-        # managed-Postgres connection) must not stop alert timeouts forever.
+        """Run a pass every MAINTENANCE_INTERVAL_SECONDS. Same resilience as
+        the simulator loop: one failing pass (a dropped managed-Postgres
+        connection) must not stop alert timeouts forever."""
         while True:
             db = session_scope()
             try:
