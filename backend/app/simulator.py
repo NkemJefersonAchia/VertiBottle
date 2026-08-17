@@ -287,7 +287,7 @@ class Simulator:
             cmd.acked_at = now
             db.get(Actuator, cmd.actuator_id).state = cmd.turn_on
 
-    async def run(self):
+    async def run(self) -> None:
         """Produce readings every SIM_INTERVAL_SECONDS until cancelled."""
         # The feed must survive a single bad tick. Managed Postgres (e.g.
         # Render) drops idle connections and renegotiates TLS, so an
