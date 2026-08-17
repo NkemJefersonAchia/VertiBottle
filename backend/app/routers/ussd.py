@@ -63,8 +63,8 @@ T = {
 
 
 def _clip(msg: str) -> str:
-    # Hard MNO limit from the SRS; if a screen ever overflows we truncate
-    # rather than let the aggregator reject the whole response.
+    """Keep a screen within the 182-character USSD limit. If a screen ever
+    overflows we truncate rather than let the aggregator reject it."""
     return msg if len(msg) <= 182 else msg[:179] + "..."
 
 
