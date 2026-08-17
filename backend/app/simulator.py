@@ -104,7 +104,8 @@ class ChannelSim:
         self.baseline = band_min + rel * (band_max - band_min)
 
     def _finish(self, value: float) -> float:
-        # Physical floors: no negative lux, level, EC, humidity or pH.
+        """Apply physical floors (no negative lux, level, EC, humidity or pH;
+        temperatures may go below zero) and round to two decimals."""
         if self.param is not Parameter.water_temp and self.param is not Parameter.air_temp:
             value = max(value, 0.0)
         return round(value, 2)
