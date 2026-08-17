@@ -292,7 +292,7 @@ class Maintenance:
         """Start the loop as a background task on the running event loop."""
         self._task = asyncio.create_task(self.run())
 
-    def stop(self):
+    def stop(self) -> None:
         """Cancel the loop, if it is running."""
         if self._task:
             self._task.cancel()
