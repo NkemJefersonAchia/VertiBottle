@@ -322,6 +322,7 @@ class Simulator:
         self._task = asyncio.create_task(self.run())
 
     def stop(self):
+        """Cancel the simulator task, if running."""
         if self._task:
             self._task.cancel()
             self._task = None
