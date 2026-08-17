@@ -271,7 +271,7 @@ class Simulator:
         self.tick += 1
         return written
 
-    def _carry_out_commands(self, db: Session, sites) -> None:
+    def _carry_out_commands(self, db: Session, sites: list[Site]) -> None:
         """Simulated nodes act on their queued switch commands at once, as
         real firmware would on its next heartbeat."""
         from .models import Actuator, Command
