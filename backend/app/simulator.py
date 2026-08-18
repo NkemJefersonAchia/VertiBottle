@@ -324,7 +324,7 @@ class Simulator:
         """Start the simulator as a background task."""
         self._task = asyncio.create_task(self.run())
 
-    def stop(self):
+    def stop(self) -> None:
         """Cancel the simulator task, if running."""
         if self._task:
             self._task.cancel()
