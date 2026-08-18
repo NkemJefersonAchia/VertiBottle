@@ -1,6 +1,9 @@
 
 
 def test_runtime_hours_from_acked_commands(seeded_db):
+    """On-time counts only between acknowledged on and off commands; a command the node never
+    acknowledged did not run.
+    """
     from datetime import timedelta
 
     from app.models import Actuator, Command, utcnow
