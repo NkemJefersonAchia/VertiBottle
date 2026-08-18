@@ -1,6 +1,6 @@
 """Actuators (pumps, valves, lights, fans) and manual control."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -199,7 +199,7 @@ def delete_rule(site_id: str, actuator_id: str, rule_id: str, db: Session = Depe
     db.commit()
 
 
-def runtime_hours(db: Session, act: Actuator, since, until) -> float:
+def runtime_hours(db: Session, act: Actuator, since: datetime, until: datetime) -> float:
     """Hours the actuator was on between `since` and `until`, from the
     commands the node acknowledged. Unacknowledged commands never ran."""
     cmds = db.scalars(select(Command).where(Command.actuator_id == act.id,
