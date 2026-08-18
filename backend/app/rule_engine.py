@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import audit, notifier
-from .models import Alert, AlertState, Reading, Site
+from .models import Alert, AlertState, Parameter, Reading, Site
 from .state_machine import transition
 
 # States in which an alert is still "live" for its (site, parameter) channel.
@@ -36,7 +36,7 @@ OPEN_STATES = (
 )
 
 
-def _open_alert(db: Session, site_id: str, parameter) -> Alert | None:
+def _open_alert(db: Session, site_id: str, parameter: Parameter) -> Alert | None:
     """The newest alert for this site and parameter that is not yet resolved or closed."""
     return db.scalar(
         select(Alert)
