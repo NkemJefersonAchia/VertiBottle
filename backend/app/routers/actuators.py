@@ -65,7 +65,7 @@ class ActuatorOut(BaseModel):
     pending: bool = False
 
 
-def _site_nodes(db, site_id, user) -> dict[str, SensorNode]:
+def _site_nodes(db: Session, site_id: str, user: User) -> dict[str, SensorNode]:
     """The site's nodes by id, after checking the caller may see the site."""
     site = get_site_or_404(db, site_id, user)
     return {n.id: n for n in site.sensor_nodes}
