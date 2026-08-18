@@ -61,6 +61,7 @@ def test_audit_is_append_only_no_mutation_routes_exist(client, admin_token):
 # --- node health (FR 8.2) ---
 
 def test_health_shows_offline_before_first_reading(client, school_op_token):
+    """Before any reading every node is offline, and every role may see node health."""
     res = client.get("/api/v1/admin/health", headers=auth(school_op_token))
     assert res.status_code == 200  # any role: reliability is everyone's problem
     assert len(res.json()) == 5
