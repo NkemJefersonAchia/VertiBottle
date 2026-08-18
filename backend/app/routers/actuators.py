@@ -71,7 +71,7 @@ def _site_nodes(db: Session, site_id: str, user: User) -> dict[str, SensorNode]:
     return {n.id: n for n in site.sensor_nodes}
 
 
-def _actuator(db, site_id, actuator_id, user) -> Actuator:
+def _actuator(db: Session, site_id: str, actuator_id: str, user: User) -> Actuator:
     """An actuator on one of the site's nodes, or 404. Ids from other sites get the same 404."""
     nodes = _site_nodes(db, site_id, user)
     act = db.get(Actuator, actuator_id)
