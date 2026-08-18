@@ -84,7 +84,7 @@ class WhatsAppCloud:
 
     URL = "https://graph.facebook.com/v20.0/{phone_id}/messages"
 
-    def __init__(self, token: str, phone_id: str, template: str = ""):
+    def __init__(self, token: str, phone_id: str, template: str = "") -> None:
         self.token, self.template = token, template
         self.url = self.URL.format(phone_id=phone_id)
 
