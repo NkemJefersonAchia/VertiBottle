@@ -35,7 +35,7 @@ class RequestIdMiddleware:
     """Pure ASGI middleware (not BaseHTTPMiddleware) so it adds no task hop
     and works with streaming responses such as the CSV export."""
 
-    def __init__(self, app: ASGIApp):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
