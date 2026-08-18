@@ -32,7 +32,7 @@ class SmtpProvider:
     """Plain SMTP with STARTTLS (works with Gmail app passwords, Mailgun,
     a local Postfix, ...)."""
 
-    def __init__(self, host: str, port: int, user: str, password: str, sender: str):
+    def __init__(self, host: str, port: int, user: str, password: str, sender: str) -> None:
         self.host, self.port, self.user, self.password, self.sender = (
             host, port, user, password, sender)
 
