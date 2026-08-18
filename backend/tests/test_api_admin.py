@@ -69,6 +69,7 @@ def test_health_shows_offline_before_first_reading(client, school_op_token):
 
 
 def test_health_online_after_tick_offline_after_silence(client, admin_token, seeded_db):
+    """Nodes go online after a simulator tick and offline again once they fall silent."""
     Simulator().step(seeded_db)
     seeded_db.commit()
     res = client.get("/api/v1/admin/health", headers=auth(admin_token))
