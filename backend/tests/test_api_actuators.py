@@ -4,6 +4,9 @@ from tests.conftest import auth, get_site
 
 
 def test_rule_switches_actuator_on_alert(client, admin_token, seeded_db):
+    """A low-water rule queues a command to turn the refill pump on when the water-level alert is
+    raised.
+    """
     site = get_site(seeded_db, "GSS Maroua")
     h, base = auth(admin_token), f"/api/v1/sites/{site.id}/actuators"
     act = client.post(base, headers=h, json={"node_id": site.sensor_node.id, "kind": "pump",
