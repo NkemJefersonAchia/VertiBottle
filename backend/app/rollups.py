@@ -43,7 +43,7 @@ def _hour_rows(db: Session, start: datetime, end: datetime) -> list[Row]:
     ).all()
 
 
-def _day_rows(db: Session, start: datetime, end: datetime):
+def _day_rows(db: Session, start: datetime, end: datetime) -> list[Row]:
     """Daily figures built from the hourly rollups, with the mean weighted by each hour's count."""
     h = ReadingRollup
     total = func.sum(h.count)
