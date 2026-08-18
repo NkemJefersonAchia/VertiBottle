@@ -1,6 +1,6 @@
 """Alert analytics: how fast problems are noticed and fixed, per site."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -25,7 +25,7 @@ class SiteAlertStats(BaseModel):
     mttr_minutes: float | None  # mean time to resolve
 
 
-def _minutes(pairs):
+def _minutes(pairs: list[tuple[datetime | None, datetime | None]]) -> float | None:
     """Mean gap in minutes across (start, end) pairs, skipping incomplete pairs; None if there
     are none.
     """
