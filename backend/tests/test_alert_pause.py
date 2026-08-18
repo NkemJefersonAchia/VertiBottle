@@ -12,6 +12,9 @@ def _bad(db, site):
 
 
 def test_paused_site_starts_no_alerts(client, admin_token, seeded_db):
+    """While a site is in maintenance mode a bad reading starts no alert, and once resumed the
+    same reading does.
+    """
     site = get_site(seeded_db, "GSS Maroua")
     assert client.post(f"/api/v1/sites/{site.id}/pause", headers=auth(admin_token),
                        json={"minutes": 60}).status_code == 200
