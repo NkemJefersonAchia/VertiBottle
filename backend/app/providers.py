@@ -54,7 +54,8 @@ class AfricasTalkingSms:
     URL = "https://api.africastalking.com/version1/messaging"
     SANDBOX_URL = "https://api.sandbox.africastalking.com/version1/messaging"
 
-    def __init__(self, username: str, api_key: str, sender: str = "", sandbox: bool = False):
+    def __init__(self, username: str, api_key: str, sender: str = "",
+                 sandbox: bool = False) -> None:
         self.username, self.api_key, self.sender = username, api_key, sender
         self.url = self.SANDBOX_URL if sandbox else self.URL
 
