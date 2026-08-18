@@ -28,6 +28,7 @@ def test_audit_action_filter(client, admin_token):
 
 
 def test_audit_pages_newest_first(client, admin_token):
+    """Pages of the audit trail are newest first and do not overlap."""
     for _ in range(3):
         login(client, "agronomist")
     h = auth(admin_token)
