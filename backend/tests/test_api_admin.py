@@ -89,6 +89,7 @@ def test_health_online_after_tick_offline_after_silence(client, admin_token, see
 # --- user management (FR 7.2) ---
 
 def test_list_users_admin_only(client, admin_token, coordinator_token):
+    """Only admins can list accounts; coordinators get 403."""
     assert client.get("/api/v1/admin/users", headers=auth(admin_token)).status_code == 200
     assert client.get("/api/v1/admin/users", headers=auth(coordinator_token)).status_code == 403
 
