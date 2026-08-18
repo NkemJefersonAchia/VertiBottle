@@ -39,6 +39,7 @@ def test_audit_pages_newest_first(client, admin_token):
 
 
 def test_audit_limit_above_cap_is_rejected(client, admin_token):
+    """A page size above the cap is a 422, not a silent truncation."""
     res = client.get("/api/v1/admin/audit?limit=1001", headers=auth(admin_token))
     assert res.status_code == 422
 
