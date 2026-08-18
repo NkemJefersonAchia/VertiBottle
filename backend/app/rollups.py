@@ -9,7 +9,7 @@ stalls catching up on a large backlog.
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Row, delete, func, select
 from sqlalchemy.orm import Session
 
 from .models import Reading, ReadingRollup, utcnow
@@ -33,7 +33,7 @@ def floor(ts: datetime, period: str) -> datetime:
     return ts.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def _hour_rows(db: Session, start: datetime, end: datetime):
+def _hour_rows(db: Session, start: datetime, end: datetime) -> list[Row]:
     """Count, min, max and mean per site and parameter for raw readings in [start, end)."""
     return db.execute(
         select(Reading.site_id, Reading.parameter, func.count(), func.min(Reading.value),
