@@ -25,6 +25,7 @@ def test_rule_switches_actuator_on_alert(client, admin_token, seeded_db):
 
 
 def test_schedule_needs_both_ends(client, admin_token, seeded_db):
+    """A schedule with only an on time or only an off time is rejected."""
     site = get_site(seeded_db, "GSS Maroua")
     h, base = auth(admin_token), f"/api/v1/sites/{site.id}/actuators"
     act = client.post(base, headers=h, json={"node_id": site.sensor_node.id, "kind": "light",
