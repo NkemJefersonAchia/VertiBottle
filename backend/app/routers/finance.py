@@ -101,7 +101,7 @@ def record_cost(site_id: str, body: CostIn, db: Session = Depends(get_db),
     return cost
 
 
-def _delete(db: Session, site_id: str, model, entry_id: str) -> None:
+def _delete(db: Session, site_id: str, model: type[Sale] | type[Cost], entry_id: str) -> None:
     """Delete a sale or cost that belongs to this site, or 404."""
     entry = db.get(model, entry_id)
     if entry is None or entry.site_id != site_id:
