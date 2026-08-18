@@ -10,6 +10,7 @@ from tests.conftest import auth, get_site, get_user, login
 # --- audit log (FR 8.1) ---
 
 def test_audit_visible_to_admin_and_coordinator(client, admin_token, coordinator_token):
+    """Both staff roles can read the audit trail."""
     for token in (admin_token, coordinator_token):
         assert client.get("/api/v1/admin/audit", headers=auth(token)).status_code == 200
 
