@@ -320,7 +320,7 @@ class Simulator:
                 delay = min(30.0, settings.SIM_INTERVAL_SECONDS * (1 + 2 * consecutive_errors))
             await asyncio.sleep(delay)
 
-    def start(self):
+    def start(self) -> None:
         """Start the simulator as a background task."""
         self._task = asyncio.create_task(self.run())
 
