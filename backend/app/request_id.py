@@ -51,7 +51,7 @@ class RequestIdMiddleware:
         status = 500  # if the app dies before responding
         response_started = False
 
-        async def send_with_id(message: Message):
+        async def send_with_id(message: Message) -> None:
             """Add the X-Request-ID header to the response and note its status for the access log
             and metrics.
             """
