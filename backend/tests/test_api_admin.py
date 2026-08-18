@@ -16,6 +16,7 @@ def test_audit_visible_to_admin_and_coordinator(client, admin_token, coordinator
 
 
 def test_audit_forbidden_for_operators_and_agronomist(client, school_op_token, agronomist_token):
+    """Operators and agronomists get 403 on the audit trail."""
     for token in (school_op_token, agronomist_token):
         assert client.get("/api/v1/admin/audit", headers=auth(token)).status_code == 403
 
