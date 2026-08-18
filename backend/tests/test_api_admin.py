@@ -22,6 +22,7 @@ def test_audit_forbidden_for_operators_and_agronomist(client, school_op_token, a
 
 
 def test_audit_action_filter(client, admin_token):
+    """Filtering by action returns only entries of that action."""
     res = client.get("/api/v1/admin/audit?action=login", headers=auth(admin_token))
     assert all(e["action"] == "login" for e in res.json())
 
