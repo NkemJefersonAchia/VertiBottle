@@ -221,6 +221,7 @@ def test_status_endpoint_is_public(client):
 
 
 def test_frontend_and_vendor_assets_served(client):
+    """The dashboard, its script, styles and vendored Chart.js are served by the API."""
     home = client.get("/")
     assert home.status_code == 200
     assert "VertiBottle" in home.text
