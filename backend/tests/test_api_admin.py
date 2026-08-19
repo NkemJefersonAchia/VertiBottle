@@ -161,6 +161,7 @@ def test_operator_roles_require_a_site_and_staff_roles_forbid_one(
 
 
 def test_reassign_operator_site(client, admin_token, seeded_db):
+    """An admin can move an operator to another site."""
     users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
     op = next(u for u in users if u["username"] == "school_op")
     salak = get_site(seeded_db, "Salak")
