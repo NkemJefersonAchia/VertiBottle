@@ -26,6 +26,7 @@ def test_active_filter_excludes_closed(client, coordinator_token, seeded_db):
 
 
 def test_site_filter(client, coordinator_token, seeded_db):
+    """Filtering by site returns only that site's alerts."""
     make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     make_alert(seeded_db, get_site(seeded_db, "Salak"))
     site = get_site(seeded_db, "Salak")
