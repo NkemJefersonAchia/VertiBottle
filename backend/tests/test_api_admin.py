@@ -250,6 +250,7 @@ def test_admin_can_unlock_a_locked_account(client, admin_token):
 
 
 def test_unlock_is_admin_only(client, coordinator_token, admin_token):
+    """Coordinators cannot unlock accounts."""
     users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
     op = next(u for u in users if u["username"] == "school_op")
     res = client.post(f"/api/v1/admin/users/{op['id']}/unlock",
