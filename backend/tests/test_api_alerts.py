@@ -36,6 +36,7 @@ def test_site_filter(client, coordinator_token, seeded_db):
 
 
 def test_list_alerts_pages_with_limit_and_offset(client, coordinator_token, seeded_db):
+    """Alert pages follow limit and offset without overlap."""
     site = get_site(seeded_db, "GSS Maroua")
     for _ in range(3):
         make_alert(seeded_db, site)
