@@ -48,6 +48,7 @@ def test_list_alerts_pages_with_limit_and_offset(client, coordinator_token, seed
 
 
 def test_list_alerts_rejects_out_of_range_limit(client, coordinator_token):
+    """Zero, oversized limits and negative offsets are each a 422."""
     h = auth(coordinator_token)
     assert client.get("/api/v1/alerts?limit=0", headers=h).status_code == 422
     assert client.get("/api/v1/alerts?limit=5000", headers=h).status_code == 422
