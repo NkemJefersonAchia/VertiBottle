@@ -234,6 +234,7 @@ def test_frontend_and_vendor_assets_served(client):
 
 
 def test_admin_can_unlock_a_locked_account(client, admin_token):
+    """After too many failed sign-ins an admin can unlock the account and it works again."""
     from app.config import settings
 
     for _ in range(settings.LOGIN_MAX_FAILURES):
