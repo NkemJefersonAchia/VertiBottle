@@ -148,6 +148,7 @@ def test_create_user_with_unknown_site_is_400(client, admin_token):
 
 def test_operator_roles_require_a_site_and_staff_roles_forbid_one(
         client, admin_token, seeded_db):
+    """Operators must have a site and staff roles must not."""
     site = get_site(seeded_db, "Salak")
     h = auth(admin_token)
     no_site = {"username": "lonely_op", "password": "longenough", "name": "L",
