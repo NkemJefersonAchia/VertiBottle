@@ -133,6 +133,7 @@ def test_operator_cannot_close(client, school_op_token, seeded_db):
 
 
 def test_close_unresolved_alert_is_409(client, admin_token, seeded_db):
+    """Only resolved alerts can be closed."""
     alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"),
                        state=AlertState.acknowledged)
     res = client.post(f"/api/v1/alerts/{alert.id}/close", headers=auth(admin_token))
