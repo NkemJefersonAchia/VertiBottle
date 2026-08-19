@@ -358,6 +358,7 @@ def test_readiness_probe(client, monkeypatch, engine):
 
 
 def test_metrics_endpoint(client, monkeypatch, SessionFactory, seeded_db):
+    """The metrics page has the site gauge and counts requests by method and status."""
     from app import main
 
     monkeypatch.setattr(main, "session_scope", lambda: SessionFactory())
