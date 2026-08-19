@@ -204,6 +204,7 @@ def test_update_unknown_user_is_404(client, admin_token):
 
 
 def test_user_creation_is_audited(client, admin_token):
+    """Creating an account leaves an operator_created audit entry."""
     client.post("/api/v1/admin/users", headers=auth(admin_token), json={
         "username": "audited_op", "password": "longenough", "name": "A", "role": "agronomist"})
     res = client.get("/api/v1/admin/audit?action=operator_created", headers=auth(admin_token))
