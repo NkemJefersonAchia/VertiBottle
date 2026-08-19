@@ -350,6 +350,7 @@ def test_lifespan_respects_sim_enabled(monkeypatch, engine):
 
 
 def test_readiness_probe(client, monkeypatch, engine):
+    """The readiness probe reports ready when the database answers."""
     from app import main
 
     monkeypatch.setattr(main, "engine", engine)
