@@ -183,6 +183,7 @@ def test_update_user_validates_fields_and_site(client, admin_token):
 
 
 def test_deactivated_user_cannot_log_in_or_use_token(client, admin_token):
+    """Deactivating an account blocks new sign-ins and the tokens it already had."""
     token_before = login(client, "school_op")
     users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
     op = next(u for u in users if u["username"] == "school_op")
