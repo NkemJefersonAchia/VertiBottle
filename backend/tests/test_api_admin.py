@@ -308,6 +308,9 @@ def test_audit_log_shows_only_own_organisation(client, other_org):
 
 
 def test_phone_numbers_are_unique_among_active_accounts(client, admin_token, seeded_db):
+    """A phone number already on an active account cannot be given to another, so USSD sign-in is
+    unambiguous.
+    """
     h = auth(admin_token)
     taken = "+237650000001"  # school_op
     res = client.post("/api/v1/admin/users", headers=h, json={
