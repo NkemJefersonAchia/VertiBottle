@@ -76,6 +76,7 @@ def test_operator_cannot_ack_other_site(client, school_op_token, seeded_db):
 
 
 def test_coordinator_can_ack_any_site(client, coordinator_token, seeded_db):
+    """Coordinators can acknowledge alerts at any site."""
     alert = make_alert(seeded_db, get_site(seeded_db, "Makabay"))
     res = client.post(f"/api/v1/alerts/{alert.id}/ack", headers=auth(coordinator_token))
     assert res.status_code == 200
