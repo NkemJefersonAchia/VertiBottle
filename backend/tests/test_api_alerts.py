@@ -115,6 +115,7 @@ def test_ack_is_audited(client, school_op_token, admin_token, seeded_db):
 # --- close ---
 
 def test_coordinator_closes_resolved_alert(client, coordinator_token, seeded_db):
+    """A coordinator can close a resolved alert."""
     alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"),
                        state=AlertState.resolved)
     res = client.post(f"/api/v1/alerts/{alert.id}/close", headers=auth(coordinator_token))
