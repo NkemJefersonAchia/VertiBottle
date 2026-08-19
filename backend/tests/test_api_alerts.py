@@ -83,6 +83,7 @@ def test_coordinator_can_ack_any_site(client, coordinator_token, seeded_db):
 
 
 def test_double_ack_is_409(client, coordinator_token, seeded_db):
+    """Acknowledging an already acknowledged alert is a 409."""
     alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     client.post(f"/api/v1/alerts/{alert.id}/ack", headers=auth(coordinator_token))
     res = client.post(f"/api/v1/alerts/{alert.id}/ack", headers=auth(coordinator_token))
