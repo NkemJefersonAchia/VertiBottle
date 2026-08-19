@@ -58,6 +58,7 @@ def test_list_alerts_rejects_out_of_range_limit(client, coordinator_token):
 # --- acknowledge ---
 
 def test_operator_acks_own_site(client, school_op_token, seeded_db):
+    """An operator can acknowledge an alert at their own site, and it records who did."""
     alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     res = client.post(f"/api/v1/alerts/{alert.id}/ack", headers=auth(school_op_token))
     assert res.status_code == 200
