@@ -263,6 +263,7 @@ def test_unlock_is_admin_only(client, coordinator_token, admin_token):
 # --- organisation isolation ---
 
 def test_user_management_stays_inside_the_organisation(client, other_org, seeded_db):
+    """An admin sees and edits only their own organisation's accounts."""
     h = auth(login(client, "other_admin"))
     names = {u["username"] for u in client.get("/api/v1/admin/users", headers=h).json()}
     assert names == {"other_admin", "other_coord", "other_op"}
