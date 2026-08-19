@@ -6,6 +6,7 @@ from tests.conftest import auth, get_site, login, make_alert
 
 
 def test_list_alerts_includes_site_name_and_state(client, coordinator_token, seeded_db):
+    """Listed alerts carry their site's name and current state."""
     site = get_site(seeded_db, "GSS Maroua")
     make_alert(seeded_db, site)
     res = client.get("/api/v1/alerts", headers=auth(coordinator_token))
