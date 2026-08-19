@@ -117,6 +117,9 @@ def test_create_duplicate_username_is_409(client, admin_token):
 
 
 def test_create_user_rejects_malformed_fields(client, admin_token):
+    """Bad usernames, short passwords, empty names, phones without a country code, bad e-mails
+    and unsupported languages are each a 422.
+    """
     base = {"username": "valid_name", "password": "longenough", "name": "V",
             "role": "agronomist"}
     bad = [
