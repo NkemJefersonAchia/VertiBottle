@@ -138,6 +138,7 @@ def test_create_user_rejects_malformed_fields(client, admin_token):
 
 
 def test_create_user_with_unknown_site_is_400(client, admin_token):
+    """Assigning a new account to a site that does not exist is a 400."""
     res = client.post("/api/v1/admin/users", headers=auth(admin_token), json={
         "username": "ghost_op", "password": "longenough", "name": "G",
         "role": "school_operator", "site_id": "no-such-site"})
