@@ -300,6 +300,7 @@ def test_audit_entries_carry_their_organisation(client, seeded_db, other_org):
 
 
 def test_audit_log_shows_only_own_organisation(client, other_org):
+    """The audit trail shows only the caller's organisation."""
     login(client, "school_op")
     entries = client.get("/api/v1/admin/audit?action=login",
                          headers=auth(login(client, "other_admin"))).json()
