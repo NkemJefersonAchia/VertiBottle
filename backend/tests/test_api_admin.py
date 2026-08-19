@@ -108,6 +108,7 @@ def test_create_operator_with_full_profile(client, admin_token, seeded_db):
 
 
 def test_create_duplicate_username_is_409(client, admin_token):
+    """Creating a second account with a taken username is a 409."""
     payload = {"username": "dup", "password": "longenough", "name": "D", "role": "agronomist"}
     assert client.post("/api/v1/admin/users", headers=auth(admin_token),
                        json=payload).status_code == 201
