@@ -282,6 +282,7 @@ def test_user_management_stays_inside_the_organisation(client, other_org, seeded
 
 
 def test_node_health_lists_only_own_nodes(client, other_org):
+    """Node health lists only the caller's organisation's nodes."""
     res = client.get("/api/v1/admin/health", headers=auth(login(client, "other_op")))
     assert [n["site_name"] for n in res.json()] == ["Other Co Greenhouse"]
 
