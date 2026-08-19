@@ -198,6 +198,7 @@ def test_deactivated_user_cannot_log_in_or_use_token(client, admin_token):
 
 
 def test_update_unknown_user_is_404(client, admin_token):
+    """Updating an account that does not exist is a 404."""
     assert client.patch("/api/v1/admin/users/nope", headers=auth(admin_token),
                         json={"active": False}).status_code == 404
 
