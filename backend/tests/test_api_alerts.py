@@ -125,6 +125,7 @@ def test_coordinator_closes_resolved_alert(client, coordinator_token, seeded_db)
 
 
 def test_operator_cannot_close(client, school_op_token, seeded_db):
+    """Operators cannot close alerts."""
     alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"),
                        state=AlertState.resolved)
     res = client.post(f"/api/v1/alerts/{alert.id}/close", headers=auth(school_op_token))
