@@ -16,6 +16,7 @@ def test_list_alerts_includes_site_name_and_state(client, coordinator_token, see
 
 
 def test_active_filter_excludes_closed(client, coordinator_token, seeded_db):
+    """active=true leaves out closed alerts."""
     site = get_site(seeded_db, "GSS Maroua")
     make_alert(seeded_db, site, state=AlertState.closed)
     make_alert(seeded_db, site, state=AlertState.watch)
