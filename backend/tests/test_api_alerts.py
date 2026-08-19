@@ -99,6 +99,7 @@ def test_ack_watch_state_is_409(client, coordinator_token, seeded_db):
 
 
 def test_ack_unknown_alert_is_404(client, coordinator_token):
+    """Acknowledging an alert that does not exist is a 404."""
     assert client.post("/api/v1/alerts/nope/ack",
                        headers=auth(coordinator_token)).status_code == 404
 
