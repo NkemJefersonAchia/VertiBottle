@@ -172,6 +172,7 @@ def test_reassign_operator_site(client, admin_token, seeded_db):
 
 
 def test_update_user_validates_fields_and_site(client, admin_token):
+    """Updates are validated like creation, including the site."""
     users = client.get("/api/v1/admin/users", headers=auth(admin_token)).json()
     op = next(u for u in users if u["username"] == "school_op")
     url, h = f"/api/v1/admin/users/{op['id']}", auth(admin_token)
