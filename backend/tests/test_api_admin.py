@@ -288,6 +288,7 @@ def test_node_health_lists_only_own_nodes(client, other_org):
 
 
 def test_audit_entries_carry_their_organisation(client, seeded_db, other_org):
+    """Audit entries record the organisation, for staff without a site as well as operators."""
     from app.models import AuditLog
 
     login(client, "other_coord")       # no site: org passed explicitly
