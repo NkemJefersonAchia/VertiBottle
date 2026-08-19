@@ -214,6 +214,7 @@ def test_user_creation_is_audited(client, admin_token):
 # --- meta / static ---
 
 def test_status_endpoint_is_public(client):
+    """The status endpoint answers without signing in, for uptime checks."""
     res = client.get("/api/v1/status")
     assert res.status_code == 200
     assert res.json()["ok"] is True
