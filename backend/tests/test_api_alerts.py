@@ -105,6 +105,7 @@ def test_ack_unknown_alert_is_404(client, coordinator_token):
 
 
 def test_ack_is_audited(client, school_op_token, admin_token, seeded_db):
+    """Acknowledging leaves an alert_acknowledged audit entry naming the operator."""
     alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     client.post(f"/api/v1/alerts/{alert.id}/ack", headers=auth(school_op_token))
     res = client.get("/api/v1/admin/audit?action=alert_acknowledged", headers=auth(admin_token))
