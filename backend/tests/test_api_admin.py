@@ -369,6 +369,7 @@ def test_metrics_endpoint(client, monkeypatch, SessionFactory, seeded_db):
 
 
 def test_audit_csv_export(client, admin_token):
+    """The audit CSV has a header row and leaves out per-reading entries."""
     from tests.conftest import auth
 
     res = client.get("/api/v1/admin/audit.csv", headers=auth(admin_token))
