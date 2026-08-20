@@ -80,6 +80,7 @@ def test_short_wrong_credentials_still_get_generic_401(client):
 
 
 def test_token_expires_after_ttl(client, seeded_db, monkeypatch):
+    """A sign-in token stops working once it is older than TOKEN_TTL_HOURS."""
     from datetime import timedelta
 
     from app.config import settings
