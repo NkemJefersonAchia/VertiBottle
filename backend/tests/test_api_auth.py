@@ -32,6 +32,7 @@ def test_login_unknown_user_is_401(client):
 
 
 def test_login_missing_fields_is_422(client):
+    """A sign-in without a password is a 422."""
     assert client.post("/api/v1/auth/login", json={"username": "admin"}).status_code == 422
 
 
