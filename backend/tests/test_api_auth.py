@@ -18,6 +18,7 @@ def test_login_returns_token_and_user(client):
 
 
 def test_login_wrong_password_is_401(client):
+    """A wrong password is a 401."""
     res = client.post("/api/v1/auth/login",
                       json={"username": "admin", "password": "wrong"})
     assert res.status_code == 401
