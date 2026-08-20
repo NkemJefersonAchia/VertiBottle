@@ -135,6 +135,7 @@ def test_account_locks_after_repeated_failures(client):
 
 
 def test_successful_login_resets_the_failure_count(client):
+    """A successful sign-in clears the count of earlier failures."""
     from app.config import settings
 
     for _ in range(settings.LOGIN_MAX_FAILURES - 1):
