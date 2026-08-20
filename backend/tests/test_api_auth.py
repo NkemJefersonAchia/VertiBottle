@@ -147,6 +147,7 @@ def test_successful_login_resets_the_failure_count(client):
 
 
 def test_lock_expires(client, seeded_db):
+    """A locked account can sign in again once the lockout window has passed."""
     from datetime import timedelta
 
     from app.config import settings
