@@ -163,6 +163,7 @@ def test_lock_expires(client, seeded_db):
 
 
 def test_lockout_is_audited(client, admin_token):
+    """A lockout leaves a login_locked audit entry."""
     from app.config import settings
 
     for _ in range(settings.LOGIN_MAX_FAILURES):
