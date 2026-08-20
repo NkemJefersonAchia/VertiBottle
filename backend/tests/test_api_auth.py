@@ -37,6 +37,7 @@ def test_login_missing_fields_is_422(client):
 
 
 def test_all_five_roles_can_log_in(client):
+    """Every seeded role can sign in with the demo password."""
     for username in ("school_op", "cb_op", "coordinator", "agronomist", "admin"):
         assert login(client, username)
 
