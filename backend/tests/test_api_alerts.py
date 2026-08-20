@@ -143,6 +143,7 @@ def test_close_unresolved_alert_is_409(client, admin_token, seeded_db):
 # --- organisation isolation ---
 
 def test_alert_list_hides_other_organisations(client, other_org, seeded_db):
+    """Each organisation sees only its own alerts."""
     make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     make_alert(seeded_db, get_site(seeded_db, "Other Co"))
     pilot = client.get("/api/v1/alerts", headers=auth(login(client, "coordinator"))).json()
