@@ -50,6 +50,7 @@ def test_me_returns_current_user(client, school_op_token):
 
 
 def test_protected_endpoint_without_token_is_401(client):
+    """Protected endpoints refuse requests with no token."""
     assert client.get("/api/v1/sites").status_code == 401
 
 
