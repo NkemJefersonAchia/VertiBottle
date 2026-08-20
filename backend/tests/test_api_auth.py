@@ -67,6 +67,7 @@ def test_login_is_audited(client, admin_token):
 
 
 def test_oversized_login_fields_are_rejected_before_hashing(client):
+    """A huge password is refused by validation before any hashing work is done."""
     res = client.post("/api/v1/auth/login",
                       json={"username": "admin", "password": "x" * 10_000})
     assert res.status_code == 422
