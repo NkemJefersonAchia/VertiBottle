@@ -37,6 +37,7 @@ def test_trends_flag_drift(client, admin_token, seeded_db):
 
 
 def test_no_trend_from_minutes_of_data(client, admin_token, seeded_db):
+    """A few minutes of data is too little to call a trend."""
     from app.models import Parameter, Reading
 
     site = get_site(seeded_db, "GSS Maroua")
