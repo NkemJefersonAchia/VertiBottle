@@ -100,6 +100,7 @@ def test_token_expires_after_ttl(client, seeded_db, monkeypatch):
 
 
 def test_logout_revokes_only_the_current_token(client):
+    """Signing out ends this session only; other sessions of the same account keep working."""
     first = login(client, "school_op")
     second = login(client, "school_op")
     assert client.post("/api/v1/auth/logout", headers=auth(first)).status_code == 204
