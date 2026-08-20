@@ -109,6 +109,7 @@ def test_logout_revokes_only_the_current_token(client):
 
 
 def test_logout_requires_a_valid_token(client):
+    """Signing out without a token is a 401."""
     assert client.post("/api/v1/auth/logout").status_code == 401
 
 
