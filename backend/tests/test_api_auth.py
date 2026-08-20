@@ -222,6 +222,7 @@ def test_admin_password_reset(client, seeded_db):
 
 
 def test_personal_api_token_outlives_session_ttl(client, seeded_db, monkeypatch):
+    """A personal API token keeps working past the sign-in session lifetime."""
     from app.config import settings
     from tests.conftest import auth, login
 
