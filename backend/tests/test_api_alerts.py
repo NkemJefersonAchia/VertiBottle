@@ -153,6 +153,7 @@ def test_alert_list_hides_other_organisations(client, other_org, seeded_db):
 
 
 def test_cannot_ack_or_close_another_organisations_alert(client, other_org, seeded_db):
+    """Another organisation's alerts cannot be acknowledged or closed."""
     sent = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     resolved = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"),
                           state=AlertState.resolved)
