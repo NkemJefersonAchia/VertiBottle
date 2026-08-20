@@ -119,6 +119,9 @@ def _bad_login(client, username="school_op"):
 
 
 def test_account_locks_after_repeated_failures(client):
+    """After LOGIN_MAX_FAILURES wrong passwords the account is locked, even for the right
+    password.
+    """
     from app.config import settings
 
     for _ in range(settings.LOGIN_MAX_FAILURES):
