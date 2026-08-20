@@ -55,6 +55,7 @@ def test_protected_endpoint_without_token_is_401(client):
 
 
 def test_protected_endpoint_with_garbage_token_is_401(client):
+    """Protected endpoints refuse a token that was never issued."""
     assert client.get("/api/v1/sites", headers=auth("not-a-real-token")).status_code == 401
 
 
