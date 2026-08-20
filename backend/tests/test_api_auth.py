@@ -43,6 +43,7 @@ def test_all_five_roles_can_log_in(client):
 
 
 def test_me_returns_current_user(client, school_op_token):
+    """/auth/me returns the account behind the token."""
     res = client.get("/api/v1/auth/me", headers=auth(school_op_token))
     assert res.status_code == 200
     assert res.json()["username"] == "school_op"
