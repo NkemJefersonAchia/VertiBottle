@@ -188,6 +188,7 @@ def test_change_password_signs_out_other_sessions(client, seeded_db):
 
 
 def test_update_own_profile(client, seeded_db):
+    """You can set your own language and quiet hours."""
     from tests.conftest import auth, login
 
     h = auth(login(client, "admin"))
