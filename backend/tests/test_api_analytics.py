@@ -5,6 +5,9 @@ from tests.conftest import auth, get_site, make_alert
 
 
 def test_alert_stats(client, admin_token, seeded_db):
+    """Alert analytics report the count, MTTA (raise to acknowledge) and MTTR (raise to resolve)
+    in minutes.
+    """
     site = get_site(seeded_db, "GSS Maroua")
     a = make_alert(seeded_db, site, state=AlertState.resolved)
     now = utcnow()
