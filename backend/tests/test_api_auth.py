@@ -6,6 +6,7 @@ from tests.conftest import auth, login
 
 
 def test_login_returns_token_and_user(client):
+    """Signing in returns a token and the account it belongs to."""
     res = client.post("/api/v1/auth/login",
                       json={"username": "admin", "password": "demo1234"})
     assert res.status_code == 200
