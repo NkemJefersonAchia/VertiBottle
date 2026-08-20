@@ -20,6 +20,7 @@ def test_alert_stats(client, admin_token, seeded_db):
 
 
 def test_trends_flag_drift(client, admin_token, seeded_db):
+    """A steady climb towards the top of the pH band is flagged as a warning."""
     from app.models import Parameter, Reading
 
     site = get_site(seeded_db, "GSS Maroua")
