@@ -173,6 +173,7 @@ def test_lockout_is_audited(client, admin_token):
 
 
 def test_change_password_signs_out_other_sessions(client, seeded_db):
+    """Changing your password needs the current one and signs out your other sessions."""
     from tests.conftest import auth, login
 
     first, second = login(client, "admin"), login(client, "admin")
