@@ -2,6 +2,9 @@ from tests.conftest import auth, get_site
 
 
 def test_batch_lifecycle(client, admin_token, seeded_db):
+    """A batch is planted, harvested against, and marked harvested with its total kg and grams
+    per plant.
+    """
     site = get_site(seeded_db, "GSS Maroua")
     h, url = auth(admin_token), f"/api/v1/sites/{site.id}/batches"
     b = client.post(url, headers=h, json={"crop_name": "lettuce", "plants": 40,
