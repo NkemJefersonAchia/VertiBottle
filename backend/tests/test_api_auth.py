@@ -199,6 +199,7 @@ def test_update_own_profile(client, seeded_db):
 
 
 def test_sessions_list_and_revoke(client, seeded_db):
+    """Your sessions are listed with the current one marked, and another can be signed out."""
     from tests.conftest import auth, login
 
     a, b = login(client, "admin"), login(client, "admin")
