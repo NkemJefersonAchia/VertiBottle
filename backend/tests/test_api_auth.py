@@ -211,6 +211,7 @@ def test_sessions_list_and_revoke(client, seeded_db):
 
 
 def test_admin_password_reset(client, seeded_db):
+    """An admin reset returns a temporary password the user can sign in with."""
     from app.models import User
     from tests.conftest import auth, login
 
