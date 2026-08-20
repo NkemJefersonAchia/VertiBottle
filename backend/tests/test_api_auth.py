@@ -74,6 +74,7 @@ def test_oversized_login_fields_are_rejected_before_hashing(client):
 
 
 def test_short_wrong_credentials_still_get_generic_401(client):
+    """Too-short credentials get the generic 401 rather than a validation error."""
     res = client.post("/api/v1/auth/login", json={"username": "a", "password": "b"})
     assert res.status_code == 401
 
