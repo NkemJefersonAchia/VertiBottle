@@ -60,6 +60,7 @@ def test_protected_endpoint_with_garbage_token_is_401(client):
 
 
 def test_login_is_audited(client, admin_token):
+    """Each sign-in leaves a login audit entry."""
     res = client.get("/api/v1/admin/audit?action=login", headers=auth(admin_token))
     assert res.status_code == 200
     assert any(e["actor"] == "admin" for e in res.json())
