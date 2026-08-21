@@ -13,6 +13,7 @@ def test_record_list_and_delete_harvest(client, admin_token, seeded_db):
 
 
 def test_harvest_validation(client, admin_token, seeded_db):
+    """A negative harvest is a 422."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.post(f"/api/v1/sites/{site.id}/harvests", headers=auth(admin_token),
                       json={"crop_name": "Lettuce", "quantity_kg": -1})
