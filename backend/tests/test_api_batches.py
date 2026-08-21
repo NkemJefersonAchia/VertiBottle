@@ -18,6 +18,7 @@ def test_batch_lifecycle(client, admin_token, seeded_db):
 
 
 def test_stage_follows_age():
+    """A batch's stage follows its age: vegetative mid-cycle, ready once past its harvest date."""
     from datetime import timedelta
 
     from app.models import Batch, utcnow
