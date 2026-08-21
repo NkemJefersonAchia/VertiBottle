@@ -11,6 +11,7 @@ CASSAVA = {
 
 
 def test_everyone_sees_the_built_in_library(client, agronomist_token):
+    """Every role sees the four built-in crop profiles."""
     crops = client.get("/api/v1/crops", headers=auth(agronomist_token)).json()
     assert {c["crop_name"] for c in crops} == {"lettuce", "spinach", "amaranth", "basil"}
     assert all(c["organisation_id"] is None for c in crops)
