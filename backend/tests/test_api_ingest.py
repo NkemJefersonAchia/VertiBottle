@@ -94,6 +94,7 @@ def _iso(delta_seconds=0):
 
 
 def test_future_and_stale_timestamps_are_rejected(client, device):
+    """Readings from the future or older than retention are rejected with a reason."""
     _, h = device
     body = post(client, h, {"parameter": "ph", "value": 6.0, "ts": _iso(3600)},
                 {"parameter": "ph", "value": 6.0, "ts": _iso(-100 * 3600)},
