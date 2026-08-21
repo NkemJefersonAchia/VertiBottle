@@ -64,6 +64,7 @@ def test_ingest_rejects_nan_and_empty_batches(client, device):
 
 
 def test_deactivated_site_cannot_ingest(client, device, admin_token):
+    """A deactivated site's node gets 403."""
     site, h = device
     client.post(f"/api/v1/sites/{site.id}/deactivate", headers=auth(admin_token))
     assert post(client, h, {"parameter": "ph", "value": 6.0}).status_code == 403
