@@ -29,6 +29,9 @@ def test_coordinator_creates_a_private_crop(client, coordinator_token, other_org
 
 
 def test_crop_creation_rules(client, coordinator_token, school_op_token):
+    """Operators cannot create crops; inverted bands and bad names are a 422 and a repeated name
+    a 409.
+    """
     h = auth(coordinator_token)
     assert client.post("/api/v1/crops", headers=auth(school_op_token),
                        json=CASSAVA).status_code == 403
