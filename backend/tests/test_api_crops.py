@@ -81,6 +81,7 @@ def test_built_in_and_foreign_crops_are_not_editable(client, coordinator_token, 
 
 
 def test_delete_refuses_crops_in_use(client, admin_token, seeded_db):
+    """A crop still grown at a site cannot be deleted."""
     crop = _create(client, admin_token)
     h = auth(admin_token)
     site = get_site(seeded_db, "Salak")
