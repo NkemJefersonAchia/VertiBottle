@@ -29,6 +29,7 @@ def test_node_posts_a_batch(client, device, seeded_db):
 
 
 def test_ingested_readings_drive_alerts(client, device, seeded_db):
+    """Two bad readings from a real node raise an alert, as simulated ones do."""
     site, h = device
     post(client, h, {"parameter": "ph", "value": 4.8})
     post(client, h, {"parameter": "ph", "value": 4.7})
