@@ -114,6 +114,7 @@ def test_duplicates_are_rejected(client, device):
 
 
 def test_backlog_is_replayed_in_time_order(client, device, seeded_db):
+    """A backlog sent out of order is evaluated oldest first."""
     site, h = device
     # Sent newest-first, as a naive buffer flush might: two out-of-band
     # readings that only escalate if evaluated oldest -> newest.
