@@ -18,6 +18,7 @@ def test_everyone_sees_the_built_in_library(client, agronomist_token):
 
 
 def test_coordinator_creates_a_private_crop(client, coordinator_token, other_org):
+    """A coordinator's new crop is private to their organisation."""
     res = client.post("/api/v1/crops", headers=auth(coordinator_token), json=CASSAVA)
     assert res.status_code == 201 and res.json()["organisation_id"] is not None
     mine = {c["crop_name"] for c in client.get(
