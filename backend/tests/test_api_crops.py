@@ -69,6 +69,7 @@ def test_update_own_crop(client, coordinator_token):
 
 
 def test_built_in_and_foreign_crops_are_not_editable(client, coordinator_token, other_org):
+    """Built-in and other organisations' profiles cannot be edited."""
     h = auth(coordinator_token)
     built_in = client.get("/api/v1/crops", headers=h).json()[0]
     res = client.patch(f"/api/v1/crops/{built_in['id']}", headers=h, json={"ph_max": 7})
