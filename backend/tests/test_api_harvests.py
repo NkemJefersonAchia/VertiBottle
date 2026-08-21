@@ -2,6 +2,7 @@ from tests.conftest import auth, get_site
 
 
 def test_record_list_and_delete_harvest(client, admin_token, seeded_db):
+    """A harvest can be recorded, listed and deleted."""
     site = get_site(seeded_db, "GSS Maroua")
     url, h = f"/api/v1/sites/{site.id}/harvests", auth(admin_token)
     res = client.post(url, headers=h, json={"crop_name": "Lettuce", "quantity_kg": 12.5})
