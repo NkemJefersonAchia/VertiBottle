@@ -136,6 +136,7 @@ def test_late_reading_is_stored_but_does_not_move_alert_state(client, device, se
 
 
 def test_heartbeat_reports_telemetry_and_keeps_node_online(client, device, admin_token):
+    """A heartbeat records battery, signal and firmware and keeps the node online."""
     site, h = device
     res = client.post("/api/v1/ingest/heartbeat", headers=h,
                       json={"battery_pct": 41.5, "rssi_dbm": -97, "firmware": "1.4.2"})
