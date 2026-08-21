@@ -20,6 +20,7 @@ def post(client, headers, *readings):
 
 
 def test_node_posts_a_batch(client, device, seeded_db):
+    """A node with a key posts a batch and every reading is accepted."""
     site, h = device
     res = post(client, h, {"parameter": "ph", "value": 6.1},
                {"parameter": "ec", "value": 950})
