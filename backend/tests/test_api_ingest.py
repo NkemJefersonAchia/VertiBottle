@@ -46,6 +46,7 @@ def test_ingest_marks_the_node_seen(client, device, admin_token):
 
 
 def test_ingest_requires_a_valid_key(client, device):
+    """Ingest needs a valid device key."""
     body = {"readings": [{"parameter": "ph", "value": 6.0}]}
     assert client.post("/api/v1/ingest", json=body).status_code == 401
     assert client.post("/api/v1/ingest", headers={"X-Device-Key": "vbk_wrong"},
