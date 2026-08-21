@@ -2,6 +2,7 @@ from tests.conftest import auth, get_site
 
 
 def test_record_and_list_dosing(client, admin_token, seeded_db):
+    """A dose is recorded and listed for the site."""
     site = get_site(seeded_db, "GSS Maroua")
     url, h = f"/api/v1/sites/{site.id}/dosings", auth(admin_token)
     res = client.post(url, headers=h, json={"product": "pH down", "amount": 5})
