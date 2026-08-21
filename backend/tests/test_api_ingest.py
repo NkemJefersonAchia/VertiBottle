@@ -54,6 +54,7 @@ def test_ingest_requires_a_valid_key(client, device):
 
 
 def test_ingest_rejects_nan_and_empty_batches(client, device):
+    """Empty batches and NaN values are refused."""
     _, h = device
     assert client.post("/api/v1/ingest", headers=h, json={"readings": []}).status_code == 422
     res = client.post("/api/v1/ingest", headers={**h, "Content-Type": "application/json"},
