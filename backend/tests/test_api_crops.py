@@ -61,6 +61,7 @@ def _create(client, token, **overrides):
 
 
 def test_update_own_crop(client, coordinator_token):
+    """An organisation can edit its own crop profile."""
     crop = _create(client, coordinator_token)
     url, h = f"/api/v1/crops/{crop['id']}", auth(coordinator_token)
     assert client.patch(url, headers=h, json={"ph_max": 7.0}).json()["ph_max"] == 7.0
