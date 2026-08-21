@@ -38,6 +38,7 @@ def test_ingested_readings_drive_alerts(client, device, seeded_db):
 
 
 def test_ingest_marks_the_node_seen(client, device, admin_token):
+    """Posting readings marks the node online."""
     site, h = device
     post(client, h, {"parameter": "ph", "value": 6.0})
     card = client.get(f"/api/v1/sites/{site.id}", headers=auth(admin_token)).json()
