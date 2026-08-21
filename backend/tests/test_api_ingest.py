@@ -71,6 +71,7 @@ def test_deactivated_site_cannot_ingest(client, device, admin_token):
 
 
 def test_implausible_values_are_rejected_individually(client, device, seeded_db):
+    """Impossible values are rejected one by one while the good readings in the batch are kept."""
     site, h = device
     res = post(client, h, {"parameter": "ph", "value": 6.0},
                {"parameter": "ph", "value": 15.2},
