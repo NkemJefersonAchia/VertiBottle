@@ -2,6 +2,7 @@ from tests.conftest import auth, get_site
 
 
 def test_profit(client, admin_token, seeded_db):
+    """Profit is sales minus costs, with the price per kg worked out per crop."""
     site = get_site(seeded_db, "GSS Maroua")
     h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
     client.post(f"{base}/sales", headers=h, json={"crop_name": "lettuce", "quantity_kg": 10,
