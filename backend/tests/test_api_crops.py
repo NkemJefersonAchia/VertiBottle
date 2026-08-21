@@ -44,6 +44,7 @@ def test_crop_creation_rules(client, coordinator_token, school_op_token):
 
 
 def test_own_crop_shadows_built_in_of_the_same_name(client, admin_token, seeded_db):
+    """An organisation's own profile wins over a built-in one with the same name."""
     h = auth(admin_token)
     cool_lettuce = {**CASSAVA, "crop_name": "lettuce", "air_temp_max": 24}
     assert client.post("/api/v1/crops", headers=h, json=cool_lettuce).status_code == 201
