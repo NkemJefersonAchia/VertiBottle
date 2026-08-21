@@ -126,6 +126,7 @@ def test_backlog_is_replayed_in_time_order(client, device, seeded_db):
 
 
 def test_late_reading_is_stored_but_does_not_move_alert_state(client, device, seeded_db):
+    """A reading older than the latest one is stored but does not move alerts."""
     site, h = device
     post(client, h, {"parameter": "ph", "value": 6.0, "ts": _iso(-10)})
     # An out-of-band value from before the newest reading arrives late.
