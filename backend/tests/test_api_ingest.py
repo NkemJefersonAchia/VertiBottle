@@ -105,6 +105,7 @@ def test_future_and_stale_timestamps_are_rejected(client, device):
 
 
 def test_duplicates_are_rejected(client, device):
+    """A resent reading with the same time is rejected as a duplicate."""
     _, h = device
     ts = _iso(-30)
     assert post(client, h, {"parameter": "ph", "value": 6.0, "ts": ts}).json()["accepted"] == 1
