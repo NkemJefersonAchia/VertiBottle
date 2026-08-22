@@ -168,6 +168,7 @@ def test_calibration_offset_is_applied(client, device, admin_token, seeded_db):
 
 
 def test_commands_flow_through_heartbeat(client, device, admin_token):
+    """A switch command reaches the node in its heartbeat and is cleared when acknowledged."""
     site, h = device
     act = client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(admin_token),
                       json={"node_id": site.sensor_node.id, "kind": "pump",
