@@ -43,6 +43,7 @@ def test_operator_does_not_see_other_sites_banners(client, school_op_token, seed
 
 
 def test_coordinator_sees_all_banners(client, coordinator_token, seeded_db):
+    """A coordinator sees banners from every site."""
     _dispatch(seeded_db, "GSS Maroua")
     _dispatch(seeded_db, "Makabay")
     res = client.get("/api/v1/notifications", headers=auth(coordinator_token))
