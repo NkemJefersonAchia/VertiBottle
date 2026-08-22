@@ -65,6 +65,7 @@ def test_mark_read_removes_from_unread_feed(client, school_op_token, seeded_db):
 
 
 def test_operator_cannot_mark_someone_elses_banner_read(client, seeded_db):
+    """An operator cannot dismiss another operator's banner."""
     _dispatch(seeded_db, "Makabay")  # addressed to cb_op only
     cb_token = login(client, "cb_op")
     note = client.get("/api/v1/notifications", headers=auth(cb_token)).json()[0]
