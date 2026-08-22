@@ -51,6 +51,7 @@ def test_coordinator_sees_all_banners(client, coordinator_token, seeded_db):
 
 
 def test_mark_read_removes_from_unread_feed(client, school_op_token, seeded_db):
+    """A banner marked read leaves the unread feed."""
     _dispatch(seeded_db)
     note = client.get("/api/v1/notifications", headers=auth(school_op_token)).json()[0]
     res = client.post(f"/api/v1/notifications/{note['id']}/read",
