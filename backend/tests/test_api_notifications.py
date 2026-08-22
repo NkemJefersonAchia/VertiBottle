@@ -157,6 +157,7 @@ def test_staff_feeds_and_outbox_stay_inside_their_organisation(client, other_org
 
 
 def test_cannot_mark_another_organisations_banner_read(client, other_org, seeded_db):
+    """Another organisation's banner cannot be dismissed."""
     _dispatch(seeded_db, "GSS Maroua")
     note = client.get("/api/v1/notifications",
                       headers=auth(login(client, "coordinator"))).json()[0]
