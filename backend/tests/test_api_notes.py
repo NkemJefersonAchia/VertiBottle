@@ -13,6 +13,7 @@ def test_handover_notes_pinned_first(client, admin_token, seeded_db):
 
 
 def test_note_photo_must_be_an_image_data_url(client, admin_token, seeded_db):
+    """Only image data URLs are accepted as note photos."""
     site = get_site(seeded_db, "GSS Maroua")
     base = f"/api/v1/sites/{site.id}/notes"
     ok = client.post(base, headers=auth(admin_token),
