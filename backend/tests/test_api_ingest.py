@@ -148,6 +148,7 @@ def test_heartbeat_reports_telemetry_and_keeps_node_online(client, device, admin
 
 
 def test_heartbeat_validates_telemetry(client, device):
+    """Out-of-range battery or signal values are a 422."""
     _, h = device
     assert client.post("/api/v1/ingest/heartbeat", headers=h,
                        json={"battery_pct": 140}).status_code == 422
