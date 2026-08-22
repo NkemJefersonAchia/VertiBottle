@@ -77,6 +77,7 @@ def test_operator_cannot_mark_someone_elses_banner_read(client, seeded_db):
 
 
 def test_coordinator_can_mark_any_banner_read(client, coordinator_token, seeded_db):
+    """A coordinator can dismiss any banner."""
     _dispatch(seeded_db, "Makabay")
     note = client.get("/api/v1/notifications", headers=auth(coordinator_token)).json()[0]
     res = client.post(f"/api/v1/notifications/{note['id']}/read",
