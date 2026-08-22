@@ -7,6 +7,7 @@ from tests.conftest import auth, get_site
 
 
 def test_series_shape_before_any_readings(client, school_op_token, seeded_db):
+    """Before any reading the series still lists all seven parameters, each with no points."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.get(f"/api/v1/readings?site_id={site.id}", headers=auth(school_op_token))
     assert res.status_code == 200
