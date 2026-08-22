@@ -111,6 +111,7 @@ def test_outbox_channel_filter(client, admin_token, seeded_db):
 
 
 def test_outbox_pages_without_overlap(client, admin_token, seeded_db):
+    """Outbox pages do not overlap."""
     _dispatch(seeded_db)  # one operator with e-mail + phone -> 4 sends
     h = auth(admin_token)
     first = client.get("/api/v1/notifications/outbox?limit=2", headers=h).json()
