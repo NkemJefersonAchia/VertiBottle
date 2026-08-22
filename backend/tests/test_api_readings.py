@@ -20,6 +20,7 @@ def test_series_shape_before_any_readings(client, school_op_token, seeded_db):
 
 
 def test_series_after_ticks(client, school_op_token, seeded_db):
+    """After three simulator ticks each parameter has three points and a latest value."""
     sim = Simulator()
     for _ in range(3):
         sim.step(seeded_db)
