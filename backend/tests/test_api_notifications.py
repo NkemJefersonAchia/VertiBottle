@@ -137,6 +137,7 @@ def test_outbox_is_admin_only(client, coordinator_token, school_op_token):
 # --- organisation isolation ---
 
 def test_staff_feeds_and_outbox_stay_inside_their_organisation(client, other_org, seeded_db):
+    """Staff feeds and the outbox show only their organisation's notifications."""
     _dispatch(seeded_db, "GSS Maroua")
     other_alert = make_alert(seeded_db, get_site(seeded_db, "Other Co"),
                              state=AlertState.alert_raised)
