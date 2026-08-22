@@ -35,6 +35,7 @@ def test_series_after_ticks(client, school_op_token, seeded_db):
 
 
 def test_series_unknown_site_is_404(client, school_op_token):
+    """Readings for a site that does not exist are a 404."""
     assert client.get("/api/v1/readings?site_id=nope",
                       headers=auth(school_op_token)).status_code == 404
 
