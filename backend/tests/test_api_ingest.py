@@ -158,6 +158,7 @@ def test_heartbeat_validates_telemetry(client, device):
 
 
 def test_calibration_offset_is_applied(client, device, admin_token, seeded_db):
+    """Readings are corrected by the node's latest calibration offset."""
     site, h = device
     client.post(f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/calibrations",
                 headers=auth(admin_token),
