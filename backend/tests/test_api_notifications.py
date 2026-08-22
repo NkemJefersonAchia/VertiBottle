@@ -36,6 +36,7 @@ def test_banner_carries_structured_facts_for_client_side_i18n(client, school_op_
 
 
 def test_operator_does_not_see_other_sites_banners(client, school_op_token, seeded_db):
+    """An operator does not see banners for other sites."""
     _dispatch(seeded_db, "Makabay")
     res = client.get("/api/v1/notifications", headers=auth(school_op_token))
     assert res.json() == []
