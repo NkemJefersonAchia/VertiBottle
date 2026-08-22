@@ -14,6 +14,7 @@ def _dispatch(db, site_fragment="GSS Maroua"):
 
 
 def test_operator_sees_own_banner(client, school_op_token, seeded_db):
+    """An operator sees the dashboard banner for an alert at their site."""
     _dispatch(seeded_db)
     res = client.get("/api/v1/notifications", headers=auth(school_op_token))
     notes = res.json()
