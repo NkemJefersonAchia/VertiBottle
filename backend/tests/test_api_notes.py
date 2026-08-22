@@ -2,6 +2,7 @@ from tests.conftest import auth, get_site
 
 
 def test_handover_notes_pinned_first(client, admin_token, seeded_db):
+    """Pinned notes come before newer unpinned ones, and notes can be deleted."""
     site = get_site(seeded_db, "GSS Maroua")
     base = f"/api/v1/sites/{site.id}/notes"
     client.post(base, headers=auth(admin_token), json={"body": "Topped up 40 L"})
