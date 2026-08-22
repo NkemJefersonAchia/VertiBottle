@@ -103,6 +103,7 @@ def test_outbox_shows_simulated_sends_with_content(client, admin_token, seeded_d
 
 
 def test_outbox_channel_filter(client, admin_token, seeded_db):
+    """The outbox can be filtered to one channel."""
     _dispatch(seeded_db)
     res = client.get("/api/v1/notifications/outbox?channel=sms", headers=auth(admin_token))
     assert all(n["channel"] == "sms" for n in res.json())
