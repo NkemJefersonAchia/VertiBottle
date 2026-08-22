@@ -128,6 +128,7 @@ def test_banner_feed_limit_is_bounded(client, school_op_token):
 
 
 def test_outbox_is_admin_only(client, coordinator_token, school_op_token):
+    """Only admins may read the outbox."""
     for token in (coordinator_token, school_op_token):
         assert client.get("/api/v1/notifications/outbox",
                           headers=auth(token)).status_code == 403
