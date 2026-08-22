@@ -86,6 +86,7 @@ def test_coordinator_can_mark_any_banner_read(client, coordinator_token, seeded_
 
 
 def test_mark_read_unknown_is_404(client, school_op_token):
+    """Dismissing a banner that does not exist is a 404."""
     assert client.post("/api/v1/notifications/nope/read",
                        headers=auth(school_op_token)).status_code == 404
 
