@@ -121,6 +121,7 @@ def test_outbox_pages_without_overlap(client, admin_token, seeded_db):
 
 
 def test_banner_feed_limit_is_bounded(client, school_op_token):
+    """The banner feed allows up to 200 at a time."""
     h = auth(school_op_token)
     assert client.get("/api/v1/notifications?limit=200", headers=h).status_code == 200
     assert client.get("/api/v1/notifications?limit=201", headers=h).status_code == 422
