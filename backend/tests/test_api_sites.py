@@ -79,6 +79,7 @@ def test_site_detail_unknown_id_is_404(client, admin_token):
 
 
 def test_crops_lists_all_four(client, agronomist_token):
+    """The crop list has the four built-in crops."""
     res = client.get("/api/v1/crops", headers=auth(agronomist_token))
     assert {c["crop_name"] for c in res.json()} == {"lettuce", "spinach", "amaranth", "basil"}
 
