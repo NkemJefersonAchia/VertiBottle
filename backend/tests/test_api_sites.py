@@ -107,6 +107,7 @@ def test_non_admin_cannot_register_site(client, coordinator_token, school_op_tok
 
 
 def test_register_with_unknown_crop_is_400(client, admin_token):
+    """Registering with a crop that does not exist is a 400."""
     res = client.post("/api/v1/sites", headers=auth(admin_token), json={
         "name": "X", "site_type": "school", "location": "Y", "crop_name": "cassava"})
     assert res.status_code == 400
