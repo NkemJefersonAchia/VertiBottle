@@ -46,6 +46,7 @@ def test_series_requires_site_id(client, school_op_token):
 
 
 def test_export_csv_for_agronomist(client, agronomist_token, seeded_db):
+    """Agronomists can download readings as CSV."""
     Simulator().step(seeded_db)
     seeded_db.commit()
     site = get_site(seeded_db, "GSS Maroua")
