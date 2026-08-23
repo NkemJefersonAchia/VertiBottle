@@ -68,6 +68,7 @@ def test_export_csv_forbidden_for_operators(client, school_op_token, seeded_db):
 
 
 def test_series_window_is_bounded(client, school_op_token, seeded_db):
+    """The chart window is 1 to 168 hours."""
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(school_op_token)
     base = f"/api/v1/readings?site_id={site.id}"
