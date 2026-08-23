@@ -125,6 +125,7 @@ def test_register_site_rejects_blank_names_and_unknown_connectivity(client, admi
 
 
 def test_registration_is_audited(client, admin_token):
+    """Registering a site leaves a site_registered audit entry."""
     client.post("/api/v1/sites", headers=auth(admin_token), json={
         "name": "Audit Farm", "site_type": "community", "location": "Z", "crop_name": "lettuce"})
     res = client.get("/api/v1/admin/audit?action=site_registered", headers=auth(admin_token))
