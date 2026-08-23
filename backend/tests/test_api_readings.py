@@ -119,6 +119,7 @@ def test_rollups_endpoint(client, admin_token, seeded_db):
 
 
 def test_summary_endpoint(client, admin_token, seeded_db):
+    """The summary gives count, min and max per parameter."""
     Simulator().step(seeded_db)
     seeded_db.commit()
     site = get_site(seeded_db, "GSS Maroua")
