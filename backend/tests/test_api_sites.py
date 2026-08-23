@@ -44,6 +44,7 @@ def test_open_watch_shows_amber(client, coordinator_token, seeded_db):
 
 
 def test_sent_alert_shows_red_and_counts(client, coordinator_token, seeded_db):
+    """A site with a sent alert is red and counts it as active."""
     Simulator().step(seeded_db)
     site = get_site(seeded_db, "Salak")
     make_alert(seeded_db, site, state=AlertState.notification_sent)
