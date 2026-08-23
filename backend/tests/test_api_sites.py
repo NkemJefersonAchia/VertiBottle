@@ -65,6 +65,7 @@ def test_closed_alerts_do_not_affect_status(client, coordinator_token, seeded_db
 
 
 def test_site_detail_includes_profile_and_operators(client, school_op_token, seeded_db):
+    """Site detail includes the crop profile and the site's operators."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.get(f"/api/v1/sites/{site.id}", headers=auth(school_op_token))
     body = res.json()
