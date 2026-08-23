@@ -60,6 +60,7 @@ def test_export_csv_for_agronomist(client, agronomist_token, seeded_db):
 
 
 def test_export_csv_forbidden_for_operators(client, school_op_token, seeded_db):
+    """Operators cannot download the readings CSV."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.get(f"/api/v1/readings/export.csv?site_id={site.id}",
                      headers=auth(school_op_token))
