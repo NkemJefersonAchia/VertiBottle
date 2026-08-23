@@ -88,6 +88,7 @@ def test_export_window_is_bounded(client, agronomist_token, seeded_db):
 
 
 def test_readings_and_export_of_another_organisation_are_404(client, other_org, seeded_db):
+    """Another organisation's readings and export look missing."""
     from tests.conftest import login
 
     pilot_site = get_site(seeded_db, "GSS Maroua")
