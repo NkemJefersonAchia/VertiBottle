@@ -7,6 +7,7 @@ from tests.conftest import auth, get_site, login, make_alert
 
 
 def test_overview_lists_five_seeded_sites(client, coordinator_token):
+    """The overview lists the five pilot sites: three schools and two community farms."""
     res = client.get("/api/v1/sites", headers=auth(coordinator_token))
     assert res.status_code == 200
     sites = res.json()
