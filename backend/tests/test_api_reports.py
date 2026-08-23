@@ -4,6 +4,9 @@ from tests.conftest import auth, get_site
 
 
 def test_monthly_report(client, admin_token, seeded_db):
+    """The monthly report counts the month's readings, comes as CSV too, and rejects a malformed
+    month.
+    """
     Simulator().step(seeded_db)
     seeded_db.commit()
     site = get_site(seeded_db, "GSS Maroua")
