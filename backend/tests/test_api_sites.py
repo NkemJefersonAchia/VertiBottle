@@ -144,6 +144,7 @@ def test_coordinator_can_update_thresholds(client, coordinator_token, seeded_db)
 
 
 def test_operator_cannot_update_thresholds(client, school_op_token, seeded_db):
+    """Operators cannot change bands."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.patch(f"/api/v1/sites/{site.id}/thresholds",
                        headers=auth(school_op_token), json={"ph_max": 9.9})
