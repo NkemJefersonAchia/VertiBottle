@@ -74,6 +74,7 @@ def test_site_detail_includes_profile_and_operators(client, school_op_token, see
 
 
 def test_site_detail_unknown_id_is_404(client, admin_token):
+    """An unknown site id is a 404."""
     assert client.get("/api/v1/sites/nope", headers=auth(admin_token)).status_code == 404
 
 
