@@ -152,6 +152,7 @@ def test_operator_cannot_update_thresholds(client, school_op_token, seeded_db):
 
 
 def test_threshold_update_cannot_invert_a_band(client, admin_token, seeded_db):
+    """A band cannot be inverted, whether both ends change at once or one end crosses the other."""
     site = get_site(seeded_db, "GSS Maroua")  # lettuce pH 5.5-6.5
     url, h = f"/api/v1/sites/{site.id}/thresholds", auth(admin_token)
     # Both ends in one request...
