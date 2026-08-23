@@ -87,6 +87,7 @@ def test_crops_lists_all_four(client, agronomist_token):
 # --- registration (FR 7.1, business rule: admin only) ---
 
 def test_admin_can_register_site(client, admin_token, seeded_db):
+    """An admin can register a site, and it comes with a sensor node."""
     res = client.post("/api/v1/sites", headers=auth(admin_token), json={
         "name": "CES Mora Farm", "site_type": "school",
         "location": "Mora", "crop_name": "basil", "connectivity": "gsm"})
