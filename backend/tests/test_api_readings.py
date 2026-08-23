@@ -78,6 +78,7 @@ def test_series_window_is_bounded(client, school_op_token, seeded_db):
 
 
 def test_export_window_is_bounded(client, agronomist_token, seeded_db):
+    """The CSV export covers 1 to 366 days."""
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(agronomist_token)
     base = f"/api/v1/readings/export.csv?site_id={site.id}"
