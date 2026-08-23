@@ -55,6 +55,7 @@ def test_sent_alert_shows_red_and_counts(client, coordinator_token, seeded_db):
 
 
 def test_closed_alerts_do_not_affect_status(client, coordinator_token, seeded_db):
+    """Closed alerts neither colour the site nor count as active."""
     Simulator().step(seeded_db)
     site = get_site(seeded_db, "Salak")
     make_alert(seeded_db, site, state=AlertState.closed)
