@@ -135,6 +135,7 @@ def test_registration_is_audited(client, admin_token):
 # --- thresholds (business rule: admin or coordinator; tamper-logged) ---
 
 def test_coordinator_can_update_thresholds(client, coordinator_token, seeded_db):
+    """Coordinators can change a site's band."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.patch(f"/api/v1/sites/{site.id}/thresholds",
                        headers=auth(coordinator_token), json={"ph_max": 6.8})
