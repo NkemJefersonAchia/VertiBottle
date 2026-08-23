@@ -100,6 +100,7 @@ def test_readings_and_export_of_another_organisation_are_404(client, other_org, 
 
 
 def test_rollups_endpoint(client, admin_token, seeded_db):
+    """Daily rollups are served once they have been built."""
     from app import rollups
     from app.models import utcnow
 
