@@ -22,6 +22,7 @@ def test_monthly_report(client, admin_token, seeded_db):
 
 
 def test_organisation_report_totals(client, admin_token, seeded_db):
+    """The network report adds up every site's harvests."""
     site = get_site(seeded_db, "GSS Maroua")
     client.post(f"/api/v1/sites/{site.id}/harvests", headers=auth(admin_token),
                 json={"crop_name": "lettuce", "quantity_kg": 5})
