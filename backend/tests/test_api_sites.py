@@ -99,6 +99,7 @@ def test_admin_can_register_site(client, admin_token, seeded_db):
 
 
 def test_non_admin_cannot_register_site(client, coordinator_token, school_op_token):
+    """Only admins can register sites."""
     for token in (coordinator_token, school_op_token):
         res = client.post("/api/v1/sites", headers=auth(token), json={
             "name": "X", "site_type": "school", "location": "Y", "crop_name": "basil"})
