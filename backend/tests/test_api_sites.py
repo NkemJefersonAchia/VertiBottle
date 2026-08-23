@@ -114,6 +114,7 @@ def test_register_with_unknown_crop_is_400(client, admin_token):
 
 
 def test_register_site_rejects_blank_names_and_unknown_connectivity(client, admin_token):
+    """Blank or overlong names, blank locations and unknown connectivity are each a 422."""
     base = {"name": "Valid Farm", "site_type": "school", "location": "Mora",
             "crop_name": "basil"}
     for override in ({"name": ""}, {"location": ""}, {"name": "x" * 129},
