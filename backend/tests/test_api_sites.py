@@ -35,6 +35,7 @@ def test_site_goes_green_after_readings(client, coordinator_token, seeded_db):
 
 
 def test_open_watch_shows_amber(client, coordinator_token, seeded_db):
+    """A site with an open watch is amber."""
     Simulator().step(seeded_db)
     site = get_site(seeded_db, "Salak")
     make_alert(seeded_db, site, state=AlertState.watch)
