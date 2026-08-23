@@ -41,6 +41,7 @@ def test_series_unknown_site_is_404(client, school_op_token):
 
 
 def test_series_requires_site_id(client, school_op_token):
+    """Readings need a site_id."""
     assert client.get("/api/v1/readings", headers=auth(school_op_token)).status_code == 422
 
 
