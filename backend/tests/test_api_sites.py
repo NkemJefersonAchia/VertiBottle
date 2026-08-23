@@ -25,6 +25,7 @@ def test_site_without_readings_shows_offline(client, coordinator_token):
 
 
 def test_site_goes_green_after_readings(client, coordinator_token, seeded_db):
+    """After one tick sites are green or at worst amber, never red."""
     Simulator().step(seeded_db)
     seeded_db.commit()
     res = client.get("/api/v1/sites", headers=auth(coordinator_token))
