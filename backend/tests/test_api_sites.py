@@ -349,6 +349,7 @@ def test_admin_adds_a_second_node(client, admin_token, seeded_db):
 
 
 def test_node_labels_are_unique_per_site(client, admin_token, coordinator_token, seeded_db):
+    """Node labels are unique within a site, and only admins add nodes."""
     site = get_site(seeded_db, "GSS Maroua")
     url = f"/api/v1/sites/{site.id}/nodes"
     assert client.post(url, headers=auth(admin_token),
