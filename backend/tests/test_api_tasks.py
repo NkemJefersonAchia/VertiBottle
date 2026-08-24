@@ -11,6 +11,7 @@ def test_recurring_task_moves_forward(client, admin_token, seeded_db):
 
 
 def test_one_off_task_is_done(client, admin_token, seeded_db):
+    """Completing a one-off task removes it from the open list."""
     site = get_site(seeded_db, "GSS Maroua")
     h, url = auth(admin_token), f"/api/v1/sites/{site.id}/tasks"
     t = client.post(url, headers=h, json={"title": "Replace pump"}).json()
