@@ -168,6 +168,7 @@ def test_threshold_update_cannot_invert_a_band(client, admin_token, seeded_db):
 
 
 def test_threshold_values_must_be_physically_possible(client, admin_token, seeded_db):
+    """Impossible values such as pH 65 or 120% humidity are a 422."""
     site = get_site(seeded_db, "GSS Maroua")
     url, h = f"/api/v1/sites/{site.id}/thresholds", auth(admin_token)
     for bad in ({"ph_max": 65}, {"humidity_max": 120}, {"ec_min": -1},
