@@ -20,6 +20,7 @@ def test_one_off_task_is_done(client, admin_token, seeded_db):
 
 
 def test_overdue_task_is_flagged_once(client, admin_token, seeded_db):
+    """An overdue task is reminded once, not on every pass."""
     from datetime import timedelta
 
     from app import maintenance
