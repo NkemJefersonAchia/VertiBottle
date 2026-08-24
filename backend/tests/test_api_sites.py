@@ -239,6 +239,7 @@ def test_registered_site_joins_the_admins_organisation(client, other_org):
 # --- per-site overrides ---
 
 def test_threshold_edit_only_affects_that_site(client, admin_token, seeded_db):
+    """Changing one site's band leaves other sites with the same crop alone."""
     maroua = get_site(seeded_db, "GSS Maroua")      # lettuce
     jeunesse = get_site(seeded_db, "Jeunesse")      # also lettuce
     h = auth(admin_token)
