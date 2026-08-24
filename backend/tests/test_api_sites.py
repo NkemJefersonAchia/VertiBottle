@@ -188,6 +188,7 @@ def test_threshold_change_tamper_logged_with_old_and_new(client, admin_token, se
 
 
 def test_threshold_crop_switch(client, admin_token, seeded_db):
+    """A site can switch to another crop."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.patch(f"/api/v1/sites/{site.id}/thresholds",
                        headers=auth(admin_token), json={"crop_name": "basil"})
