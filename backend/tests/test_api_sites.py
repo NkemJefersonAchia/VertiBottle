@@ -336,6 +336,7 @@ def test_deactivation_closes_the_sites_open_alerts(client, admin_token, seeded_d
 # --- sensor nodes ---
 
 def test_admin_adds_a_second_node(client, admin_token, seeded_db):
+    """An admin can add a second node to a site."""
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(admin_token)
     res = client.post(f"/api/v1/sites/{site.id}/nodes", headers=h,
