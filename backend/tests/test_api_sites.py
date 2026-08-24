@@ -319,6 +319,7 @@ def test_only_admins_deactivate(client, coordinator_token, seeded_db):
 
 
 def test_deactivation_closes_the_sites_open_alerts(client, admin_token, seeded_db):
+    """Deactivating a site closes its open alerts."""
     from app.models import Alert
 
     site = get_site(seeded_db, "Salak")
