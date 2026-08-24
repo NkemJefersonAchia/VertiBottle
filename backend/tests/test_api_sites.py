@@ -402,6 +402,7 @@ def test_node_keys_are_admin_only_and_scoped(client, coordinator_token, other_or
 
 
 def test_admin_can_rename_a_site(client, admin_token, seeded_db):
+    """An admin can rename a site."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.patch(f"/api/v1/sites/{site.id}", headers=auth(admin_token),
                        json={"name": "GSS Maroua North"})
