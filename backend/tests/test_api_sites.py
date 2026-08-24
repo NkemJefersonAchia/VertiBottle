@@ -410,6 +410,7 @@ def test_admin_can_rename_a_site(client, admin_token, seeded_db):
 
 
 def test_overview_cache_serves_repeat_requests(client, admin_token, monkeypatch):
+    """With the cache on, a repeat overview request does not query alerts again."""
     from app.config import settings
     from app.routers import sites
     from tests.conftest import auth
