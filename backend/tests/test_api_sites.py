@@ -392,6 +392,7 @@ def test_issue_rotate_and_revoke_a_node_key(client, admin_token, seeded_db):
 
 
 def test_node_keys_are_admin_only_and_scoped(client, coordinator_token, other_org, seeded_db):
+    """Only admins of the site's organisation can issue node keys."""
     site = get_site(seeded_db, "GSS Maroua")
     url = f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/key"
     assert client.post(url, headers=auth(coordinator_token)).status_code == 403
