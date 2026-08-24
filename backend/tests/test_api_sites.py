@@ -252,6 +252,7 @@ def test_threshold_edit_only_affects_that_site(client, admin_token, seeded_db):
 
 
 def test_override_drives_the_rule_engine(seeded_db):
+    """The rule engine uses a site's override, not the crop default."""
     from app import rule_engine
     from app.models import Parameter, Reading, SiteThreshold
 
