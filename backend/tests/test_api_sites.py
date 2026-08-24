@@ -215,6 +215,7 @@ def test_overview_only_lists_own_organisation(client, other_org):
 
 
 def test_other_organisations_sites_are_404(client, other_org, seeded_db):
+    """Another organisation's site looks missing for reading and editing."""
     pilot_site = get_site(seeded_db, "GSS Maroua")
     h = auth(login(client, "other_admin"))
     assert client.get(f"/api/v1/sites/{pilot_site.id}", headers=h).status_code == 404
