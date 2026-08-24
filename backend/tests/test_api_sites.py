@@ -370,6 +370,7 @@ def test_site_is_online_if_any_node_reports(client, admin_token, seeded_db):
 
 
 def test_issue_rotate_and_revoke_a_node_key(client, admin_token, seeded_db):
+    """A node key can be issued, rotated and revoked, and only its prefix is shown afterwards."""
     site = get_site(seeded_db, "GSS Maroua")
     node = site.sensor_node
     url, h = f"/api/v1/sites/{site.id}/nodes/{node.id}/key", auth(admin_token)
