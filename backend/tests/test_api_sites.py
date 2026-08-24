@@ -225,6 +225,7 @@ def test_other_organisations_sites_are_404(client, other_org, seeded_db):
 
 
 def test_registered_site_joins_the_admins_organisation(client, other_org):
+    """A new site belongs to the organisation of the admin who registered it."""
     h = auth(login(client, "other_admin"))
     client.post("/api/v1/sites", headers=h, json={
         "name": "Other Co Field 2", "site_type": "school", "location": "Garoua",
