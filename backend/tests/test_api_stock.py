@@ -2,6 +2,7 @@ from tests.conftest import auth, get_site
 
 
 def test_stock_add_adjust(client, admin_token, seeded_db):
+    """Stock can be added and used, and shows as low at the reorder level."""
     site = get_site(seeded_db, "GSS Maroua")
     h, url = auth(admin_token), f"/api/v1/sites/{site.id}/stock"
     item = client.post(url, headers=h, json={"name": "pH down", "quantity": 500,
