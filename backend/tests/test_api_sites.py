@@ -359,6 +359,7 @@ def test_node_labels_are_unique_per_site(client, admin_token, coordinator_token,
 
 
 def test_site_is_online_if_any_node_reports(client, admin_token, seeded_db):
+    """A site is online when any of its nodes reports."""
     from app.models import utcnow
 
     site = get_site(seeded_db, "GSS Maroua")
