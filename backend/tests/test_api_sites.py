@@ -267,6 +267,7 @@ def test_override_drives_the_rule_engine(seeded_db):
 
 
 def test_crop_switch_clears_overrides(client, admin_token, seeded_db):
+    """Switching crop drops the old site overrides."""
     site = get_site(seeded_db, "GSS Maroua")
     url, h = f"/api/v1/sites/{site.id}/thresholds", auth(admin_token)
     client.patch(url, headers=h, json={"humidity_max": 85})
