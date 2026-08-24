@@ -197,6 +197,7 @@ def test_threshold_crop_switch(client, admin_token, seeded_db):
 
 
 def test_threshold_unknown_crop_is_400(client, admin_token, seeded_db):
+    """Switching to a crop that does not exist is a 400."""
     site = get_site(seeded_db, "GSS Maroua")
     res = client.patch(f"/api/v1/sites/{site.id}/thresholds",
                        headers=auth(admin_token), json={"crop_name": "cassava"})
