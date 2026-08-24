@@ -2,6 +2,7 @@ from tests.conftest import auth, get_site
 
 
 def test_recurring_task_moves_forward(client, admin_token, seeded_db):
+    """Completing a recurring task moves its due date on instead of finishing it."""
     site = get_site(seeded_db, "GSS Maroua")
     h, url = auth(admin_token), f"/api/v1/sites/{site.id}/tasks"
     t = client.post(url, headers=h, json={"title": "Clean reservoir", "every_days": 14}).json()
