@@ -207,6 +207,7 @@ def test_threshold_unknown_crop_is_400(client, admin_token, seeded_db):
 # --- organisation isolation ---
 
 def test_overview_only_lists_own_organisation(client, other_org):
+    """Each organisation's overview lists only its own sites."""
     pilot = client.get("/api/v1/sites", headers=auth(login(client, "coordinator"))).json()
     other = client.get("/api/v1/sites", headers=auth(login(client, "other_coord"))).json()
     assert len(pilot) == 5 and "Other Co Greenhouse" not in {s["name"] for s in pilot}
