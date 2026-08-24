@@ -312,6 +312,7 @@ def test_deactivated_site_leaves_the_overview_but_keeps_its_detail(client, admin
 
 
 def test_only_admins_deactivate(client, coordinator_token, seeded_db):
+    """Only admins can deactivate sites."""
     site = get_site(seeded_db, "Salak")
     res = client.post(f"/api/v1/sites/{site.id}/deactivate", headers=auth(coordinator_token))
     assert res.status_code == 403
