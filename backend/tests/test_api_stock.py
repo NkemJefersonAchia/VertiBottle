@@ -16,6 +16,7 @@ def test_stock_add_adjust(client, admin_token, seeded_db):
 
 
 def test_dosing_deducts_stock(client, admin_token, seeded_db):
+    """A dose in ml is taken off a stock item kept in litres."""
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(admin_token)
     client.post(f"/api/v1/sites/{site.id}/stock", headers=h,
