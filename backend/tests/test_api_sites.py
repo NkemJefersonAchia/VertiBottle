@@ -296,6 +296,7 @@ def test_reset_threshold_returns_to_crop_default(client, admin_token, coordinato
 
 def test_deactivated_site_leaves_the_overview_but_keeps_its_detail(client, admin_token,
                                                                    seeded_db):
+    """A deactivated site drops out of the overview but its detail stays readable."""
     site = get_site(seeded_db, "Salak")
     h = auth(admin_token)
     res = client.post(f"/api/v1/sites/{site.id}/deactivate", headers=h)
