@@ -278,6 +278,7 @@ def test_crop_switch_clears_overrides(client, admin_token, seeded_db):
 
 def test_reset_threshold_returns_to_crop_default(client, admin_token, coordinator_token,
                                                  school_op_token, seeded_db):
+    """Resetting a parameter returns it to the crop default; operators cannot."""
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(admin_token)
     client.patch(f"/api/v1/sites/{site.id}/thresholds", headers=h, json={"ph_max": 6.9})
