@@ -28,6 +28,7 @@ def test_dosing_deducts_stock(client, admin_token, seeded_db):
 
 
 def test_low_stock_flagged_once(seeded_db):
+    """A low item is flagged once, not on every pass."""
     from app import maintenance
     from app.models import StockItem
 
