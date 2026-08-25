@@ -25,6 +25,7 @@ def _evaluate(db, site, value):
 
 @pytest.mark.parametrize("value", [5.5, 6.5, 6.0])          # on-edge and middle
 def test_values_on_band_edges_are_in_band(seeded_db, value):
+    """Values exactly on a band edge count as in band."""
     site = get_site(seeded_db, "GSS Maroua")
     assert _evaluate(seeded_db, site, value) is None
 
