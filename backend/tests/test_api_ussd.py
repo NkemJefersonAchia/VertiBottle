@@ -29,6 +29,7 @@ def test_unregistered_number_is_refused(client):
 
 
 def test_menu_matches_srs_tree_in_operator_language(client):
+    """The USSD menu has every option, in the operator's language."""
     body = dial(client, CB_PHONE)
     assert body["end"] is False
     for item in ("1.", "2.", "3.", "4.", "0."):
