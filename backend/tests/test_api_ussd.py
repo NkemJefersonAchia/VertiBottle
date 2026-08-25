@@ -173,5 +173,6 @@ def test_non_keypad_input_is_rejected(client):
 
 
 def test_overlong_session_input_is_rejected(client):
+    """Overlong session input is a 422."""
     res = client.post("/api/v1/ussd", json={"phone": SCHOOL_PHONE, "text": "1*" * 100})
     assert res.status_code == 422
