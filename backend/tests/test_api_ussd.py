@@ -110,6 +110,7 @@ def test_acknowledge_only_notification_sent_alerts(client, seeded_db):
 
 
 def test_acknowledge_bad_index_fails_gracefully(client, seeded_db):
+    """Acknowledging an alert number that does not exist ends with a message, not an error."""
     make_alert(seeded_db, get_site(seeded_db, "Makabay"))
     body = dial(client, CB_PHONE, "3*9")
     assert body["end"] is True
