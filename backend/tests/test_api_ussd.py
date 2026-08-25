@@ -47,6 +47,7 @@ def test_exit_option(client):
 
 
 def test_todays_reading(client, seeded_db):
+    """Option 1 shows the site's latest readings."""
     Simulator().step(seeded_db)
     seeded_db.commit()
     body = dial(client, SCHOOL_PHONE, "1")
