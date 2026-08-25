@@ -118,6 +118,7 @@ def test_acknowledge_bad_index_fails_gracefully(client, seeded_db):
 
 
 def test_language_change_persists(client, seeded_db):
+    """Changing language over USSD is saved and used for later menus."""
     body = dial(client, CB_PHONE, "4")
     assert body["end"] is False
     body = dial(client, CB_PHONE, "4*1")  # switch to English
