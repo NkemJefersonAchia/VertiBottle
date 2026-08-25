@@ -41,6 +41,7 @@ def test_menu_matches_srs_tree_in_operator_language(client):
 
 
 def test_exit_option(client):
+    """0 ends the session."""
     body = dial(client, CB_PHONE, "0")
     assert body["end"] is True
 
