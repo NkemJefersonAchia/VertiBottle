@@ -14,6 +14,7 @@ def test_empty_url_points_at_local_postgres():
 
 
 def test_bare_postgres_scheme_gets_a_driver():
+    """A bare postgres:// URL gets a driver added."""
     url = resolve("postgres://u:p@db.example.com/vb")
     assert url.startswith("postgresql+")
     assert "u:p@db.example.com/vb" in url
