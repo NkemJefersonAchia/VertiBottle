@@ -64,6 +64,7 @@ def test_current_alerts_when_none(client):
 
 
 def test_current_alerts_lists_active(client, seeded_db):
+    """Option 2 lists open alerts with parameter names in the operator's language."""
     site = get_site(seeded_db, "Makabay")
     make_alert(seeded_db, site, parameter=Parameter.ec, trigger_value=2500)
     body = dial(client, CB_PHONE, "2")
