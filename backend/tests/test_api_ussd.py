@@ -142,6 +142,7 @@ def test_invalid_menu_choice(client):
 
 
 def test_operator_without_site_gets_no_site_message(client, seeded_db):
+    """An operator with no site gets an ending message for the site options."""
     op = get_user(seeded_db, "cb_op")
     op.site_id = None
     seeded_db.commit()
