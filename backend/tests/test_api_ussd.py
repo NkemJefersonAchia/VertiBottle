@@ -57,6 +57,7 @@ def test_todays_reading(client, seeded_db):
 
 
 def test_current_alerts_when_none(client):
+    """Option 2 says there are no alerts when there are none."""
     body = dial(client, CB_PHONE, "2")
     assert body["end"] is True
     assert "Aucune alerte" in body["message"]
