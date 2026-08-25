@@ -32,6 +32,7 @@ def test_values_on_band_edges_are_in_band(seeded_db, value):
 
 @pytest.mark.parametrize("value", [5.5 - EPS, 6.5 + EPS, 0.0, 14.0])
 def test_values_just_outside_band_start_watch(seeded_db, value):
+    """Values just past a band edge start a watch."""
     site = get_site(seeded_db, "GSS Maroua")
     alert = _evaluate(seeded_db, site, value)
     assert alert is not None
