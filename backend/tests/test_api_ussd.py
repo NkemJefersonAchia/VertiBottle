@@ -167,6 +167,7 @@ def test_every_screen_fits_182_chars_with_data(client, seeded_db, choice):
 
 
 def test_non_keypad_input_is_rejected(client):
+    """Anything but keypad digits and * is a 422."""
     res = client.post("/api/v1/ussd", json={"phone": SCHOOL_PHONE, "text": "1*<script>"})
     assert res.status_code == 422
 
