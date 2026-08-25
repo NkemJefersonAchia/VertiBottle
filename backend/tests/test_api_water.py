@@ -2,6 +2,7 @@ from tests.conftest import auth, get_site
 
 
 def test_water_log_and_litres_per_kg(client, admin_token, seeded_db):
+    """Top-ups and harvests give litres per kg, and a top-up can be deleted."""
     site = get_site(seeded_db, "GSS Maroua")
     base = f"/api/v1/sites/{site.id}"
     assert client.post(f"{base}/water", headers=auth(admin_token),
