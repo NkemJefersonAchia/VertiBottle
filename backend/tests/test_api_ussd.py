@@ -91,6 +91,7 @@ def test_acknowledge_in_three_presses(client, seeded_db):
 
 
 def test_acknowledge_records_operator_in_audit(client, seeded_db):
+    """Acknowledging over USSD is audited under the operator, marked as USSD."""
     from app.models import AuditLog
 
     make_alert(seeded_db, get_site(seeded_db, "Makabay"))
