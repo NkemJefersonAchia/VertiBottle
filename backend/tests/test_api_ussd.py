@@ -136,6 +136,7 @@ def test_language_invalid_choice(client):
 
 
 def test_invalid_menu_choice(client):
+    """An unknown menu choice ends the session."""
     body = dial(client, CB_PHONE, "8")
     assert body["end"] is True
 
