@@ -4,6 +4,7 @@ from tests.conftest import get_site, make_alert
 
 
 def test_delivery_receipt_updates_status(client, seeded_db, monkeypatch):
+    """An SMS delivery receipt with the right token updates the notification's status."""
     monkeypatch.setattr(settings, "CALLBACK_TOKEN", "s3cret")
     site = get_site(seeded_db, "GSS Maroua")
     alert = make_alert(seeded_db, site)
