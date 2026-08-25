@@ -8,6 +8,7 @@ def resolve(url: str) -> str:
 
 
 def test_empty_url_points_at_local_postgres():
+    """An empty DATABASE_URL means the local vertibottle database."""
     assert resolve("").startswith("postgresql+pg8000://")
     assert resolve("").endswith("@localhost:5432/vertibottle")
 
