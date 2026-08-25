@@ -130,6 +130,7 @@ def test_language_change_persists(client, seeded_db):
 
 
 def test_language_invalid_choice(client):
+    """An unknown language choice ends the session."""
     body = dial(client, CB_PHONE, "4*7")
     assert body["end"] is True
 
