@@ -22,6 +22,7 @@ def dial(client, phone, text=""):
 
 
 def test_unregistered_number_is_refused(client):
+    """A phone not on any account is told it is not registered."""
     body = dial(client, "+237600000000")
     assert body["end"] is True
     assert "not registered" in body["message"]
