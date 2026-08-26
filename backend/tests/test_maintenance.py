@@ -48,6 +48,7 @@ def test_housekeeping_only_on_every_nth_pass(seeded_db, monkeypatch):
 
 
 def test_overdue_task_texts_the_assignee(seeded_db, monkeypatch):
+    """An overdue task is texted to its assignee in their language."""
     from datetime import timedelta
 
     from app import maintenance, providers
