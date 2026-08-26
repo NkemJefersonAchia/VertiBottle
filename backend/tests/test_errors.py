@@ -4,6 +4,7 @@ from tests.conftest import auth
 
 
 def test_not_found_has_code_and_request_id(client, admin_token):
+    """A 404 carries the detail, a not_found code and the request id from the header."""
     res = client.get("/api/v1/sites/does-not-exist", headers=auth(admin_token))
     body = res.json()
     assert res.status_code == 404
