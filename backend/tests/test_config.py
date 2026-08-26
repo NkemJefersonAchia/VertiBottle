@@ -21,6 +21,7 @@ def test_bare_postgres_scheme_gets_a_driver():
 
 
 def test_explicit_driver_is_kept():
+    """A URL that already names a driver is left alone."""
     url = "postgresql+pg8000://u:p@localhost/vb"
     assert resolve(url) == url
 
