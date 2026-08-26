@@ -24,6 +24,7 @@ def test_json_line_has_core_fields():
 
 
 def test_json_line_includes_request_id_and_extras():
+    """Inside a request the line carries its id, and extra= fields become their own keys."""
     token = request_id_var.set("req-42")
     try:
         line = json.loads(JsonFormatter().format(_record(status=200, path="/x")))
