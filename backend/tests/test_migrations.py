@@ -81,6 +81,7 @@ _INSERT_CROP = (f"INSERT INTO crop_profiles (id, crop_name, organisation_id, "
 
 
 def test_crop_names_are_unique_per_organisation_after_upgrade(tmp_path):
+    """After upgrading, two organisations may each have a crop with the same name."""
     import pytest
     from sqlalchemy import text
     from sqlalchemy.exc import IntegrityError
