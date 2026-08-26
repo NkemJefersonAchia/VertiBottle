@@ -8,6 +8,7 @@ from app.config import settings
 
 
 def test_loop_survives_a_failing_pass(SessionFactory, seeded_db, monkeypatch):
+    """One failing pass does not stop the maintenance loop."""
     monkeypatch.setattr(maintenance, "session_scope", lambda: SessionFactory())
     monkeypatch.setattr(settings, "MAINTENANCE_INTERVAL_SECONDS", 0.01)
     loop = maintenance.Maintenance()
