@@ -14,6 +14,7 @@ def test_not_found_has_code_and_request_id(client, admin_token):
 
 
 def test_unauthorized_and_forbidden_codes(client, school_op_token):
+    """401 and 403 have their own codes."""
     assert client.get("/api/v1/sites").json()["code"] == "unauthorized"
     res = client.get("/api/v1/admin/users", headers=auth(school_op_token))
     assert res.json()["code"] == "forbidden"
