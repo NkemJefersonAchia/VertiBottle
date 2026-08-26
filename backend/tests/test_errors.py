@@ -21,6 +21,7 @@ def test_unauthorized_and_forbidden_codes(client, school_op_token):
 
 
 def test_validation_errors_keep_the_field_list(client, admin_token):
+    """Validation errors keep FastAPI's field list."""
     res = client.get("/api/v1/alerts?limit=0", headers=auth(admin_token))
     body = res.json()
     assert body["code"] == "validation_error"
