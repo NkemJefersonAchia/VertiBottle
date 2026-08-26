@@ -19,4 +19,5 @@ def test_unacknowledged_alert_escalates_once(seeded_db):
 
 
 def test_escalation_comes_before_timeout():
+    """Escalation is set to fire before the acknowledgement timeout."""
     assert settings.ESCALATE_AFTER_SECONDS < settings.ALERT_ACK_TIMEOUT_SECONDS
