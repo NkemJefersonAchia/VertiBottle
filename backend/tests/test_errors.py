@@ -62,6 +62,7 @@ def test_unexpected_errors_are_logged_and_hidden(client, admin_token, monkeypatc
 
 
 def test_validation_errors_never_echo_the_submitted_value(client, admin_token):
+    """A rejected password is not echoed back in the 422."""
     secret = "tiny"
     res = client.post("/api/v1/admin/users", headers=auth(admin_token), json={
         "username": "echo_test", "password": secret, "name": "E", "role": "agronomist"})
