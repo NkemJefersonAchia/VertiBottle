@@ -37,6 +37,7 @@ def test_unknown_route_uses_the_envelope(client):
 
 
 def test_unexpected_errors_are_logged_and_hidden(client, admin_token, monkeypatch, caplog):
+    """A crash is logged with details but the client sees only a generic 500."""
     import logging
 
     from fastapi.testclient import TestClient
