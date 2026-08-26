@@ -36,6 +36,7 @@ def test_migrations_match_models(tmp_path):
 
 
 def test_downgrade_to_base_and_back(tmp_path):
+    """Every migration can be undone and redone."""
     engine = create_engine(f"sqlite:///{tmp_path / 'roundtrip.db'}")
     with engine.begin() as conn:
         cfg = _alembic_config(conn)
