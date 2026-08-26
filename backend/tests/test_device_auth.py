@@ -22,6 +22,7 @@ def test_reissuing_replaces_the_key():
 
 
 def test_revoke_clears_everything():
+    """Revoking clears the stored key."""
     node = SensorNode()
     issue_key(node)
     revoke_key(node)
