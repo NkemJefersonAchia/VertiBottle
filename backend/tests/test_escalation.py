@@ -7,6 +7,7 @@ from tests.conftest import get_site, make_alert
 
 
 def test_unacknowledged_alert_escalates_once(seeded_db):
+    """An alert left unacknowledged escalates once, not on every pass."""
     site = get_site(seeded_db, "GSS Maroua")
     alert = make_alert(seeded_db, site, state=AlertState.notification_sent)
     alert.notified_at = utcnow() - timedelta(seconds=settings.ESCALATE_AFTER_SECONDS + 5)
