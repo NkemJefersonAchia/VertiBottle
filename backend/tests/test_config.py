@@ -27,6 +27,7 @@ def test_explicit_driver_is_kept():
 
 
 def test_non_postgres_urls_pass_through_untouched():
+    """SQLite URLs are left alone."""
     assert resolve("sqlite:///tmp/vb.db") == "sqlite:///tmp/vb.db"
     assert resolve("sqlite://") == "sqlite://"
 
