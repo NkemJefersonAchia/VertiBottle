@@ -46,6 +46,7 @@ def test_downgrade_to_base_and_back(tmp_path):
 
 
 def test_existing_rows_are_backfilled_into_the_default_organisation(tmp_path):
+    """Sites and users from before multi-tenancy end up in the default organisation."""
     from sqlalchemy import text
 
     engine = create_engine(f"sqlite:///{tmp_path / 'backfill.db'}")
