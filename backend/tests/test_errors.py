@@ -30,6 +30,7 @@ def test_validation_errors_keep_the_field_list(client, admin_token):
 
 
 def test_unknown_route_uses_the_envelope(client):
+    """Unknown routes use the same error body."""
     res = client.get("/api/v1/no-such-endpoint")
     assert res.status_code == 404
     assert res.json()["code"] == "not_found"
