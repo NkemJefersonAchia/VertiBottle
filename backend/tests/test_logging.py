@@ -15,6 +15,7 @@ def _record(msg="hello", **extra):
 
 
 def test_json_line_has_core_fields():
+    """A JSON log line has the message, level, logger and a "-" request id outside a request."""
     line = json.loads(JsonFormatter().format(_record()))
     assert line["msg"] == "hello"
     assert line["level"] == "info"
