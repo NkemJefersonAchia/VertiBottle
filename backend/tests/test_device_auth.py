@@ -5,6 +5,7 @@ from app.models import SensorNode
 
 
 def test_issued_key_is_stored_only_as_a_digest():
+    """Only the digest and a short prefix of a key are stored."""
     node = SensorNode()
     key = issue_key(node)
     assert key.startswith(KEY_PREFIX) and len(key) > 40
