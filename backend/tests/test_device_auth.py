@@ -14,6 +14,7 @@ def test_issued_key_is_stored_only_as_a_digest():
 
 
 def test_reissuing_replaces_the_key():
+    """Issuing again replaces the old key."""
     node = SensorNode()
     first = issue_key(node)
     second = issue_key(node)
