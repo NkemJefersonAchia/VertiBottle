@@ -33,4 +33,5 @@ def test_non_postgres_urls_pass_through_untouched():
 
 
 def test_unrecognised_string_passes_through():
+    """Something that is not a URL is passed through for SQLAlchemy to report."""
     assert resolve("not a url") == "not a url"
