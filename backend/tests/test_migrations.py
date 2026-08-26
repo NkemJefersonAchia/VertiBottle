@@ -26,6 +26,7 @@ def _alembic_config(connection) -> Config:
 
 
 def test_migrations_match_models(tmp_path):
+    """Running every migration gives exactly the schema the models describe."""
     engine = create_engine(f"sqlite:///{tmp_path / 'migrated.db'}")
     with engine.begin() as conn:
         command.upgrade(_alembic_config(conn), "head")
