@@ -68,6 +68,7 @@ def test_overdue_task_texts_the_assignee(seeded_db, monkeypatch):
 
 
 def test_low_battery_flagged_once_a_day(seeded_db):
+    """A low battery is flagged once, not on every pass."""
     from app import maintenance
     from app.models import SensorNode
 
