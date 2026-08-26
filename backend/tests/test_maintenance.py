@@ -38,6 +38,7 @@ def test_loop_survives_a_failing_pass(SessionFactory, seeded_db, monkeypatch):
 
 
 def test_housekeeping_only_on_every_nth_pass(seeded_db, monkeypatch):
+    """Housekeeping runs once every HOUSEKEEPING_EVERY passes, not on every one."""
     runs = []
     monkeypatch.setattr(maintenance, "housekeeping", lambda db: runs.append(1))
     loop = maintenance.Maintenance()
