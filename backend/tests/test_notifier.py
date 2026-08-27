@@ -107,6 +107,7 @@ def test_rate_limit_is_per_site(seeded_db, monkeypatch):
 
 
 def test_inactive_operator_gets_nothing(seeded_db):
+    """Deactivated operators are not notified."""
     site = get_site(seeded_db, "GSS Maroua")
     for op in site.operators:
         op.active = False
