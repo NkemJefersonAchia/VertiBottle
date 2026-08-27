@@ -92,6 +92,7 @@ def test_spike_recovers_in_watch(db, site):
 
 
 def test_recovery_after_ack_resolves(db, site):
+    """Recovery after acknowledgement resolves the alert."""
     from app.state_machine import transition
 
     rule_engine.evaluate(db, reading(db, site, 4.8), site)
