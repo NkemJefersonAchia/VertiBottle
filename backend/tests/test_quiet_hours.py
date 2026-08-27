@@ -15,4 +15,5 @@ def test_quiet_window_wraps_midnight():
 
 
 def test_no_window():
+    """With no window set, no hour is quiet."""
     assert not in_quiet_hours(User(), 3)
