@@ -65,6 +65,7 @@ def test_in_band_reading_creates_nothing(db, site):
 
 
 def test_first_out_of_band_creates_watch(db, site):
+    """The first out-of-band reading only starts a watch."""
     alert = rule_engine.evaluate(db, reading(db, site, 4.8), site)
     assert alert.state is AlertState.watch
 
