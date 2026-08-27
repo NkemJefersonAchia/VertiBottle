@@ -10,6 +10,7 @@ def test_response_carries_a_generated_request_id(client):
 
 
 def test_caller_supplied_request_id_is_echoed(client):
+    """A safe request id from the caller is echoed back."""
     res = client.get("/api/v1/status", headers={"X-Request-ID": "frontend-abc.123"})
     assert res.headers["X-Request-ID"] == "frontend-abc.123"
 
