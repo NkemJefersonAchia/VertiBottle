@@ -65,6 +65,7 @@ def test_dispatch_no_email_channel_for_operator_without_email(seeded_db):
 
 
 def test_dispatch_uses_operator_language(seeded_db):
+    """Each operator's messages are in their own language."""
     site = get_site(seeded_db, "Makabay")  # cb_op is French
     alert = make_alert(seeded_db, site, state=AlertState.alert_raised)
     created = notifier.dispatch(seeded_db, alert, site)
