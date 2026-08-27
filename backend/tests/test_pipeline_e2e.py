@@ -22,6 +22,9 @@ def test_full_alert_lifecycle(client, school_op_token, coordinator_token,
                               admin_token, seeded_db, monkeypatch):
     # Determinism: no random drift episodes — the pH excursion below is the
     # only out-of-band event in this scenario.
+    """A pH excursion goes through the real pipeline: watch (amber), alert on every channel
+    (red), acknowledgement, resolution, then closing.
+    """
     monkeypatch.setattr(settings, "SIM_DRIFT_PROBABILITY", 0.0)
     random.seed(7)
     sim = Simulator()
