@@ -34,6 +34,7 @@ def test_floor():
 
 
 def test_hourly_buckets_aggregate_raw_readings(seeded_db, site):
+    """Hourly buckets hold the count, min, max and mean of their readings."""
     for minutes, value in [(5, 6.0), (30, 6.4), (65, 5.0)]:
         add(seeded_db, site, minutes, value)
     seeded_db.flush()
