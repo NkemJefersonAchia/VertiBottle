@@ -84,6 +84,7 @@ def test_second_out_of_band_raises_and_notifies(db, site):
 
 
 def test_spike_recovers_in_watch(db, site):
+    """A single spike that recovers on the next reading is closed quietly."""
     rule_engine.evaluate(db, reading(db, site, 4.8), site)
     alert = rule_engine.evaluate(db, reading(db, site, 6.0), site)
     assert alert.state is AlertState.closed
