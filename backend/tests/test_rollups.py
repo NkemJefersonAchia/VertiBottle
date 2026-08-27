@@ -55,6 +55,7 @@ def test_open_bucket_is_not_rolled_up(seeded_db, site):
 def test_daily_buckets_weight_hours_by_count(seeded_db, site):
     # 3 readings of 6.0 in one hour, 1 reading of 5.0 in another:
     # the day mean is 5.75, not the unweighted 5.5.
+    """A day's mean weights each hour by how many readings it had."""
     for m in (1, 2, 3):
         add(seeded_db, site, m, 6.0)
     add(seeded_db, site, 120, 5.0)
