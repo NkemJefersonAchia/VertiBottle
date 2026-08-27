@@ -9,6 +9,7 @@ def test_quiet_window_same_day():
 
 
 def test_quiet_window_wraps_midnight():
+    """A window like 22 to 6 wraps past midnight."""
     u = User(quiet_start=22, quiet_end=6)
     assert in_quiet_hours(u, 23) and in_quiet_hours(u, 2) and not in_quiet_hours(u, 12)
 
