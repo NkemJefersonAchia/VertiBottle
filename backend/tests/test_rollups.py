@@ -45,6 +45,7 @@ def test_hourly_buckets_aggregate_raw_readings(seeded_db, site):
 
 
 def test_open_bucket_is_not_rolled_up(seeded_db, site):
+    """The current hour is not rolled up until it is over."""
     add(seeded_db, site, 10, 6.0)
     seeded_db.flush()
     assert rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(minutes=50)) == 0
