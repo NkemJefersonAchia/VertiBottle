@@ -68,6 +68,7 @@ def test_daily_buckets_weight_hours_by_count(seeded_db, site):
 
 
 def test_roll_up_resumes_after_the_newest_bucket(seeded_db, site):
+    """A later run picks up after the newest bucket instead of redoing old ones."""
     add(seeded_db, site, 5, 6.0)
     seeded_db.flush()
     rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(hours=1))
