@@ -60,6 +60,7 @@ def reading(db, site, value, param=Parameter.ph):
 
 
 def test_in_band_reading_creates_nothing(db, site):
+    """An in-band reading with no open alert does nothing."""
     assert rule_engine.evaluate(db, reading(db, site, 6.0), site) is None
 
 
