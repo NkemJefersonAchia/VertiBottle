@@ -95,6 +95,7 @@ def test_daily_rate_limit_enforced_and_audited(seeded_db, monkeypatch):
 
 
 def test_rate_limit_is_per_site(seeded_db, monkeypatch):
+    """The daily notification limit counts per site, so one noisy site cannot silence another."""
     monkeypatch.setattr(settings, "NOTIFICATION_DAILY_LIMIT", 1)
     maroua = get_site(seeded_db, "GSS Maroua")
     salak = get_site(seeded_db, "Salak")
