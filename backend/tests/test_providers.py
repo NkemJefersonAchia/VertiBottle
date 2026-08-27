@@ -17,6 +17,7 @@ class Ok:
 
 
 def test_default_is_simulated():
+    """With nothing configured, deliveries are simulated."""
     assert providers.deliver(Channel.sms, "+237600000000", "hi") == "simulated"
 
 
