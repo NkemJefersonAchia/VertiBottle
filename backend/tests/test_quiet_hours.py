@@ -3,6 +3,7 @@ from app.notifier import in_quiet_hours
 
 
 def test_quiet_window_same_day():
+    """A window inside one day includes its start hour and excludes its end hour."""
     u = User(quiet_start=13, quiet_end=15)
     assert in_quiet_hours(u, 14) and not in_quiet_hours(u, 15)
 
