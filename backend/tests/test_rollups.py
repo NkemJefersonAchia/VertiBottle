@@ -90,6 +90,7 @@ def test_gaps_without_data_are_skipped(seeded_db, site):
 
 
 def test_backlog_is_processed_in_bounded_chunks(seeded_db, site, monkeypatch):
+    """A long backlog is rolled up a bounded number of buckets per run."""
     monkeypatch.setattr(rollups, "MAX_BUCKETS_PER_RUN", 10)
     for h in range(25):
         add(seeded_db, site, h * 60 + 1, 6.0)
