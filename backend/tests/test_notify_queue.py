@@ -5,6 +5,9 @@ from tests.conftest import get_site
 
 
 def test_queued_notifications_are_sent_later(seeded_db, monkeypatch):
+    """With the queue on, nothing is sent during dispatch and the next pass sends everything
+    queued.
+    """
     sent = []
     monkeypatch.setattr(settings, "NOTIFY_QUEUE", True)
     monkeypatch.setattr(providers, "deliver_with_id",
