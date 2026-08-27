@@ -2,6 +2,7 @@
 
 
 def test_response_carries_a_generated_request_id(client):
+    """Each response gets a fresh 32-character request id."""
     res = client.get("/api/v1/status")
     rid = res.headers["X-Request-ID"]
     assert len(rid) == 32
