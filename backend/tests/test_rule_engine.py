@@ -71,6 +71,7 @@ def test_first_out_of_band_creates_watch(db, site):
 
 
 def test_second_out_of_band_raises_and_notifies(db, site):
+    """A second out-of-band reading raises the alert and notifies."""
     rule_engine.evaluate(db, reading(db, site, 4.8), site)
     alert = rule_engine.evaluate(db, reading(db, site, 4.7), site)
     # Raised then immediately dispatched -> Notification Sent.
