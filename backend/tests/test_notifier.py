@@ -21,6 +21,7 @@ def test_sms_format_matches_srs_and_length(seeded_db):
 
 
 def test_sms_french(seeded_db):
+    """A French SMS uses French wording and parameter names and stays under 160 characters."""
     site = get_site(seeded_db, "Makabay")
     alert = make_alert(seeded_db, site, parameter=Parameter.ec, trigger_value=2500)
     msg = notifier.build_message(alert, site, Channel.sms, "fr")
