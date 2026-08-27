@@ -23,6 +23,7 @@ def test_unsafe_request_id_is_replaced(client):
 
 
 def test_api_requests_are_access_logged_with_their_id(client, caplog):
+    """API requests are access-logged with their id; static files are not."""
     import logging
 
     with caplog.at_level(logging.INFO, logger="vertibottle.access"):
