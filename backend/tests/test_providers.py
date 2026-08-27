@@ -22,6 +22,7 @@ def test_default_is_simulated():
 
 
 def test_failing_provider_marks_failed(monkeypatch):
+    """A provider that raises marks the delivery failed instead of breaking dispatch."""
     monkeypatch.setitem(providers._registry, Channel.email, Boom())
     assert providers.deliver(Channel.email, "a@b.c", "hi") == "failed"
 
