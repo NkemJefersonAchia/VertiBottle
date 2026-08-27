@@ -36,6 +36,9 @@ def test_registered_provider_is_used(monkeypatch):
 
 
 def test_whatsapp_payload_text_and_template():
+    """WhatsApp messages are plain text, or a template when one is configured, and numbers lose
+    the +.
+    """
     from app.providers import WhatsAppCloud
 
     plain = WhatsAppCloud("t", "123").payload("+237670000000", "pH low")
