@@ -16,6 +16,7 @@ def test_caller_supplied_request_id_is_echoed(client):
 
 
 def test_unsafe_request_id_is_replaced(client):
+    """An id with spaces or control characters is replaced, so logs stay clean."""
     res = client.get("/api/v1/status", headers={"X-Request-ID": "bad id\twith spaces"})
     assert res.headers["X-Request-ID"] != "bad id\twith spaces"
     assert len(res.headers["X-Request-ID"]) == 32
