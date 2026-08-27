@@ -49,6 +49,7 @@ def test_whatsapp_payload_text_and_template():
 
 
 def test_whatsapp_selected_by_transport(monkeypatch):
+    """SMS_TRANSPORT=whatsapp routes phone alerts through WhatsApp."""
     from app import providers
     from app.config import settings
     from app.models import Channel
