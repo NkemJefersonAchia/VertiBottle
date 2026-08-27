@@ -28,6 +28,7 @@ def test_failing_provider_marks_failed(monkeypatch):
 
 
 def test_registered_provider_is_used(monkeypatch):
+    """A registered provider receives the deliveries for its channel."""
     ok = Ok()
     monkeypatch.setitem(providers._registry, Channel.email, ok)
     assert providers.deliver(Channel.email, "a@b.c", "hi") == "sent"
