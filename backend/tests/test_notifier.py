@@ -31,6 +31,7 @@ def test_sms_french(seeded_db):
 
 
 def test_dashboard_message_has_units_and_band(seeded_db):
+    """The dashboard message shows the value with its unit and the target band."""
     site = get_site(seeded_db, "GSS Maroua")
     alert = make_alert(seeded_db, site, parameter=Parameter.water_temp, trigger_value=31.0)
     msg = notifier.build_message(alert, site, Channel.dashboard, "en")
