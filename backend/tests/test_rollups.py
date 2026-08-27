@@ -26,6 +26,7 @@ def rows(db, period):
 
 
 def test_floor():
+    """Timestamps floor to the start of their hour or UTC day."""
     ts = datetime(2026, 8, 3, 14, 37, 12, tzinfo=UTC)
     assert rollups.floor(ts, "hour") == datetime(2026, 8, 3, 14, tzinfo=UTC)
     assert rollups.floor(ts, "day") == datetime(2026, 8, 3, tzinfo=UTC)
