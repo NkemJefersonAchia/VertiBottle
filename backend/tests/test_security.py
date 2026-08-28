@@ -75,6 +75,7 @@ def test_legacy_two_part_hashes_still_verify():
 
 
 def test_verify_rejects_unknown_scheme_and_bad_rounds():
+    """Unknown schemes and bad iteration counts fail."""
     assert not verify_password("x", "md5$1000$00$00")
     assert not verify_password("x", "pbkdf2_sha256$abc$00$00")
     assert not verify_password("x", "pbkdf2_sha256$0$00$00")
