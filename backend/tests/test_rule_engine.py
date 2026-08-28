@@ -120,6 +120,7 @@ def test_no_duplicate_alert_while_open(db, site):
 
 
 def test_parameters_are_independent_channels(db, site):
+    """Each parameter has its own alert; EC going out does not escalate a pH watch."""
     rule_engine.evaluate(db, reading(db, site, 4.8, Parameter.ph), site)
     alert = rule_engine.evaluate(db, reading(db, site, 3000, Parameter.ec), site)
     # EC's first excursion is its own Watch, not an escalation of pH's.
