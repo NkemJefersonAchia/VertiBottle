@@ -5,6 +5,7 @@ from app.security import create_token, hash_password, token_digest, verify_passw
 
 
 def test_hash_is_salted_and_not_plaintext():
+    """Hashes never contain the password and differ each time thanks to the salt."""
     h1 = hash_password("demo1234")
     h2 = hash_password("demo1234")
     assert "demo1234" not in h1
