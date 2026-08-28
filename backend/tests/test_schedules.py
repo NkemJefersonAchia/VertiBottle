@@ -7,6 +7,7 @@ from tests.conftest import get_site
 
 
 def test_window_wraps_midnight():
+    """Schedules work both within a day and across midnight."""
     assert maintenance.scheduled_state(18 * 60, 6 * 60, 23 * 60)
     assert not maintenance.scheduled_state(18 * 60, 6 * 60, 12 * 60)
     assert maintenance.scheduled_state(6 * 60, 18 * 60, 12 * 60)
