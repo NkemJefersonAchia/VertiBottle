@@ -13,6 +13,7 @@ def test_hash_is_salted_and_not_plaintext():
 
 
 def test_verify_roundtrip():
+    """A password verifies against its own hash."""
     stored = hash_password("s3cret!")
     assert verify_password("s3cret!", stored)
 
