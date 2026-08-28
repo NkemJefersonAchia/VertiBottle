@@ -39,6 +39,7 @@ def test_step_emits_one_reading_per_site_per_parameter(seeded_db):
 
 
 def test_step_stamps_node_heartbeat(seeded_db):
+    """A step marks every simulated node as seen."""
     sim = Simulator()
     sim.step(seeded_db)
     seeded_db.commit()
