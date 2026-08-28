@@ -77,6 +77,7 @@ def test_timestamps_stamped_per_state():
                                    AlertState.notification_sent, AlertState.acknowledged,
                                    AlertState.resolved])
 def test_retire_reaches_closed_through_legal_steps(start):
+    """Retiring an alert reaches closed through legal steps from any open state."""
     from app.state_machine import retire
 
     alert = Alert(state=start)
