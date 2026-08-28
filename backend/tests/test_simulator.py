@@ -337,6 +337,7 @@ def test_channels_follow_threshold_edits(seeded_db):
 
 
 def test_inactive_sites_are_not_simulated(seeded_db):
+    """Deactivated sites get no simulated readings."""
     site = get_site(seeded_db, "Salak")
     site.active = False
     seeded_db.commit()
