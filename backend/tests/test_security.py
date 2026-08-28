@@ -82,6 +82,7 @@ def test_verify_rejects_unknown_scheme_and_bad_rounds():
 
 
 def test_purge_expired_tokens_keeps_live_ones(db, monkeypatch):
+    """Purging removes expired tokens and keeps live ones."""
     from datetime import timedelta
 
     from app.config import settings
