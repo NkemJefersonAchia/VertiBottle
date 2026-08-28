@@ -103,6 +103,7 @@ def test_recovery_after_ack_resolves(db, site):
 
 
 def test_in_band_does_not_silence_unacknowledged_alert(db, site):
+    """Recovery alone does not clear an alert nobody has acknowledged."""
     rule_engine.evaluate(db, reading(db, site, 4.8), site)
     rule_engine.evaluate(db, reading(db, site, 4.7), site)
     alert = rule_engine.evaluate(db, reading(db, site, 6.0), site)
