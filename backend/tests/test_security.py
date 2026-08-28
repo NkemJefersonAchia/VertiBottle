@@ -19,6 +19,7 @@ def test_verify_roundtrip():
 
 
 def test_verify_rejects_wrong_password():
+    """Near misses and empty passwords do not verify."""
     stored = hash_password("s3cret!")
     assert not verify_password("s3cret", stored)
     assert not verify_password("", stored)
