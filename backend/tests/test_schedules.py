@@ -14,6 +14,7 @@ def test_window_wraps_midnight():
 
 
 def test_schedule_queues_one_command(seeded_db, monkeypatch):
+    """A schedule queues one command when the state should change, not one per pass."""
     monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 0)
     seeded_db.query(Actuator).delete()  # drop the seeded demo equipment
     site = get_site(seeded_db, "GSS Maroua")
