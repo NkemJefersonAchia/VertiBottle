@@ -27,6 +27,7 @@ def test_verify_rejects_wrong_password():
 
 def test_verify_rejects_malformed_stored_hash():
     # A corrupted DB value must fail closed, not crash.
+    """A corrupted stored hash fails closed instead of crashing."""
     assert not verify_password("anything", "not-a-valid-hash")
     assert not verify_password("anything", "")
 
