@@ -238,6 +238,7 @@ def test_prune_drops_old_readings_and_reading_audit(seeded_db, monkeypatch):
 
 
 def test_housekeeping_runs_on_the_first_pass_and_purges_tokens(seeded_db, monkeypatch):
+    """Housekeeping runs on the first pass and removes expired tokens."""
     from datetime import timedelta
 
     from app.models import AuthToken, User
