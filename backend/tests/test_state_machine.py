@@ -65,6 +65,7 @@ def test_closed_is_terminal():
 
 
 def test_timestamps_stamped_per_state():
+    """Entering a state stamps its own timestamp and not the later ones."""
     a = make_alert()
     assert a.raised_at is None
     transition(a, AlertState.alert_raised)
