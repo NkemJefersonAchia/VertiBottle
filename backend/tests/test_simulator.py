@@ -347,6 +347,7 @@ def test_inactive_sites_are_not_simulated(seeded_db):
 
 
 def test_nodes_with_a_device_key_are_not_simulated(seeded_db):
+    """Nodes with a device key are real hardware and are not simulated."""
     from app.device_auth import issue_key
 
     site = get_site(seeded_db, "GSS Maroua")
