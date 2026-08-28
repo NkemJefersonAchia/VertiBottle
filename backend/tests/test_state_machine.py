@@ -40,6 +40,7 @@ def test_watch_can_close_as_false_alarm():
 
 
 def test_cannot_skip_notification_to_acknowledge():
+    """An alert cannot be acknowledged before it is notified."""
     a = make_alert(AlertState.alert_raised)
     with pytest.raises(IllegalTransition):
         transition(a, AlertState.acknowledged)
