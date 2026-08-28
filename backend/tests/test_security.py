@@ -45,6 +45,7 @@ def test_tokens_are_unique_and_long(db):
 
 
 def test_hash_records_scheme_and_iterations():
+    """A hash records its scheme, iteration count, salt and digest."""
     stored = hash_password("s3cret!", iterations=1_000)
     scheme, rounds, salt, digest = stored.split("$")
     assert scheme == "pbkdf2_sha256"
