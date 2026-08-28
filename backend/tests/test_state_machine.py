@@ -26,6 +26,7 @@ def test_happy_path_full_lifecycle():
 
 
 def test_timeout_shortcut_from_notification_sent():
+    """An unacknowledged alert can be closed by the timeout."""
     a = make_alert(AlertState.notification_sent)
     transition(a, AlertState.closed)
     assert a.state is AlertState.closed
