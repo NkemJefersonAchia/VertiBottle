@@ -359,6 +359,7 @@ def test_nodes_with_a_device_key_are_not_simulated(seeded_db):
 
 
 def test_simulated_nodes_carry_out_commands(seeded_db):
+    """Simulated nodes acknowledge and carry out queued commands."""
     from app.models import Actuator, Command
 
     site = get_site(seeded_db, "GSS Maroua")
