@@ -15,6 +15,7 @@ def make_alert(state=AlertState.watch):
 
 
 def test_happy_path_full_lifecycle():
+    """An alert can go all the way from watch to closed."""
     a = make_alert()
     for target in (AlertState.alert_raised, AlertState.notification_sent,
                    AlertState.acknowledged, AlertState.resolved, AlertState.closed):
