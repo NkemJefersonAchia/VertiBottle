@@ -64,6 +64,7 @@ def test_verify_uses_the_iteration_count_stored_in_the_hash():
 def test_legacy_two_part_hashes_still_verify():
     # Accounts created before the format change stored "<salt>$<digest>"
     # at 200k rounds; those users must still be able to log in.
+    """Hashes in the older salt$digest form still verify, so older accounts can sign in."""
     import hashlib
 
     salt = bytes(range(16))
