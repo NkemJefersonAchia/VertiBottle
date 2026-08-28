@@ -33,6 +33,7 @@ def test_timeout_shortcut_from_notification_sent():
 
 
 def test_watch_can_close_as_false_alarm():
+    """A watch can close as a false alarm."""
     a = make_alert(AlertState.watch)
     transition(a, AlertState.closed)
     assert a.state is AlertState.closed
