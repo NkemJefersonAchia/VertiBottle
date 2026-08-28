@@ -47,6 +47,7 @@ def test_cannot_skip_notification_to_acknowledge():
 
 
 def test_cannot_resolve_without_acknowledgement():
+    """An alert cannot be resolved before it is acknowledged."""
     a = make_alert(AlertState.notification_sent)
     with pytest.raises(IllegalTransition):
         transition(a, AlertState.resolved)
