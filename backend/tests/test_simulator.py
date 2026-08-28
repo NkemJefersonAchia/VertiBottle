@@ -317,6 +317,7 @@ def test_new_site_gets_channels_on_next_tick(seeded_db):
 
 
 def test_channels_follow_threshold_edits(seeded_db):
+    """A band edit moves the simulated channel with it."""
     from app.models import SiteThreshold
 
     site = get_site(seeded_db, "GSS Maroua")
