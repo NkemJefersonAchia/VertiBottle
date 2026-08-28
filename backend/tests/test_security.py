@@ -54,6 +54,7 @@ def test_hash_records_scheme_and_iterations():
 
 
 def test_verify_uses_the_iteration_count_stored_in_the_hash():
+    """Verification uses the stored iteration count, so a tampered count fails."""
     stored = hash_password("s3cret!", iterations=1_000)
     assert verify_password("s3cret!", stored)
     tampered = stored.replace("$1000$", "$1001$")
