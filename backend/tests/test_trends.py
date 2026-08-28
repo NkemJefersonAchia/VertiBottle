@@ -6,6 +6,7 @@ T0 = datetime(2026, 8, 5, tzinfo=UTC)
 
 
 def test_slope():
+    """The slope is in units per hour and needs at least three points."""
     pts = [(T0 + timedelta(hours=h), 6.0 + 0.1 * h) for h in range(5)]
     assert abs(slope_per_hour(pts) - 0.1) < 1e-9
     assert slope_per_hour(pts[:2]) is None
