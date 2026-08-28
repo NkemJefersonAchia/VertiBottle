@@ -112,6 +112,7 @@ def test_in_band_does_not_silence_unacknowledged_alert(db, site):
 
 
 def test_no_duplicate_alert_while_open(db, site):
+    """Further bad readings update the open alert rather than opening another."""
     rule_engine.evaluate(db, reading(db, site, 4.8), site)
     a1 = rule_engine.evaluate(db, reading(db, site, 4.7), site)
     a2 = rule_engine.evaluate(db, reading(db, site, 4.6), site)
