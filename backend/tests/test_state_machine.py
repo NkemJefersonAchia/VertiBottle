@@ -88,6 +88,7 @@ def test_retire_reaches_closed_through_legal_steps(start):
 
 
 def test_path_to_closed_is_shortest():
+    """The path to closed is the shortest legal one."""
     from app.state_machine import path_to_closed
 
     assert path_to_closed(AlertState.notification_sent) == [AlertState.closed]
