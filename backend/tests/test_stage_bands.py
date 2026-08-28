@@ -5,6 +5,7 @@ from tests.conftest import get_site
 
 
 def test_ec_band_follows_the_youngest_batch(seeded_db):
+    """The EC band is halved while the youngest batch is a seedling; other bands are unchanged."""
     site = get_site(seeded_db, "GSS Maroua")
     seeded_db.query(Batch).filter(Batch.site_id == site.id).delete()
     full = site.crop_profile.band(Parameter.ec)
