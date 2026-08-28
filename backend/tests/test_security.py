@@ -33,6 +33,7 @@ def test_verify_rejects_malformed_stored_hash():
 
 
 def test_tokens_are_unique_and_long(db):
+    """Session tokens are unique and long."""
     user = User(username="u", password_hash="x", name="U", role=Role.admin,
                 organisation=Organisation(name="Org"))
     db.add(user)
