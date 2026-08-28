@@ -54,6 +54,7 @@ def test_cannot_resolve_without_acknowledgement():
 
 
 def test_closed_is_terminal():
+    """Nothing follows closed."""
     a = make_alert(AlertState.notification_sent)
     transition(a, AlertState.closed)
     for target in AlertState:
