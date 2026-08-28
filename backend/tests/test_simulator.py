@@ -30,6 +30,7 @@ def deterministic():
 
 
 def test_step_emits_one_reading_per_site_per_parameter(seeded_db):
+    """One step writes one reading per site per parameter."""
     sim = Simulator()
     written = sim.step(seeded_db)
     seeded_db.commit()
