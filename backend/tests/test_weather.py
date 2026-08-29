@@ -12,6 +12,7 @@ def test_warnings():
 
 
 def test_weather_endpoint_uses_cache(client, admin_token, seeded_db, monkeypatch):
+    """Repeat weather requests are served from the cache."""
     calls = []
     monkeypatch.setattr(settings, "WEATHER_ENABLED", True)
     monkeypatch.setattr(weather, "_cache", {})
