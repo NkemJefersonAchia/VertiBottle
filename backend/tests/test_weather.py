@@ -7,6 +7,7 @@ DAYS = [{"date": "2026-08-09", "temp_max": 39.5, "temp_min": 26, "rain_mm": 0, "
 
 
 def test_warnings():
+    """Hot and very wet days produce heat and rain warnings."""
     assert weather.warnings(DAYS) == ["heat:2026-08-09:40", "rain:2026-08-10:42"]
 
 
