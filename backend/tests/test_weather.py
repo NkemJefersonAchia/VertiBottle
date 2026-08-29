@@ -24,6 +24,7 @@ def test_weather_endpoint_uses_cache(client, admin_token, seeded_db, monkeypatch
 
 
 def test_weather_disabled(client, admin_token, seeded_db):
+    """With weather off the endpoint says it is unavailable."""
     site = get_site(seeded_db, "GSS Maroua")
     body = client.get(f"/api/v1/sites/{site.id}/weather", headers=auth(admin_token)).json()
     assert body["available"] is False
