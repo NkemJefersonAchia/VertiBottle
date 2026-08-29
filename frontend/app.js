@@ -595,6 +595,7 @@ function escapeHtml(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/** A time of day in the user's language, or a dash when missing. */
 function fmtTime(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleTimeString(lang === "fr" ? "fr-FR" : "en-GB",
