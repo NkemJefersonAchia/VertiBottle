@@ -500,6 +500,7 @@ function bannerText(n) {
     .replace("{band}", `${n.band_min}–${n.band_max}`);
 }
 
+/** Refresh the alert banners from the unread notification feed. */
 async function pollBanners() {
   if (!token) return;
   try {
