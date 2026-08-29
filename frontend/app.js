@@ -346,6 +346,7 @@ async function api(path, options = {}) {
   return handleResponse(path, res);
 }
 
+/** The raw fetch, with JSON and auth headers added. */
 function fetchApi(path, options) {
   return fetch(API + path, {
     ...options,
