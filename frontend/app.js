@@ -284,6 +284,7 @@ const QUEUEABLE = { harvests: "harvested_on", dosings: "dosed_at", water: "toppe
 /** Entries waiting to be sent, oldest first. */
 function outbox() { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); }
 
+/** The farm-log kind a request belongs to if it may be saved offline (a POST to harvests, dosings, water or notes), else null. */
 function queueable(path, options) {
   if ((options.method || "GET") !== "POST") return null;
   const m = path.match(/^\/sites\/[^/]+\/(\w+)$/);
