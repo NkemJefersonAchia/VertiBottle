@@ -602,6 +602,7 @@ function fmtTime(iso) {
     { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+/** A short date and time in the user's language, or a dash when missing. */
 function fmtDateTime(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB",
