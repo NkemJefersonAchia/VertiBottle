@@ -303,6 +303,7 @@ function offlineNote(text) {
   el.hidden = !text;
 }
 
+/** Send the signed-in person's saved entries, oldest first. Stops at the first network failure and drops entries the server refuses. */
 async function flushOutbox() {
   // Only send what the signed-in person logged: a shared phone must not
   // post one operator's entries under another's name.
