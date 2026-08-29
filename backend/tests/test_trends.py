@@ -13,6 +13,7 @@ def test_slope():
 
 
 def test_hours_to_edge():
+    """Hours to the band edge follow the slope's direction, and a flat slope never gets there."""
     assert abs(hours_to_edge(6.0, 0.1, 5.5, 6.5) - 5) < 1e-9
     assert hours_to_edge(6.0, -0.5, 5.5, 6.5) == 1.0
     assert hours_to_edge(6.0, 0.0, 5.5, 6.5) is None
