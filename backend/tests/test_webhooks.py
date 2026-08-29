@@ -13,6 +13,7 @@ def test_sign():
 
 
 def test_register_and_emit(client, admin_token, seeded_db, monkeypatch):
+    """Only HTTPS webhooks register, the secret is shown once, and events reach them."""
     sent = []
     monkeypatch.setattr(webhooks, "_deliver", lambda *a: sent.append(a))
     res = client.post("/api/v1/admin/webhooks", headers=auth(admin_token),
