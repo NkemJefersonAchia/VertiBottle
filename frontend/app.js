@@ -291,6 +291,7 @@ function queueable(path, options) {
   return m && m[1] in QUEUEABLE ? m[1] : null;
 }
 
+/** Show a status toast at the bottom of the screen; an empty text hides it. */
 function offlineNote(text) {
   let el = document.getElementById("offline-note");
   if (!el) {
