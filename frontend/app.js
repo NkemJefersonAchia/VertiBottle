@@ -281,6 +281,7 @@ function errorText(detail) {
 const OUTBOX_KEY = "vb_outbox";
 const QUEUEABLE = { harvests: "harvested_on", dosings: "dosed_at", water: "topped_on", notes: null };
 
+/** Entries waiting to be sent, oldest first. */
 function outbox() { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); }
 
 function queueable(path, options) {
