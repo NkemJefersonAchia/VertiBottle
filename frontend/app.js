@@ -534,6 +534,7 @@ async function pollBanners() {
 let pollTimer = null;
 let charts = [];
 
+/** Free the current page's charts before rendering another. */
 function destroyCharts() { charts.forEach((c) => c.destroy()); charts = []; }
 
 /* Inputs that only carry a placeholder have no accessible name once the
