@@ -358,6 +358,7 @@ function fetchApi(path, options) {
   });
 }
 
+/** Turn a response into JSON or a readable error; a 401 outside sign-in logs the user out. */
 async function handleResponse(path, res) {
   // A 401 on login is a wrong password, not an expired session.
   if (res.status === 401 && path !== "/auth/login") { logout(); throw new Error("unauthorized"); }
