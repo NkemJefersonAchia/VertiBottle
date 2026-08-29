@@ -378,6 +378,7 @@ function showLogin() {
   applyI18n();
 }
 
+/** Show the app for the signed-in user, with the admin tab only for admins. */
 function showApp() {
   document.getElementById("login-screen").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
