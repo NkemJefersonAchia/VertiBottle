@@ -462,6 +462,7 @@ document.getElementById("logout").addEventListener("click", logoutEverywhere);
 
 /* ---------------- i18n wiring ---------------- */
 
+/** Re-translate every element marked with data-i18n and set the page language. */
 function applyI18n() {
   // Screen readers pick their voice from <html lang>.
   document.documentElement.lang = lang;
