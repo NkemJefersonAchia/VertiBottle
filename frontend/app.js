@@ -547,6 +547,7 @@ function labelFields(root) {
   });
 }
 
+/** Render the page for the current URL hash and set up its polling. */
 function route() {
   if (!token) return;
   destroyCharts();
