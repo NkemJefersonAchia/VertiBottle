@@ -7,6 +7,7 @@ from tests.conftest import auth
 
 
 def test_sign():
+    """The signature is sha256= plus the hex HMAC of the body."""
     body = b'{"a":1}'
     assert webhooks.sign("k", body) == "sha256=" + hmac.new(b"k", body, hashlib.sha256).hexdigest()
 
