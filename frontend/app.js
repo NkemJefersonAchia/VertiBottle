@@ -589,6 +589,7 @@ window.addEventListener("hashchange", route);
 
 /* ---------------- helpers ---------------- */
 
+/** Escape text for safe use inside HTML. */
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
