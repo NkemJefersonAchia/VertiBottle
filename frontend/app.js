@@ -371,6 +371,7 @@ async function handleResponse(path, res) {
 
 /* ---------------- auth ---------------- */
 
+/** Show the sign-in screen and hide the app. */
 function showLogin() {
   document.getElementById("login-screen").classList.remove("hidden");
   document.getElementById("app").classList.add("hidden");
