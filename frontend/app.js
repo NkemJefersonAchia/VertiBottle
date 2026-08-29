@@ -328,6 +328,7 @@ async function flushOutbox() {
 }
 window.addEventListener("online", flushOutbox);
 
+/** Call the API with the bearer token and return the parsed JSON. Farm-log POSTs made offline are queued and return the body with queued: true. */
 async function api(path, options = {}) {
   let res;
   try {
