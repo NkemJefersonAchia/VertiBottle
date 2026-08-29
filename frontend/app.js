@@ -388,6 +388,7 @@ function showApp() {
   route();
 }
 
+/** Forget the session and any offline API copies, then show the sign-in screen. */
 function logout() {
   token = null; me = null;
   localStorage.removeItem("vb_token");
