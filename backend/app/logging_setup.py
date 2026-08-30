@@ -15,6 +15,7 @@ from .request_id import current_request_id
 
 
 class RequestIdFilter(logging.Filter):
+    """Adds the current request id to each log record."""
     def filter(self, record: logging.LogRecord) -> bool:
         """Stamp the current request id on every record, or "-" outside a request."""
         record.request_id = current_request_id() or "-"
