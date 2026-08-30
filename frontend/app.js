@@ -1312,6 +1312,7 @@ function wireRibbon(view, refresh) {
 
 /* ---------------- alerts view ---------------- */
 
+/** The alerts page with filters and acknowledge/close actions. */
 async function renderAlerts(view) {
   const all = await api("/alerts?limit=100");
   const active = all.filter((a) =>
