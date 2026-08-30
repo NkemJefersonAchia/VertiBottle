@@ -1481,6 +1481,7 @@ function isLocked(user) {
   return user.locked_until && new Date(user.locked_until) > new Date();
 }
 
+/** The admin page: sites, users, nodes, webhooks, crops, outbox and audit trail. */
 async function renderAdmin(view) {
   if (me.role !== "admin") { view.innerHTML = `<p class="empty">${t("admin_only")}</p>`; return; }
 
