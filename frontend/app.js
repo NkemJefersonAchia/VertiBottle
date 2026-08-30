@@ -884,6 +884,7 @@ async function renderOrgReport(view, month) {
       <tfoot>${row(r.totals, `<b>${t("rp_total")}</b>`)}</tfoot></table>`;
 }
 
+/** One site's printable monthly report. */
 async function renderReport(view, siteId, month) {
   const r = await api(`/sites/${siteId}/report?month=${month}`);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
