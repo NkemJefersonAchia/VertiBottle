@@ -957,6 +957,7 @@ async function renderNotes(el, siteId) {
   }));
 }
 
+/** The five-day forecast with any heat or rain warnings. */
 async function renderWeather(el, siteId) {
   const wx = await api(`/sites/${siteId}/weather`).catch(() => null);
   if (!wx || !wx.available) { el.innerHTML = ""; return; }
