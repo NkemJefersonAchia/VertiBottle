@@ -1293,6 +1293,7 @@ function buildRibbon(alerts) {
     </div>`;
 }
 
+/** Hook up the ribbon's acknowledge button. */
 function wireRibbon(view, refresh) {
   const btn = view.querySelector(".alert-ribbon .ack-btn");
   if (!btn) return;
