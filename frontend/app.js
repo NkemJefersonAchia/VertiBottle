@@ -696,6 +696,7 @@ const bandPlugin = {
   },
 };
 
+/** One site: live farm view, readings, charts, equipment, weather, notes and the farm log. */
 async function renderSite(view, siteId) {
   const [site, series, alerts, trends] = await Promise.all([
     api(`/sites/${siteId}`),
