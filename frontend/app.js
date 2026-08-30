@@ -1269,6 +1269,7 @@ async function renderAnalytics(view) {
     </table>` : `<p class="muted">${t("an_none")}</p>`}`;
 }
 
+/** The alert ribbon for the most urgent live alert, or nothing when all is well. */
 function buildRibbon(alerts) {
   const live = alerts.filter((a) =>
     ["alert_raised", "notification_sent", "acknowledged", "watch"].includes(a.state));
