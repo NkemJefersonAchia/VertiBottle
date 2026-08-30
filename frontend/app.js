@@ -1252,6 +1252,7 @@ async function renderProfile(view) {
   }));
 }
 
+/** Alert response times and trend warnings across sites. */
 async function renderAnalytics(view) {
   const rows = await api("/analytics/alerts?days=30");
   const mins = (v) => (v == null ? "—" : `${v} ${t("an_min")}`);
