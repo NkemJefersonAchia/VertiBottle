@@ -643,6 +643,7 @@ function renderSiteMap(el, sites) {
     ${missing ? `<p class="muted">${t("map_none").replace("{n}", missing)}</p>` : ""}`;
 }
 
+/** The overview: a card per site, the user's own site first, and the site map. */
 async function renderOverview(view) {
   const sites = await api("/sites");
   const mySite = me.site_id;
