@@ -977,6 +977,7 @@ function hhmm(minutes) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** Equipment cards with state, weekly on-time, schedule and a switch button. */
 async function renderEquipment(el, siteId) {
   const [items, runtime] = await Promise.all([api(`/sites/${siteId}/actuators`),
     api(`/sites/${siteId}/actuators/runtime?days=7`)]);
