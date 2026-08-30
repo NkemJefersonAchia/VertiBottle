@@ -972,6 +972,7 @@ async function renderWeather(el, siteId) {
       <div class="muted">${d.rain_mm ? `${d.rain_mm} mm` : "—"}</div></div>`).join("")}</div>`;
 }
 
+/** Minutes after midnight as HH:MM. */
 function hhmm(minutes) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
