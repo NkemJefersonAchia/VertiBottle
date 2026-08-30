@@ -834,6 +834,7 @@ async function renderNodeLabel(view, siteId, nodeId) {
     </div>`;
 }
 
+/** Two sites' month side by side. */
 async function renderCompare(view, a, b) {
   const month = new Date().toISOString().slice(0, 7);
   const [sites, ra, rb] = await Promise.all([api("/sites"),
