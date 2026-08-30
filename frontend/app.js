@@ -928,6 +928,7 @@ async function shrinkPhoto(file, max = 800) {
   return null;
 }
 
+/** The site's latest handover notes and the form to post one. */
 async function renderNotes(el, siteId) {
   const notes = await api(`/sites/${siteId}/notes?limit=5`);
   el.innerHTML = `<h2>${t("nt_title")}</h2>
