@@ -1170,6 +1170,7 @@ async function renderFarmLog(el, siteId, cropName) {
   submit("#dosing-form", "dosings", "amount");
 }
 
+/** Your profile, password, sessions and API tokens. */
 async function renderProfile(view) {
   const [user, sessions] = await Promise.all([api("/auth/me"), api("/auth/sessions")]);
   const hours = (sel) => [`<option value="">${t("pf_none")}</option>`]
