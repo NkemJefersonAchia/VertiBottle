@@ -999,6 +999,7 @@ async function renderEquipment(el, siteId) {
   }));
 }
 
+/** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
   const [harvests, dosings, batches, tasks, stock, money, water, waterSum] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
