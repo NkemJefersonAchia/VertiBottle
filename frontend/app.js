@@ -1476,6 +1476,7 @@ function renderUssd(view) {
 
 /* ---------------- admin ---------------- */
 
+/** True while the account is inside a lockout window. */
 function isLocked(user) {
   return user.locked_until && new Date(user.locked_until) > new Date();
 }
