@@ -1385,6 +1385,7 @@ const USSD_DEMO_OPERATORS = [
   { phone: "+237650000002", label: "Falmata · FR · Makabay", lang: "fr" },
 ];
 
+/** The USSD phone simulator. */
 function renderUssd(view) {
   const defaultOp = USSD_DEMO_OPERATORS.find((o) => o.lang === lang) || USSD_DEMO_OPERATORS[0];
   view.innerHTML = `
