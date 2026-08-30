@@ -864,6 +864,7 @@ async function download(url, filename) {
   URL.revokeObjectURL(href);
 }
 
+/** The network report: every site's month and the totals. */
 async function renderOrgReport(view, month) {
   const r = await api(`/report?month=${month}`);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
