@@ -120,6 +120,7 @@ def change_password(body: PasswordChange, request: Request,
 
 
 class SessionOut(BaseModel):
+    """A signed-in session or API token, shown by its first characters only."""
     id: str  # first 8 characters of the token; the token itself is never shown
     created_at: datetime
     current: bool
