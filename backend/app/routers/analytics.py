@@ -59,6 +59,7 @@ def alert_stats(days: int = Query(30, ge=1, le=366), db: Session = Depends(get_d
 
 
 class Trend(BaseModel):
+    """Which way a parameter is heading and how soon it may leave its band."""
     parameter: Parameter
     latest: float | None
     slope_per_hour: float | None
