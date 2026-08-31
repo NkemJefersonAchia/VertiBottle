@@ -289,6 +289,7 @@ class SiteThreshold(Base):
 
 
 class SensorNode(Base):
+    """A device at a site that sends readings and runs equipment."""
     __tablename__ = "sensor_nodes"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
