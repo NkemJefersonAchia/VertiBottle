@@ -206,6 +206,7 @@ EC_STAGE_FACTOR = {"seedling": 0.5, "vegetative": 0.8}
 
 
 class Site(Base):
+    """A farm, with its crop, nodes, operators and any band overrides."""
     __tablename__ = "sites"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
