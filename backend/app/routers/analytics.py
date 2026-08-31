@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
 
 
 class SiteAlertStats(BaseModel):
+    """A site's alert count and response times."""
     site_id: str
     site_name: str
     alerts: int
