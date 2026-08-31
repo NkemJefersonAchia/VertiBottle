@@ -51,6 +51,7 @@ def new_id() -> str:
 
 
 class Base(DeclarativeBase):
+    """Base class for every table."""
     pass
 
 
