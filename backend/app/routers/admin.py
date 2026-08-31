@@ -200,6 +200,7 @@ def unlock_user(user_id: str, db: Session = Depends(get_db), user: User = ADMIN_
 
 
 class WebhookIn(BaseModel):
+    """An HTTPS address to send events to."""
     url: str = Field(pattern=r"^https://", max_length=500)
 
 
