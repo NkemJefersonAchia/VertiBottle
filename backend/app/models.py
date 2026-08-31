@@ -96,6 +96,7 @@ class AlertState(enum.StrEnum):
 
 
 class Channel(enum.StrEnum):
+    """How a notification reaches someone."""
     dashboard = "dashboard"
     email = "email"
     sms = "sms"
