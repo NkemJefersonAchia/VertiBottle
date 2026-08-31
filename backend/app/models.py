@@ -85,6 +85,7 @@ class AlertState(enum.StrEnum):
     # Full lifecycle from the SRS state machine diagram. `normal` never
     # appears on a persisted Alert row (no alert exists while readings are
     # in band); it exists here so the state machine module can name it.
+    """Where an alert is in its lifecycle."""
     normal = "normal"
     watch = "watch"
     alert_raised = "alert_raised"
