@@ -55,6 +55,7 @@ class SwitchIn(BaseModel):
 
 
 class ActuatorOut(BaseModel):
+    """A piece of equipment and its current state."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     node_id: str
