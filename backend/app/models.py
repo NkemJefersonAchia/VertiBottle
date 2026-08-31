@@ -71,6 +71,7 @@ class SiteType(enum.StrEnum):
 
 
 class Parameter(enum.StrEnum):
+    """What a sensor measures."""
     ph = "ph"
     ec = "ec"
     water_temp = "water_temp"
