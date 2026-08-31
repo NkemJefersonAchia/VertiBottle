@@ -205,6 +205,7 @@ class WebhookIn(BaseModel):
 
 
 class WebhookOut(BaseModel):
+    """A registered webhook and how its last delivery went."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     url: str
