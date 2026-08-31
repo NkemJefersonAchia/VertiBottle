@@ -65,6 +65,7 @@ class Role(enum.StrEnum):
 
 
 class SiteType(enum.StrEnum):
+    """Whether a site is a school or a community farm."""
     school = "school"
     community = "community"
 
