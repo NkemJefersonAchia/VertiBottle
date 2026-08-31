@@ -17,6 +17,7 @@ log = logging.getLogger("vertibottle.providers")
 
 
 class Provider(Protocol):
+    """Anything that can deliver a message and report how it went."""
     def send(self, recipient: str, message: str, subject: str = "") -> str: ...
 
 
