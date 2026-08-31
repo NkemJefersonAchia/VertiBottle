@@ -162,6 +162,7 @@ class RuleIn(BaseModel):
 
 
 class RuleOut(RuleIn):
+    """A saved equipment rule."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     actuator_id: str
