@@ -601,6 +601,7 @@ class Dosing(Base):
 
 
 class Alert(Base):
+    """One parameter out of band at one site, from first watch to close."""
     __tablename__ = "alerts"
     # Open-alert lookups (rule engine, overview, sweeps) filter by site and state.
     __table_args__ = (Index("ix_alerts_site_state", "site_id", "state"),
