@@ -27,6 +27,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/actuators", tags=["actuators"
 
 
 class ActuatorIn(BaseModel):
+    """A pump, valve, light or fan to add to a node."""
     node_id: str
     kind: Literal["pump", "valve", "light", "fan"]
     label: str = Field(min_length=1, max_length=64)
