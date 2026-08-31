@@ -155,6 +155,7 @@ def switch(site_id: str, actuator_id: str, body: SwitchIn, db: Session = Depends
 
 
 class RuleIn(BaseModel):
+    """Switch equipment when a parameter goes low or high."""
     parameter: Parameter
     when: Literal["low", "high"]
     turn_on: bool = True
