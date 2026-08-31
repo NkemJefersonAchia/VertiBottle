@@ -630,6 +630,7 @@ class Alert(Base):
 
 
 class Notification(Base):
+    """One message about an alert, to one person on one channel."""
     __tablename__ = "notifications"
     # The banner feed: a user's unread notifications, newest first.
     __table_args__ = (Index("ix_notifications_recipient_read", "recipient", "read"),
