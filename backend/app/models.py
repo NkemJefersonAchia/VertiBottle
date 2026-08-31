@@ -116,6 +116,7 @@ class Organisation(Base):
 
 
 class User(Base):
+    """A person who signs in: operator, coordinator, agronomist or admin."""
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
