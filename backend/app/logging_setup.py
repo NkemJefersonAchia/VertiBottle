@@ -25,6 +25,7 @@ class RequestIdFilter(logging.Filter):
 class JsonFormatter(logging.Formatter):
     # Attributes every LogRecord has; anything else was passed via `extra=`
     # and is worth emitting as its own field.
+    """Formats each log record as one JSON line."""
     _STANDARD = set(vars(logging.makeLogRecord({}))) | {"message", "asctime", "request_id"}
 
     def format(self, record: logging.LogRecord) -> str:
