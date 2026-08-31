@@ -140,6 +140,7 @@ def list_sessions(request: Request, user: User = Depends(current_user),
 
 
 class ApiTokenIn(BaseModel):
+    """A named API token and how many days it lasts."""
     name: str = Field(min_length=1, max_length=64)
     days: int | None = Field(90, ge=1, le=3650)  # None = never expires
 
