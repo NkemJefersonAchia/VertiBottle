@@ -16,6 +16,7 @@ MAX_LIMIT = 1000
 
 @dataclass(frozen=True)
 class Page:
+    """A limit and offset taken from the query string."""
     limit: int
     offset: int
 
