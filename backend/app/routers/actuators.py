@@ -48,6 +48,7 @@ class ScheduleIn(BaseModel):
 
 
 class SwitchIn(BaseModel):
+    """A manual switch, which holds off the schedule for some minutes."""
     on: bool
     # Manual control holds off the schedule for this long.
     minutes: int = Field(60, ge=1, le=24 * 60)
