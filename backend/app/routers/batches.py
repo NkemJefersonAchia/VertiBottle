@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/batches", tags=["batches"])
 
 
 class BatchIn(BaseModel):
+    """A new planting."""
     crop_name: str = Field(min_length=1, max_length=64)
     plants: int = Field(gt=0, le=100000)
     planted_on: datetime | None = None
