@@ -56,6 +56,7 @@ class Base(DeclarativeBase):
 
 
 class Role(enum.StrEnum):
+    """What a user is allowed to do."""
     school_operator = "school_operator"
     cb_operator = "cb_operator"
     coordinator = "coordinator"
