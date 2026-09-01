@@ -35,6 +35,7 @@ class StockAdjust(BaseModel):
 
 
 class StockOut(StockIn):
+    """A stock item and whether it is running low."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     low: bool
