@@ -51,6 +51,7 @@ class CostOut(CostIn):
 
 
 class Profit(BaseModel):
+    """Revenue, costs and profit over a period, broken down by crop and category."""
     days: int
     revenue: int
     costs: int
