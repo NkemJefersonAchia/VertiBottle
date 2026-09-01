@@ -27,6 +27,7 @@ class BatchIn(BaseModel):
 
 
 class BatchUpdate(BaseModel):
+    """Changes to a batch's status, timing or notes."""
     status: Literal["growing", "harvested", "failed"] | None = None
     days_to_harvest: int | None = Field(None, ge=1, le=730)
     notes: str | None = Field(None, max_length=500)
