@@ -20,6 +20,7 @@ Unit = Literal["ml", "l", "g", "kg", "pcs"]
 
 
 class StockIn(BaseModel):
+    """A supply to keep track of and when to reorder it."""
     name: str = Field(min_length=1, max_length=64)
     kind: Literal["nutrient", "seed", "other"] = "nutrient"
     unit: Unit = "ml"
