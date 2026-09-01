@@ -27,6 +27,7 @@ class NoteIn(BaseModel):
 
 
 class NoteOut(BaseModel):
+    """A saved note and who wrote it."""
     id: str
     body: str
     pinned: bool
