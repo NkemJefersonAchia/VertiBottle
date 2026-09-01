@@ -44,6 +44,7 @@ class CostIn(BaseModel):
 
 
 class CostOut(CostIn):
+    """A recorded cost."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     spent_on: datetime
