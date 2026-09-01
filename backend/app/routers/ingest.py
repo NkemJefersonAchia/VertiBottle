@@ -64,6 +64,7 @@ def ingest_readings(body: IngestBatch, node: SensorNode = Depends(current_node),
 
 
 class NodeCommand(BaseModel):
+    """An instruction to switch one output on a node."""
     id: str
     channel: int
     on: bool
