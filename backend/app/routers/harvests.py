@@ -75,6 +75,7 @@ def delete_harvest(site_id: str, harvest_id: str, db: Session = Depends(get_db),
 
 
 class YieldSummary(BaseModel):
+    """How many harvests and kilograms a crop has given."""
     crop_name: str
     harvests: int
     total_kg: float
