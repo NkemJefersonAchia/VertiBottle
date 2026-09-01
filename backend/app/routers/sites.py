@@ -386,6 +386,7 @@ def site_weather(site_id: str, db: Session = Depends(get_db),
 
 
 class PauseIn(BaseModel):
+    """How long to pause a site's alerts."""
     minutes: int = Field(ge=5, le=24 * 60)
 
 
