@@ -19,6 +19,7 @@ PHOTO_MAX_BYTES = 300_000
 
 
 class NoteIn(BaseModel):
+    """A handover note, optionally pinned and with a photo."""
     body: str = Field(min_length=1, max_length=2000)
     pinned: bool = False
     photo: str | None = Field(None, max_length=PHOTO_MAX_BYTES,
