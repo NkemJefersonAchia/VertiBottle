@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/dosings", tags=["dosings"])
 
 
 class DosingIn(BaseModel):
+    """A nutrient or pH dose added to the water."""
     product: str = Field(min_length=1, max_length=64)
     amount: float = Field(gt=0, le=100000)
     unit: Literal["ml", "l", "g", "kg"] = "ml"
