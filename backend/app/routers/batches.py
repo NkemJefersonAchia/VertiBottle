@@ -34,6 +34,7 @@ class BatchUpdate(BaseModel):
 
 
 class BatchOut(BaseModel):
+    """A batch with its stage and expected harvest date."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     crop_name: str
