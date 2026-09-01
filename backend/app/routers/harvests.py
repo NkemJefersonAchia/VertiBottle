@@ -26,6 +26,7 @@ class HarvestIn(BaseModel):
 
 
 class HarvestOut(HarvestIn):
+    """A recorded harvest."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     harvested_on: datetime
