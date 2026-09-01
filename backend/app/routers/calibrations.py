@@ -25,6 +25,7 @@ class CalibrationIn(BaseModel):
 
 
 class CalibrationOut(CalibrationIn):
+    """A saved calibration and the offset it gives."""
     id: str
     offset: float
     done_at: datetime
