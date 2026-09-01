@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/tasks", tags=["tasks"])
 
 
 class TaskIn(BaseModel):
+    """A one-off or recurring job."""
     title: str = Field(min_length=1, max_length=120)
     every_days: int | None = Field(None, ge=1, le=365)
     due_on: datetime | None = None
