@@ -27,6 +27,7 @@ class DosingIn(BaseModel):
 
 
 class DosingOut(DosingIn):
+    """A recorded dose."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     dosed_at: datetime
