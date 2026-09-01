@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/harvests", tags=["harvests"])
 
 
 class HarvestIn(BaseModel):
+    """Produce picked."""
     crop_name: str = Field(min_length=1, max_length=64)
     quantity_kg: float = Field(gt=0, le=100000)
     harvested_on: datetime | None = None
