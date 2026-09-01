@@ -36,6 +36,7 @@ class SaleOut(SaleIn):
 
 
 class CostIn(BaseModel):
+    """Money spent."""
     category: Category
     amount: int = Field(gt=0, le=10**9)
     note: str | None = Field(None, max_length=200)
