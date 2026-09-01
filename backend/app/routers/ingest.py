@@ -71,6 +71,7 @@ class NodeCommand(BaseModel):
 
 
 class HeartbeatReply(BaseModel):
+    """Commands waiting for the node."""
     commands: list[NodeCommand] = []
 
 
