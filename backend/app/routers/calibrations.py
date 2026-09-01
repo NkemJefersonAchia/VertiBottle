@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/nodes/{node_id}/calibrations"
 
 
 class CalibrationIn(BaseModel):
+    """A probe checked against a reference solution."""
     parameter: Parameter
     reference_value: float = Field(allow_inf_nan=False)  # e.g. the pH 7.00 buffer
     measured_value: float = Field(allow_inf_nan=False)   # what the probe read in it
