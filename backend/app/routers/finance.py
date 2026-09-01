@@ -29,6 +29,7 @@ class SaleIn(BaseModel):
 
 
 class SaleOut(SaleIn):
+    """A recorded sale."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     sold_on: datetime
