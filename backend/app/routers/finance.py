@@ -20,6 +20,7 @@ Category = Literal["nutrients", "seeds", "equipment", "labour", "power", "other"
 
 
 class SaleIn(BaseModel):
+    """Produce sold."""
     crop_name: str = Field(min_length=1, max_length=64)
     quantity_kg: float = Field(gt=0, le=100000)
     amount: int = Field(ge=0, le=10**9)
