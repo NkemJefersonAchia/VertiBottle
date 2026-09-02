@@ -59,6 +59,7 @@ class LoginResponse(BaseModel):
 
 
 class CropProfileOut(BaseModel):
+    """A crop's target bands."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     crop_name: str
