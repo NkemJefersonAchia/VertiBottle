@@ -247,6 +247,7 @@ class AlertOut(BaseModel):
 
 
 class NotificationOut(BaseModel):
+    """A notification as the API shows it."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     alert_id: str
