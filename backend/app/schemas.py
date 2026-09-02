@@ -53,6 +53,7 @@ class UserOut(BaseModel):
 
 
 class LoginResponse(BaseModel):
+    """A new session token and who it belongs to."""
     token: str
     user: UserOut
 
