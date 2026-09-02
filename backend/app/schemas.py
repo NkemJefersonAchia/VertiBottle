@@ -281,6 +281,7 @@ class AuditEntry(BaseModel):
 
 
 class NodeCreate(BaseModel):
+    """A new node for a site."""
     label: str = Field(min_length=1, max_length=64)
     connectivity: Connectivity = "wifi"
 
