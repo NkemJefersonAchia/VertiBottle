@@ -139,6 +139,7 @@ class SiteCreate(BaseModel):
 
 
 class SiteUpdate(BaseModel):
+    """Changes to a site's name, place, type or coordinates."""
     name: PlaceName | None = None
     location: PlaceName | None = None
     site_type: SiteType | None = None
