@@ -23,6 +23,7 @@ class TopUpIn(BaseModel):
 
 
 class TopUpOut(BaseModel):
+    """A recorded top-up."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     litres: float
