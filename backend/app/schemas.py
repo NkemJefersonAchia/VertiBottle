@@ -214,6 +214,7 @@ class ReadingPoint(BaseModel):
 
 
 class ParameterSeries(BaseModel):
+    """A parameter's band, latest value and recent points."""
     parameter: Parameter
     band_min: float
     band_max: float
