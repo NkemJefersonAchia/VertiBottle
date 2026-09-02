@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/v1/sites/{site_id}/water", tags=["water"])
 
 
 class TopUpIn(BaseModel):
+    """Water added to the reservoir."""
     litres: float = Field(gt=0, le=100000)
     topped_on: datetime | None = None
 
