@@ -119,6 +119,7 @@ class SiteBands(BaseModel):
 
 
 class SiteDetail(SiteCard):
+    """Everything the site page needs: card, crop, bands, nodes and operators."""
     crop_profile: CropProfileOut
     thresholds: SiteBands
     nodes: list["NodeOut"] = []
