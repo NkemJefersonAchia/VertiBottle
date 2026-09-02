@@ -327,6 +327,7 @@ class UssdRequest(BaseModel):
 
 
 class UssdResponse(BaseModel):
+    """What the phone shows and whether the session ends."""
     message: str  # what the phone screen shows (<= 182 chars, SRS 2.5)
     end: bool     # True = session terminated (CON/END in aggregator terms)
 
