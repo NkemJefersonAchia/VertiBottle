@@ -333,6 +333,7 @@ class UssdResponse(BaseModel):
 
 
 class OperatorCreate(BaseModel):
+    """A new user account."""
     username: Username
     password: Password
     name: DisplayName
