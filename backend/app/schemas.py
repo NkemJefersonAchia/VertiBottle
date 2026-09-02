@@ -225,6 +225,7 @@ class ParameterSeries(BaseModel):
 
 
 class AlertOut(BaseModel):
+    """An alert as the API shows it."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     site_id: str
