@@ -29,6 +29,7 @@ Language = Literal["en", "fr"]
 class LoginRequest(BaseModel):
     # Only upper bounds here: a too-short or unknown username must still get
     # the generic 401, not a 422 that would reveal the account rules.
+    """A username and password."""
     username: str = Field(max_length=64)
     password: str = Field(max_length=128)
 
