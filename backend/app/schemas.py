@@ -208,6 +208,7 @@ class ThresholdUpdate(BaseModel):
 
 
 class ReadingPoint(BaseModel):
+    """One reading on a chart."""
     ts: datetime
     value: float
 
