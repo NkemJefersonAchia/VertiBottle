@@ -25,6 +25,7 @@ class TaskIn(BaseModel):
 
 
 class TaskOut(BaseModel):
+    """A task and whether it is overdue."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     title: str
