@@ -287,6 +287,7 @@ class NodeCreate(BaseModel):
 
 
 class NodeOut(BaseModel):
+    """A node, with only the prefix of its key."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     label: str
