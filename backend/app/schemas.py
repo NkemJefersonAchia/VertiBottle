@@ -270,6 +270,7 @@ class NotificationOut(BaseModel):
 
 
 class AuditEntry(BaseModel):
+    """One line of the audit trail."""
     model_config = ConfigDict(from_attributes=True)
     id: int
     ts: datetime
