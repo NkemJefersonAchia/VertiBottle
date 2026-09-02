@@ -35,6 +35,7 @@ class LoginRequest(BaseModel):
 
 
 class UserOut(BaseModel):
+    """A user as the API shows them."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     username: str
