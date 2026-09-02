@@ -130,6 +130,7 @@ Connectivity = Literal["wifi", "gsm"]
 
 
 class SiteCreate(BaseModel):
+    """A new site to register."""
     name: PlaceName
     site_type: SiteType
     location: PlaceName
