@@ -304,6 +304,7 @@ class NodeKey(BaseModel):
 
 
 class NodeHealth(BaseModel):
+    """A node's last contact, battery and signal."""
     site_id: str
     site_name: str
     node_id: str
