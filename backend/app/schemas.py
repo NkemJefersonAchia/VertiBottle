@@ -298,6 +298,7 @@ class NodeOut(BaseModel):
 
 
 class NodeKey(BaseModel):
+    """A freshly issued device key, shown once."""
     node_id: str
     device_key: str  # shown exactly once
 
