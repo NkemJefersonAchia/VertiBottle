@@ -59,6 +59,7 @@ def engine():
 
 @pytest.fixture()
 def SessionFactory(engine):
+    """Sessions bound to the test database."""
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
