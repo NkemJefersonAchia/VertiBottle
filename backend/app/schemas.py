@@ -385,6 +385,7 @@ class IngestBatch(BaseModel):
 
 
 class IngestRejection(BaseModel):
+    """Which reading in a batch was refused, and why."""
     index: int
     reason: str
 
