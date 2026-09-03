@@ -404,6 +404,7 @@ class Heartbeat(BaseModel):
 
 
 class RollupPoint(BaseModel):
+    """Count, min, max and mean for one hour or day."""
     model_config = ConfigDict(from_attributes=True)
     bucket: datetime
     count: int
