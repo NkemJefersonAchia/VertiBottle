@@ -421,6 +421,7 @@ class RollupSeries(BaseModel):
 
 
 class ParameterSummary(BaseModel):
+    """A parameter's count, min, max and mean against its band."""
     parameter: Parameter
     count: int
     min: float | None
