@@ -73,6 +73,7 @@ def db(SessionFactory):
 
 @pytest.fixture()
 def seeded_db(db):
+    """A session with the pilot sites, crops and users loaded."""
     seed(db)
     return db
 
