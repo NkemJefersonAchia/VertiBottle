@@ -184,6 +184,7 @@ class ChannelSim:
 
 
 class Simulator:
+    """Writes plausible readings for nodes that have no real hardware."""
     def __init__(self) -> None:
         self.channels: dict[tuple[str, str], ChannelSim] = {}
         self._sustained: set[tuple[str, str]] = set()
