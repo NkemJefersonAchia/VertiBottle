@@ -380,6 +380,7 @@ class IngestReading(BaseModel):
 
 
 class IngestBatch(BaseModel):
+    """Up to 200 readings sent together."""
     readings: list[IngestReading] = Field(min_length=1, max_length=200)
 
 
