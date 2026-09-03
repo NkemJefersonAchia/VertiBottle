@@ -83,6 +83,7 @@ def client(SessionFactory, seeded_db):
     """TestClient wired to the seeded SQLite database."""
 
     def override_get_db():
+        """Give each request its own session on the test database."""
         session = SessionFactory()
         try:
             yield session
