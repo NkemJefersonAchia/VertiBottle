@@ -46,6 +46,7 @@ from app.seed import seed  # noqa: E402
 
 @pytest.fixture()
 def engine():
+    """A fresh in-memory SQLite database with every table, shared across threads."""
     eng = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
