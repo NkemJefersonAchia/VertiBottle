@@ -414,6 +414,7 @@ class RollupPoint(BaseModel):
 
 
 class RollupSeries(BaseModel):
+    """A parameter's hourly or daily rollups."""
     parameter: Parameter
     period: str
     points: list[RollupPoint]
