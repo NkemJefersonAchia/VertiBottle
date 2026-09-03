@@ -65,6 +65,7 @@ def SessionFactory(engine):
 
 @pytest.fixture()
 def db(SessionFactory):
+    """An empty database session, closed after the test."""
     session = SessionFactory()
     yield session
     session.close()
