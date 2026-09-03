@@ -96,6 +96,7 @@ def client(SessionFactory, seeded_db):
 
 
 def login(client, username, password="demo1234"):
+    """Sign in and return the session token, failing the test if sign-in fails."""
     res = client.post("/api/v1/auth/login",
                       json={"username": username, "password": password})
     assert res.status_code == 200, res.text
