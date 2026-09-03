@@ -371,6 +371,7 @@ class OperatorUpdate(BaseModel):
 # --- device ingestion -----------------------------------------------------
 
 class IngestReading(BaseModel):
+    """One reading sent by a node."""
     parameter: Parameter
     # allow_inf_nan=False: a probe glitch that sends NaN must never be
     # stored, it would poison every chart and comparison downstream.
