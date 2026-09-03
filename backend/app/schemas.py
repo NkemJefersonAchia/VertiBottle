@@ -432,6 +432,7 @@ class ParameterSummary(BaseModel):
 
 
 class PasswordChange(BaseModel):
+    """The current password and the new one."""
     current_password: str = Field(max_length=128)
     new_password: Password
 
