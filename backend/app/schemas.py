@@ -357,6 +357,7 @@ class OperatorCreate(BaseModel):
 
 
 class OperatorUpdate(BaseModel):
+    """Changes to a user's site, contact details or preferences."""
     site_id: str | None = None
     phone: Phone | None = None
     email: Email | None = None
