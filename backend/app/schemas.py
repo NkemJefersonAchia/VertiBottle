@@ -391,6 +391,7 @@ class IngestRejection(BaseModel):
 
 
 class IngestResult(BaseModel):
+    """How many readings were stored and which were refused."""
     accepted: int
     rejected: list[IngestRejection] = []
 
