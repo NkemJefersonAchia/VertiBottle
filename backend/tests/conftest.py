@@ -110,6 +110,7 @@ def auth(token):
 
 @pytest.fixture()
 def admin_token(client):
+    """A token for the admin user."""
     return login(client, "admin")
 
 
