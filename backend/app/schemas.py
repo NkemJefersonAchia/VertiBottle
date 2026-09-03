@@ -397,6 +397,7 @@ class IngestResult(BaseModel):
 
 
 class Heartbeat(BaseModel):
+    """A node checking in with its battery, signal and firmware."""
     battery_pct: float | None = Field(None, ge=0, le=100)
     rssi_dbm: int | None = Field(None, ge=-130, le=0)
     firmware: str | None = Field(None, max_length=32)
