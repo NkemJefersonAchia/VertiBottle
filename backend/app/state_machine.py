@@ -35,6 +35,7 @@ TRANSITIONS: dict[AlertState, set[AlertState]] = {
 
 
 class IllegalTransition(Exception):
+    """Raised when an alert is moved to a state it cannot reach from where it is."""
     pass
 
 
