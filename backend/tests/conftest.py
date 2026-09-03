@@ -104,6 +104,7 @@ def login(client, username, password="demo1234"):
 
 
 def auth(token):
+    """The Authorization header for a token."""
     return {"Authorization": f"Bearer {token}"}
 
 
