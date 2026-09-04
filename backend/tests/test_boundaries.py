@@ -16,6 +16,7 @@ EPS = 1e-9
 
 
 def _evaluate(db, site, value):
+    """Evaluate a pH reading of this value at the site."""
     r = Reading(site_id=site.id, node_id=site.sensor_node.id,
                 parameter=Parameter.ph, value=value)
     db.add(r)
