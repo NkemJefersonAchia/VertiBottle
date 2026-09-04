@@ -128,6 +128,7 @@ def school_op_token(client):
 
 @pytest.fixture()
 def agronomist_token(client):
+    """A token for the agronomist."""
     return login(client, "agronomist")
 
 
