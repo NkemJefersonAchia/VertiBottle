@@ -4,6 +4,7 @@ from app.config import Settings
 
 
 def resolve(url: str) -> str:
+    """The database URL these settings would actually use."""
     return Settings(DATABASE_URL=url).resolved_database_url()
 
 
