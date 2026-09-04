@@ -114,6 +114,7 @@ def test_logout_requires_a_valid_token(client):
 
 
 def _bad_login(client, username="school_op"):
+    """Try to sign in with a wrong password."""
     return client.post("/api/v1/auth/login",
                        json={"username": username, "password": "wrong-password"})
 
