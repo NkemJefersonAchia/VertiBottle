@@ -116,6 +116,7 @@ def admin_token(client):
 
 @pytest.fixture()
 def coordinator_token(client):
+    """A token for the coordinator."""
     return login(client, "coordinator")
 
 
