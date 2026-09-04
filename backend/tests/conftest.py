@@ -133,6 +133,7 @@ def agronomist_token(client):
 
 
 def get_site(db, name_fragment: str) -> Site:
+    """The first site whose name contains the fragment."""
     return next(s for s in db.query(Site).all() if name_fragment in s.name)
 
 
