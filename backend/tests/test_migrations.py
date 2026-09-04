@@ -19,6 +19,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 
 
 def _alembic_config(connection) -> Config:
+    """An Alembic config that runs on the given connection."""
     cfg = Config(str(BACKEND / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     cfg.attributes["connection"] = connection
