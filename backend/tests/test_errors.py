@@ -46,6 +46,7 @@ def test_unexpected_errors_are_logged_and_hidden(client, admin_token, monkeypatc
     from app.routers import sites
 
     def boom(*args, **kwargs):
+        """Fail with a message the client must never see."""
         raise RuntimeError("secret internals")
 
     monkeypatch.setattr(sites, "_open_alerts_by_site", boom)
