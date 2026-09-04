@@ -4,6 +4,7 @@ from app.models import Channel
 
 class Boom:
     def send(self, recipient, message, subject=""):
+        """Always fail, like a mail server that is down."""
         raise RuntimeError("smtp down")
 
 
