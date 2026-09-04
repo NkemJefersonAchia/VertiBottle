@@ -88,6 +88,7 @@ def test_implausible_values_are_rejected_individually(client, device, seeded_db)
 
 
 def _iso(delta_seconds=0):
+    """An ISO timestamp this many seconds from now."""
     from datetime import timedelta
 
     from app.models import utcnow
