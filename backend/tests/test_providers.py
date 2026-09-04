@@ -14,6 +14,7 @@ class Ok:
         self.sent = []
 
     def send(self, recipient, message, subject=""):
+        """Record the recipient and report success."""
         self.sent.append(recipient)
         return "sent"
 
