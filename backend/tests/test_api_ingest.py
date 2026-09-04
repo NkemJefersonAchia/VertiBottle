@@ -16,6 +16,7 @@ def device(client, admin_token, seeded_db):
 
 
 def post(client, headers, *readings):
+    """Send readings to the ingest endpoint."""
     return client.post("/api/v1/ingest", headers=headers, json={"readings": list(readings)})
 
 
