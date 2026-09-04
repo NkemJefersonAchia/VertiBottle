@@ -117,4 +117,5 @@ def test_inactive_operator_gets_nothing(seeded_db):
 
 
 def _raised(db, site):
+    """A raised alert at the site."""
     return make_alert(db, site, state=AlertState.alert_raised)
