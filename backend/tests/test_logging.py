@@ -8,6 +8,7 @@ from app.request_id import request_id_var
 
 
 def _record(msg="hello", **extra):
+    """A log record with the request id filled in."""
     rec = logging.makeLogRecord({"name": "vertibottle.test", "levelname": "INFO",
                                  "levelno": logging.INFO, "msg": msg, **extra})
     RequestIdFilter().filter(rec)
