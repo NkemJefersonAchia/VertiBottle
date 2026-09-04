@@ -13,6 +13,7 @@ SCHOOL_PHONE = "+237650000001"  # school_op, English, site: GSS Maroua
 
 
 def dial(client, phone, text=""):
+    """Send a USSD request and check the screen fits the 182-character limit."""
     res = client.post("/api/v1/ussd", json={"phone": phone, "text": text})
     assert res.status_code == 200
     body = res.json()
