@@ -6,6 +6,7 @@ from tests.conftest import auth, get_site, login, make_alert
 
 
 def _dispatch(db, site_fragment="GSS Maroua"):
+    """Raise an alert at the site and send its notifications."""
     site = get_site(db, site_fragment)
     alert = make_alert(db, site, state=AlertState.alert_raised)
     notifier.dispatch(db, alert, site)
