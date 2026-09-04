@@ -10,6 +10,7 @@ class Boom:
 
 class Ok:
     def __init__(self):
+        """Start with nothing sent."""
         self.sent = []
 
     def send(self, recipient, message, subject=""):
