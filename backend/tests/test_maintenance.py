@@ -16,6 +16,7 @@ def test_loop_survives_a_failing_pass(SessionFactory, seeded_db, monkeypatch):
     calls = {"n": 0}
 
     def flaky(db):
+        """Fail on the first pass, then run normally."""
         calls["n"] += 1
         if calls["n"] == 1:
             raise RuntimeError("transient DB blip")
