@@ -55,6 +55,7 @@ def test_own_crop_shadows_built_in_of_the_same_name(client, admin_token, seeded_
 
 
 def _create(client, token, **overrides):
+    """Create the test crop, with any fields overridden, and return it."""
     res = client.post("/api/v1/crops", headers=auth(token), json={**CASSAVA, **overrides})
     assert res.status_code == 201
     return res.json()
