@@ -122,6 +122,7 @@ def coordinator_token(client):
 
 @pytest.fixture()
 def school_op_token(client):
+    """A token for the school operator."""
     return login(client, "school_op")
 
 
