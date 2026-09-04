@@ -138,6 +138,7 @@ def get_site(db, name_fragment: str) -> Site:
 
 
 def get_user(db, username: str) -> User:
+    """The user with this username."""
     return db.query(User).filter_by(username=username).one()
 
 
