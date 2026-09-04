@@ -4,6 +4,7 @@ from tests.conftest import auth, get_site
 
 
 def _bad(db, site):
+    """Evaluate a pH 3.0 reading at the site."""
     node = site.sensor_nodes[0]
     r = Reading(site_id=site.id, node_id=node.id, parameter=Parameter.ph, value=3.0)
     db.add(r)
