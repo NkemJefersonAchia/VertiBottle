@@ -26,6 +26,7 @@ from tests.conftest import get_site, make_alert
 
 @pytest.fixture(autouse=True)
 def deterministic():
+    """Seed the random generator so simulated values repeat."""
     random.seed(42)
 
 
