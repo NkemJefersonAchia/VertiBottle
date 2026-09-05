@@ -1,3 +1,5 @@
+"""Tests for stock levels."""
+
 from tests.conftest import auth, get_site
 
 
