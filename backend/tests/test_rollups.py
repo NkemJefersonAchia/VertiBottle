@@ -13,6 +13,7 @@ T0 = datetime(2026, 8, 3, 0, 0, tzinfo=UTC)
 
 @pytest.fixture()
 def site(seeded_db):
+    """The Maroua pilot site."""
     return get_site(seeded_db, "GSS Maroua")
 
 
