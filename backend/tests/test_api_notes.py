@@ -1,3 +1,5 @@
+"""Tests for handover notes."""
+
 from tests.conftest import auth, get_site
 
 
