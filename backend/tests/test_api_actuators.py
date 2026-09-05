@@ -1,3 +1,5 @@
+"""Tests for equipment rules and schedules."""
+
 from app.models import Command, Parameter, Reading, utcnow
 from app.rule_engine import evaluate
 from tests.conftest import auth, get_site
