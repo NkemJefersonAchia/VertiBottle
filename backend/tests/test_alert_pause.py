@@ -1,3 +1,5 @@
+"""Tests for pausing a site's alerts."""
+
 from app.models import Alert, Parameter, Reading
 from app.rule_engine import evaluate
 from tests.conftest import auth, get_site
