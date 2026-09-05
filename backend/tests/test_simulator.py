@@ -275,6 +275,7 @@ def test_run_survives_a_failing_tick(SessionFactory, seeded_db, monkeypatch):
     calls = {"n": 0}
 
     def flaky_step(db):
+        """Fail on the first step, then run normally."""
         calls["n"] += 1
         if calls["n"] == 1:
             raise RuntimeError("transient DB blip")
