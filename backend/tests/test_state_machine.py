@@ -8,6 +8,7 @@ from app.state_machine import IllegalTransition, transition
 
 
 def make_alert(state=AlertState.watch):
+    """An unsaved pH alert in the given state."""
     return Alert(
         site_id="s", parameter=Parameter.ph, state=state,
         trigger_value=4.8, band_min=5.5, band_max=6.5,
