@@ -24,6 +24,7 @@ def add(db, site, minutes, value, parameter=Parameter.ph):
 
 
 def rows(db, period):
+    """Rollup rows for a period, oldest first."""
     return db.query(ReadingRollup).filter_by(period=period).order_by(ReadingRollup.bucket).all()
 
 
