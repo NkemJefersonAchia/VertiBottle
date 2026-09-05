@@ -24,6 +24,7 @@ from app.models import (
 
 @pytest.fixture
 def db():
+    """A bare in-memory database for the rule engine tests."""
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     session = sessionmaker(bind=engine)()
