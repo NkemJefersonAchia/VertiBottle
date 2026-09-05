@@ -18,6 +18,7 @@ def site(seeded_db):
 
 
 def add(db, site, minutes, value, parameter=Parameter.ph):
+    """Add a reading this many minutes after the start time."""
     db.add(Reading(site_id=site.id, node_id=site.sensor_node.id, parameter=parameter,
                    value=value, ts=T0 + timedelta(minutes=minutes)))
 
