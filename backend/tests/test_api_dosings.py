@@ -1,3 +1,5 @@
+"""Tests for the dosing log."""
+
 from tests.conftest import auth, get_site
 
 
