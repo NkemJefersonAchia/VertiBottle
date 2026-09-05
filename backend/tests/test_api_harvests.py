@@ -1,3 +1,5 @@
+"""Tests for the harvest log and yields."""
+
 from tests.conftest import auth, get_site
 
 
