@@ -55,6 +55,7 @@ def site(db):
 
 
 def reading(db, site, value, param=Parameter.ph):
+    """Store a reading at the site and return it."""
     r = Reading(site_id=site.id, node_id=site.sensor_node.id, parameter=param, value=value)
     db.add(r)
     db.flush()
