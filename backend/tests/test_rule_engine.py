@@ -34,6 +34,7 @@ def db():
 
 @pytest.fixture
 def site(db):
+    """A lettuce site with one node."""
     crop = CropProfile(
         crop_name="lettuce",
         ph_min=5.5, ph_max=6.5, ec_min=800, ec_max=1200,
