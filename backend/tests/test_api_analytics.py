@@ -1,3 +1,5 @@
+"""Tests for alert response times and trend warnings."""
+
 from datetime import timedelta
 
 from app.models import AlertState, utcnow
