@@ -1,3 +1,5 @@
+"""Tests for sales, costs and profit."""
+
 from tests.conftest import auth, get_site
 
 
