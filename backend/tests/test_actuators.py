@@ -1,4 +1,4 @@
-
+"""Tests for equipment run time."""
 
 def test_runtime_hours_from_acked_commands(seeded_db):
     """On-time counts only between acknowledged on and off commands; a command the node never
