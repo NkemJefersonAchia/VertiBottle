@@ -1,3 +1,5 @@
+"""Tests for the monthly site and network reports."""
+
 from app.models import utcnow
 from app.simulator import Simulator
 from tests.conftest import auth, get_site
