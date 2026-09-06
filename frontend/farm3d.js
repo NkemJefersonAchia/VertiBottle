@@ -150,6 +150,7 @@ const Farm = (() => {
     scene.add(p); return p;
   }
 
+  /** The solar panel on its mast. */
   function buildSolar() {
     const g = new THREE.Group();
     g.position.set(POS.solar.x, 0, POS.solar.z);
