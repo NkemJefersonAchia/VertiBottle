@@ -1,3 +1,5 @@
+"""Tests for the daily digest."""
+
 from app import digest
 from app.models import Organisation
 
