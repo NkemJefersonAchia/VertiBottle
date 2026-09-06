@@ -303,6 +303,7 @@ const Farm = (() => {
     marker(tx, 3.62, tz, "light");
   }
 
+  /** One probe rod in the tank, with a marker keyed to its parameter. */
   function probe(x, z, color, key) {
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.1, 12), new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.6 }));
     rod.position.set(x, 1.15, z); rod.castShadow = true; scene.add(rod);
