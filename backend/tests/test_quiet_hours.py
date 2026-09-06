@@ -1,3 +1,5 @@
+"""Tests for quiet hours."""
+
 from app.models import User
 from app.notifier import in_quiet_hours
 
