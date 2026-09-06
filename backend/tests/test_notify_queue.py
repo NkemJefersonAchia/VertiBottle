@@ -1,3 +1,5 @@
+"""Tests for queued notification delivery."""
+
 from app import notifier, providers
 from app.config import settings
 from app.models import Alert, Notification, Parameter
