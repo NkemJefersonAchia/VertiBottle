@@ -143,6 +143,7 @@ const Farm = (() => {
     updateCamera();
   }
 
+  /** Add an upright metal post to the scene. */
   function post(x, y, z, h, r = 0.06, m = mat.frame()) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), m);
     p.position.set(x, y, z); p.castShadow = true;
