@@ -1,3 +1,5 @@
+"""Tests for the water log."""
+
 from tests.conftest import auth, get_site
 
 
