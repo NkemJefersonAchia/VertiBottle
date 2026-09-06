@@ -1,3 +1,5 @@
+"""Tests for SMS delivery receipts."""
+
 from app.config import settings
 from app.models import Channel, Notification
 from tests.conftest import get_site, make_alert
