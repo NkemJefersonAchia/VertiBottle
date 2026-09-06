@@ -1,3 +1,5 @@
+"""Tests for growth-stage EC bands."""
+
 from datetime import timedelta
 
 from app.models import Batch, Parameter, utcnow
