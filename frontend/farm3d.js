@@ -78,6 +78,7 @@ const Farm = (() => {
 
   /* ---------------- scene build ---------------- */
 
+  /** Create the scene, camera, lights, ground and every model. */
   function buildScene() {
     scene = new THREE.Scene();
     scene.background = null; // transparent; the container CSS provides a dark studio backdrop
