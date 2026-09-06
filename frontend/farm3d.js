@@ -192,6 +192,7 @@ const Farm = (() => {
     S.solarGroup = g;
   }
 
+  /** The recycled-bottle growing tower. */
   function buildTower() {
     const g = new THREE.Group();
     g.position.set(POS.tower.x, 0, POS.tower.z);
