@@ -1,3 +1,5 @@
+"""Tests for escalating unacknowledged alerts."""
+
 from datetime import timedelta
 
 from app import maintenance
