@@ -227,6 +227,7 @@ const Farm = (() => {
     S.tower = g;
   }
 
+  /** The nutrient tank in its cage. */
   function buildReservoir() {
     const g = new THREE.Group();
     g.position.set(POS.res.x, 0, POS.res.z);
