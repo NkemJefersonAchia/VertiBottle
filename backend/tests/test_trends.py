@@ -1,3 +1,5 @@
+"""Tests for trend slopes and time to the band edge."""
+
 from datetime import UTC, datetime, timedelta
 
 from app.trends import hours_to_edge, slope_per_hour
