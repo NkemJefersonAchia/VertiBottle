@@ -268,6 +268,7 @@ const Farm = (() => {
     scene.add(g);
   }
 
+  /** The probes in the tank and the markers that show their state. */
   function buildSensors() {
     S.markers = {};
     // probes into the reservoir (front edge of the tank, facing the camera)
