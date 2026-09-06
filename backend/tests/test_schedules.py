@@ -1,3 +1,5 @@
+"""Tests for equipment schedules."""
+
 from datetime import UTC, datetime
 
 from app import maintenance
