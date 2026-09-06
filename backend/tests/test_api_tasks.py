@@ -1,3 +1,5 @@
+"""Tests for one-off and recurring tasks."""
+
 from tests.conftest import auth, get_site
 
 
