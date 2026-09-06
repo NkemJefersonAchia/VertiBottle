@@ -1,3 +1,5 @@
+"""Tests for message providers, including WhatsApp."""
+
 from app import providers
 from app.models import Channel
 
