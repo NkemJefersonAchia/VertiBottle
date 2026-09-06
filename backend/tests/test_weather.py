@@ -1,3 +1,5 @@
+"""Tests for the weather forecast and warnings."""
+
 from app import weather
 from app.config import settings
 from tests.conftest import auth, get_site
