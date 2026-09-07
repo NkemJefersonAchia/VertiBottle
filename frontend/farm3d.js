@@ -429,6 +429,7 @@ const Farm = (() => {
     root.appendChild(hud);
   }
 
+  /** Fill the readout cards from the latest readings. */
   function renderHud() {
     const by = {};
     lastSeries.forEach((s) => { by[s.parameter] = s; });
