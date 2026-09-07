@@ -334,6 +334,7 @@ const Farm = (() => {
 
   /* ---------------- particle emitters ---------------- */
 
+  /** A particle effect (mist, dosing drops, inflow) that fades on and off. */
   function makeEmitter({ count, color, size, origin, spread, vel, gravity, life }) {
     const geo = new THREE.BufferGeometry();
     const pos = new Float32Array(count * 3);
