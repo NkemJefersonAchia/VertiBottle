@@ -41,3 +41,15 @@ def test_calibration_rejects_unknown_parameter(client, admin_token, seeded_db):
     res = client.post(url, headers=auth(admin_token),
                       json={"parameter": "salinity", "reference_value": 1, "measured_value": 1})
     assert res.status_code == 422
+
+
+def test_calibrations_are_listed_newest_first(client, admin_token, seeded_db):
+    """The newest calibration comes first."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/calibrations"
+    for measured in (6.9, 7.1):
+        client.post(url, headers=auth(admin_token),
+                    json={"parameter": "ph", "reference_value": 7.0,
+                          "measured_value": measured})
+    rows = client.get(url, headers=auth(admin_token)).json()
+    assert [r["measured_value"] for r in rows] == [7.1, 6.9]
