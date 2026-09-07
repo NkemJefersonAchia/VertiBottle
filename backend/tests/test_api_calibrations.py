@@ -22,3 +22,13 @@ def test_calibration_for_unknown_node_is_404(client, admin_token, seeded_db):
                       headers=auth(admin_token),
                       json={"parameter": "ph", "reference_value": 7.0, "measured_value": 7.0})
     assert res.status_code == 404
+
+
+def test_calibration_is_audited(client, admin_token, seeded_db):
+    """Each calibration leaves a probe_calibrated audit entry with its offset."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/calibrations"
+    client.post(url, headers=auth(admin_token),
+                json={"parameter": "ec", "reference_value": 1413, "measured_value": 1400})
+    res = client.get("/api/v1/admin/audit?action=probe_calibrated", headers=auth(admin_token))
+    assert any("+13" in e["detail"] for e in res.json())
