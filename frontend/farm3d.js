@@ -589,6 +589,7 @@ const Farm = (() => {
 
   /* ---------------- loop ---------------- */
 
+  /** Place the camera on its orbit around the farm. */
   function updateCamera() {
     const x = target.x + orbit.rad * Math.sin(orbit.pol) * Math.cos(orbit.az);
     const y = target.y + orbit.rad * Math.cos(orbit.pol);
