@@ -392,6 +392,7 @@ const Farm = (() => {
     scene.add(fan); S.fan = fan;
   }
 
+  /** Advance a particle effect by one frame, fading it towards on or off. */
   function stepEmitter(e, dt) {
     const target = e.on ? 1 : 0;
     e.strength = lerp(e.strength, target, 0.08);
