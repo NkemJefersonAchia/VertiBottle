@@ -1,6 +1,6 @@
 """Tests for probe calibration."""
 
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_record_calibration(client, admin_token, seeded_db):
@@ -53,3 +53,11 @@ def test_calibrations_are_listed_newest_first(client, admin_token, seeded_db):
                           "measured_value": measured})
     rows = client.get(url, headers=auth(admin_token)).json()
     assert [r["measured_value"] for r in rows] == [7.1, 6.9]
+
+
+def test_other_organisation_cannot_calibrate(client, seeded_db, other_org):
+    """Another organisation's admin cannot see or add calibrations."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/calibrations"
+    h = auth(login(client, "other_admin"))
+    assert client.get(url, headers=h).status_code == 404
