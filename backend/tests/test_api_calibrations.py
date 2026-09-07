@@ -32,3 +32,12 @@ def test_calibration_is_audited(client, admin_token, seeded_db):
                 json={"parameter": "ec", "reference_value": 1413, "measured_value": 1400})
     res = client.get("/api/v1/admin/audit?action=probe_calibrated", headers=auth(admin_token))
     assert any("+13" in e["detail"] for e in res.json())
+
+
+def test_calibration_rejects_unknown_parameter(client, admin_token, seeded_db):
+    """An unknown parameter is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/calibrations"
+    res = client.post(url, headers=auth(admin_token),
+                      json={"parameter": "salinity", "reference_value": 1, "measured_value": 1})
+    assert res.status_code == 422
