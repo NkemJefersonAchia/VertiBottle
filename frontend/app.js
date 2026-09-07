@@ -1445,6 +1445,7 @@ function renderUssd(view) {
     keypad.appendChild(b);
   });
 
+  /** Send the keys pressed so far and show the reply. */
   async function callUssd() {
     const phone = document.getElementById("ussd-phone").value.trim();
     const text = sessionKeys.join("*");
