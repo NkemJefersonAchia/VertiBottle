@@ -413,6 +413,7 @@ const Farm = (() => {
 
   /* ---------------- HUD ---------------- */
 
+  /** The overlay with the title, live dot and readout cards. */
   function buildHud() {
     hud = document.createElement("div");
     hud.className = "twin-hud";
