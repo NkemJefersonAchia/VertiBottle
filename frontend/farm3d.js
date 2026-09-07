@@ -669,6 +669,7 @@ const Farm = (() => {
 
   /* ---------------- lifecycle ---------------- */
 
+  /** Show the 3D farm for a site inside the given element. */
   function mount(containerEl, siteObj) {
     unmount();
     root = containerEl; site = siteObj;
