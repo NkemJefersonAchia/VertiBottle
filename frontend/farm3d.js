@@ -659,6 +659,7 @@ const Farm = (() => {
     el.addEventListener("wheel", (e) => { e.preventDefault(); orbit.rad = clamp(orbit.rad + Math.sign(e.deltaY) * 0.5, 5.5, 13); }, { passive: false });
   }
 
+  /** Fit the renderer and camera to the canvas size. */
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
