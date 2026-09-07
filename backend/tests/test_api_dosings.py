@@ -30,3 +30,13 @@ def test_dosing_amount_must_be_positive(client, admin_token, seeded_db):
     for amount in (0, -5):
         assert client.post(url, headers=auth(admin_token),
                            json={"product": "pH up", "amount": amount}).status_code == 422
+
+
+def test_dosing_unknown_product_leaves_stock_alone(client, admin_token, seeded_db):
+    """A dose of something not in stock is still recorded and changes no stock."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    client.post(f"{base}/stock", headers=h, json={"name": "Part A", "quantity": 500})
+    assert client.post(f"{base}/dosings", headers=h,
+                       json={"product": "Cal-Mag", "amount": 50}).status_code == 201
+    assert client.get(f"{base}/stock", headers=h).json()[0]["quantity"] == 500
