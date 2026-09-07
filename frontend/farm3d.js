@@ -352,6 +352,7 @@ const Farm = (() => {
     return e;
   }
 
+  /** The mist round the tower, the doser drops and the inflow into the tank, plus the doser nozzle and fan. */
   function buildMist() {
     const tx = POS.tower.x, tz = POS.tower.z, rx = POS.res.x, rz = POS.res.z;
     // humidity mist around the tower (always subtle, sprays hard when fixing)
