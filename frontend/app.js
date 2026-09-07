@@ -1713,6 +1713,7 @@ async function renderAdmin(view) {
   const thFields = document.getElementById("th-fields");
   const thSite = document.getElementById("th-site");
   const TH_PARAMS = ["ph", "ec", "water_temp", "air_temp", "humidity", "water_level", "light"];
+  /** Load the chosen site's bands into the threshold form. */
   async function loadThresholds() {
     const detail = await api(`/sites/${thSite.value}`);
     const b = detail.thresholds;
