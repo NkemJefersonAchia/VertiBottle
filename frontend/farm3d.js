@@ -644,6 +644,7 @@ const Farm = (() => {
 
   /* ---------------- interaction ---------------- */
 
+  /** Let the user drag to orbit and scroll to zoom. */
   function bindPointer() {
     const el = renderer.domElement;
     el.addEventListener("pointerdown", (e) => { dragging = true; px = e.clientX; py = e.clientY; idleFrames = 0; el.setPointerCapture(e.pointerId); });
