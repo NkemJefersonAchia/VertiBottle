@@ -477,6 +477,7 @@ const Farm = (() => {
   const SENSORS_HW = {
     solar: "6 W PV + LiPo", mcu: "ESP32-WROOM-32", link: "Wi-Fi / SIM800L", };
 
+  /** The caption line: all clear, or the most urgent problem. */
   function caption(by) {
     const rank = { alarm: 0, fixing: 1, watch: 2 };
     const issues = Object.entries(lastStates).sort((a, b) => rank[a[1].kind] - rank[b[1].kind]);
