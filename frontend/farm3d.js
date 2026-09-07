@@ -510,6 +510,7 @@ const Farm = (() => {
 
   const MARK_COLOR = { ok: 0x2f9e5f, watch: 0xd99a1b, alarm: 0xd64545, fixing: 0x2f6fa8 };
 
+  /** Move the sun, water, mist and markers to match the latest readings. */
   function applyData() {
     const by = {};
     lastSeries.forEach((s) => { by[s.parameter] = s; });
