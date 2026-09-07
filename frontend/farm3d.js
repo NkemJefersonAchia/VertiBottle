@@ -322,6 +322,7 @@ const Farm = (() => {
     S.markers[key] = m;
   }
 
+  /** The control box with its status light. */
   function buildControlBox() {
     const ax = POS.air.x, az = POS.air.z;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.66, 0.28), mat.white());
