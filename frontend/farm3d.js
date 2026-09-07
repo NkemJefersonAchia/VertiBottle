@@ -496,6 +496,7 @@ const Farm = (() => {
 
   /* ---------------- data -> scene ---------------- */
 
+  /** For each parameter with an open alert: alarm, fixing or watch, and which way it is out. */
   function paramStates(alerts) {
     const states = {};
     alerts.forEach((a) => {
