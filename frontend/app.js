@@ -1756,6 +1756,7 @@ async function renderAdmin(view) {
 
   // audit table w/ filter
   const auditBody = document.getElementById("audit-body");
+  /** Draw the audit table, optionally for one action only. */
   function drawAudit(filter) {
     const rows = audit.filter((a) => !filter || a.action === filter);
     auditBody.innerHTML = rows.map((a) => `<tr>
