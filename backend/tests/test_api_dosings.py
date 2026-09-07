@@ -21,3 +21,12 @@ def test_delete_dosing(client, admin_token, seeded_db):
     dose = client.post(url, headers=h, json={"product": "Part B", "amount": 20}).json()
     assert client.delete(f"{url}/{dose['id']}", headers=h).status_code == 204
     assert client.delete(f"{url}/{dose['id']}", headers=h).status_code == 404
+
+
+def test_dosing_amount_must_be_positive(client, admin_token, seeded_db):
+    """A zero or negative dose is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/dosings"
+    for amount in (0, -5):
+        assert client.post(url, headers=auth(admin_token),
+                           json={"product": "pH up", "amount": amount}).status_code == 422
