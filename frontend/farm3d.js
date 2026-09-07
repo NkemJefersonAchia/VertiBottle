@@ -711,6 +711,7 @@ const Farm = (() => {
     renderHud();
   }
 
+  /** Stop the animation and free the renderer. */
   function unmount() {
     if (raf) cancelAnimationFrame(raf); raf = null;
     if (ro) { ro.disconnect(); ro = null; }
