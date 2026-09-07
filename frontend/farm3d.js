@@ -702,6 +702,7 @@ const Farm = (() => {
     tick();
   }
 
+  /** Update the scene with new readings and alerts. */
   function push(series, alerts) {
     if (!renderer) return;
     lastSeries = series || [];
