@@ -598,6 +598,7 @@ const Farm = (() => {
     camera.lookAt(target);
   }
 
+  /** Draw one frame, slowly spinning the view when nobody is dragging it. */
   function tick() {
     raf = requestAnimationFrame(tick);
     const dt = 1 / 60; clock += dt;
