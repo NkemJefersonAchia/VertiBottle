@@ -13,3 +13,12 @@ def test_record_calibration(client, admin_token, seeded_db):
                       json={"parameter": "ph", "reference_value": 7.0, "measured_value": 6.85})
     assert res.status_code == 201 and res.json()["offset"] == 0.15
     assert len(client.get(url, headers=auth(admin_token)).json()) == 1
+
+
+def test_calibration_for_unknown_node_is_404(client, admin_token, seeded_db):
+    """Calibrating a node that is not on the site is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.post(f"/api/v1/sites/{site.id}/nodes/nope/calibrations",
+                      headers=auth(admin_token),
+                      json={"parameter": "ph", "reference_value": 7.0, "measured_value": 7.0})
+    assert res.status_code == 404
