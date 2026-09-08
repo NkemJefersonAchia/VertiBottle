@@ -1,6 +1,6 @@
 """Tests for planting batches."""
 
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_batch_lifecycle(client, admin_token, seeded_db):
@@ -77,3 +77,10 @@ def test_planting_is_audited(client, admin_token, seeded_db):
                 json={"crop_name": "amaranth", "plants": 30})
     res = client.get("/api/v1/admin/audit?action=batch_planted", headers=auth(admin_token))
     assert any("30 amaranth" in e["detail"] for e in res.json())
+
+
+def test_other_organisation_cannot_see_batches(client, seeded_db, other_org):
+    """Another organisation's admin gets a 404 for this site's batches."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/sites/{site.id}/batches", headers=h).status_code == 404
