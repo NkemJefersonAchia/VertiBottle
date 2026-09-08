@@ -49,3 +49,10 @@ def test_harvest_deletion_is_audited(client, admin_token, seeded_db):
     client.delete(f"{url}/{row['id']}", headers=h)
     res = client.get("/api/v1/admin/audit?action=harvest_deleted", headers=h)
     assert any("spinach" in e["detail"] for e in res.json())
+
+
+def test_delete_unknown_harvest_is_404(client, admin_token, seeded_db):
+    """Deleting a harvest that does not exist is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.delete(f"/api/v1/sites/{site.id}/harvests/nope", headers=auth(admin_token))
+    assert res.status_code == 404
