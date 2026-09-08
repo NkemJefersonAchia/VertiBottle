@@ -29,3 +29,12 @@ def test_stage_follows_age():
     assert b.stage == "vegetative"
     b.planted_on = utcnow() - timedelta(days=41)
     assert b.stage == "ready"
+
+
+def test_new_batch_defaults(client, admin_token, seeded_db):
+    """A new batch is growing, planted today and due in 45 days."""
+    site = get_site(seeded_db, "GSS Maroua")
+    b = client.post(f"/api/v1/sites/{site.id}/batches", headers=auth(admin_token),
+                    json={"crop_name": "basil", "plants": 24}).json()
+    assert b["status"] == "growing" and b["days_to_harvest"] == 45
+    assert b["days_left"] in (44, 45) and b["harvested_kg"] == 0
