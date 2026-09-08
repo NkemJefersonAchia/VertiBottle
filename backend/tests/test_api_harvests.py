@@ -1,6 +1,6 @@
 """Tests for the harvest log and yields."""
 
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_record_list_and_delete_harvest(client, admin_token, seeded_db):
@@ -56,3 +56,10 @@ def test_delete_unknown_harvest_is_404(client, admin_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     res = client.delete(f"/api/v1/sites/{site.id}/harvests/nope", headers=auth(admin_token))
     assert res.status_code == 404
+
+
+def test_other_organisation_cannot_see_harvests(client, seeded_db, other_org):
+    """Another organisation's admin gets a 404 for this site's harvests."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/sites/{site.id}/harvests", headers=h).status_code == 404
