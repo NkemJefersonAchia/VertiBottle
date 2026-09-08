@@ -57,3 +57,16 @@ def test_old_entries_fall_outside_the_profit_window(client, admin_token, seeded_
         "crop_name": "lettuce", "quantity_kg": 1, "amount": 1000, "sold_on": old})
     assert client.get(f"{base}/profit?days=30", headers=h).json()["revenue"] == 0
     assert client.get(f"{base}/profit?days=60", headers=h).json()["revenue"] == 1000
+
+
+def test_profit_breaks_down_by_crop_and_category(client, admin_token, seeded_db):
+    """Profit lists revenue per crop and costs per category."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    for crop, amount in (("lettuce", 3000), ("basil", 1000), ("lettuce", 2000)):
+        client.post(f"{base}/sales", headers=h,
+                    json={"crop_name": crop, "quantity_kg": 1, "amount": amount})
+    client.post(f"{base}/costs", headers=h, json={"category": "power", "amount": 700})
+    p = client.get(f"{base}/profit", headers=h).json()
+    assert p["revenue_by_crop"] == {"lettuce": 5000, "basil": 1000}
+    assert p["costs_by_category"] == {"power": 700}
