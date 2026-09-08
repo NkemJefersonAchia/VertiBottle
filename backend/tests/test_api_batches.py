@@ -84,3 +84,15 @@ def test_other_organisation_cannot_see_batches(client, seeded_db, other_org):
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(login(client, "other_admin"))
     assert client.get(f"/api/v1/sites/{site.id}/batches", headers=h).status_code == 404
+
+
+def test_days_left_never_goes_negative(client, admin_token, seeded_db):
+    """A batch past its harvest date shows 0 days left, not a negative number."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    planted = (utcnow() - timedelta(days=60)).isoformat()
+    b = client.post(f"/api/v1/sites/{site.id}/batches", headers=auth(admin_token),
+                    json={"crop_name": "lettuce", "plants": 10, "planted_on": planted}).json()
+    assert b["days_left"] == 0
