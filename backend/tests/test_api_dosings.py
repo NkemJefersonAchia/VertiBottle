@@ -59,3 +59,12 @@ def test_dosing_never_takes_stock_below_zero(client, admin_token, seeded_db):
     client.post(f"{base}/stock", headers=h, json={"name": "Part A", "quantity": 100})
     client.post(f"{base}/dosings", headers=h, json={"product": "Part A", "amount": 250})
     assert client.get(f"{base}/stock", headers=h).json()[0]["quantity"] == 0
+
+
+def test_dosing_is_audited(client, admin_token, seeded_db):
+    """Each dose leaves a dosing_recorded audit entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    client.post(f"/api/v1/sites/{site.id}/dosings", headers=auth(admin_token),
+                json={"product": "pH down", "amount": 3})
+    res = client.get("/api/v1/admin/audit?action=dosing_recorded", headers=auth(admin_token))
+    assert any("pH down" in e["detail"] for e in res.json())
