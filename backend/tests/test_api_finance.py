@@ -78,3 +78,12 @@ def test_profit_window_is_bounded(client, admin_token, seeded_db):
     url = f"/api/v1/sites/{site.id}/profit"
     assert client.get(f"{url}?days=0", headers=auth(admin_token)).status_code == 422
     assert client.get(f"{url}?days=3661", headers=auth(admin_token)).status_code == 422
+
+
+def test_sale_is_audited(client, admin_token, seeded_db):
+    """Each sale leaves a sale_recorded audit entry with the amount."""
+    site = get_site(seeded_db, "GSS Maroua")
+    client.post(f"/api/v1/sites/{site.id}/sales", headers=auth(admin_token),
+                json={"crop_name": "spinach", "quantity_kg": 4, "amount": 6000})
+    res = client.get("/api/v1/admin/audit?action=sale_recorded", headers=auth(admin_token))
+    assert any("6000 XAF" in e["detail"] for e in res.json())
