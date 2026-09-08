@@ -54,3 +54,11 @@ def test_old_topups_fall_outside_the_summary(client, admin_token, seeded_db):
     assert client.get(f"{base}/summary", headers=auth(admin_token)).json()["litres"] == 0
     assert client.get(f"{base}/summary?days=60",
                       headers=auth(admin_token)).json()["litres"] == 80
+
+
+def test_topup_is_audited(client, admin_token, seeded_db):
+    """Each top-up leaves a water_topped_up audit entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    client.post(f"/api/v1/sites/{site.id}/water", headers=auth(admin_token), json={"litres": 25})
+    res = client.get("/api/v1/admin/audit?action=water_topped_up", headers=auth(admin_token))
+    assert any("25 L" in e["detail"] for e in res.json())
