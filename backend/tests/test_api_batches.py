@@ -68,3 +68,12 @@ def test_update_unknown_batch_is_404(client, admin_token, seeded_db):
     res = client.patch(f"/api/v1/sites/{site.id}/batches/nope", headers=auth(admin_token),
                        json={"status": "harvested"})
     assert res.status_code == 404
+
+
+def test_planting_is_audited(client, admin_token, seeded_db):
+    """Each new batch leaves a batch_planted audit entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    client.post(f"/api/v1/sites/{site.id}/batches", headers=auth(admin_token),
+                json={"crop_name": "amaranth", "plants": 30})
+    res = client.get("/api/v1/admin/audit?action=batch_planted", headers=auth(admin_token))
+    assert any("30 amaranth" in e["detail"] for e in res.json())
