@@ -38,3 +38,13 @@ def test_new_batch_defaults(client, admin_token, seeded_db):
                     json={"crop_name": "basil", "plants": 24}).json()
     assert b["status"] == "growing" and b["days_to_harvest"] == 45
     assert b["days_left"] in (44, 45) and b["harvested_kg"] == 0
+
+
+def test_batch_needs_plants(client, admin_token, seeded_db):
+    """A batch with no plants, or with an impossible growing time, is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/batches"
+    for bad in ({"plants": 0}, {"plants": 10, "days_to_harvest": 0},
+                {"plants": 10, "days_to_harvest": 731}):
+        assert client.post(url, headers=auth(admin_token),
+                           json={"crop_name": "basil", **bad}).status_code == 422
