@@ -1,6 +1,6 @@
 """Tests for sales, costs and profit."""
 
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_profit(client, admin_token, seeded_db):
@@ -87,3 +87,11 @@ def test_sale_is_audited(client, admin_token, seeded_db):
                 json={"crop_name": "spinach", "quantity_kg": 4, "amount": 6000})
     res = client.get("/api/v1/admin/audit?action=sale_recorded", headers=auth(admin_token))
     assert any("6000 XAF" in e["detail"] for e in res.json())
+
+
+def test_other_organisation_cannot_see_finances(client, seeded_db, other_org):
+    """Another organisation's admin gets a 404 for this site's money."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    for path in ("sales", "costs", "profit"):
+        assert client.get(f"/api/v1/sites/{site.id}/{path}", headers=h).status_code == 404
