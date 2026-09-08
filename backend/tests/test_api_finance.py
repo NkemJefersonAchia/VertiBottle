@@ -25,3 +25,11 @@ def test_delete_sale_and_cost(client, admin_token, seeded_db):
     assert client.delete(f"{base}/sales/{sale['id']}", headers=h).status_code == 204
     assert client.delete(f"{base}/costs/{cost['id']}", headers=h).status_code == 204
     assert client.delete(f"{base}/costs/{cost['id']}", headers=h).status_code == 404
+
+
+def test_unknown_cost_category_is_rejected(client, admin_token, seeded_db):
+    """Costs must use one of the known categories."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.post(f"/api/v1/sites/{site.id}/costs", headers=auth(admin_token),
+                      json={"category": "holiday", "amount": 100})
+    assert res.status_code == 422
