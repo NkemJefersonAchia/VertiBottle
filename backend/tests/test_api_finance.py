@@ -33,3 +33,13 @@ def test_unknown_cost_category_is_rejected(client, admin_token, seeded_db):
     res = client.post(f"/api/v1/sites/{site.id}/costs", headers=auth(admin_token),
                       json={"category": "holiday", "amount": 100})
     assert res.status_code == 422
+
+
+def test_sale_may_be_free_but_cost_may_not(client, admin_token, seeded_db):
+    """Produce given away is a sale of 0, but a cost must be more than 0."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    assert client.post(f"{base}/sales", headers=h, json={
+        "crop_name": "lettuce", "quantity_kg": 2, "amount": 0}).status_code == 201
+    assert client.post(f"{base}/costs", headers=h, json={
+        "category": "other", "amount": 0}).status_code == 422
