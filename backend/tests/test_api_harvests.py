@@ -28,3 +28,14 @@ def test_harvest_for_unknown_batch_is_400(client, admin_token, seeded_db):
     res = client.post(f"/api/v1/sites/{site.id}/harvests", headers=auth(admin_token),
                       json={"crop_name": "lettuce", "quantity_kg": 2, "batch_id": "nope"})
     assert res.status_code == 400
+
+
+def test_yield_summary_totals_by_crop(client, admin_token, seeded_db):
+    """The yield summary totals each crop, biggest first."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/harvests", auth(admin_token)
+    for crop, kg in (("lettuce", 3), ("basil", 1.5), ("lettuce", 4)):
+        client.post(url, headers=h, json={"crop_name": crop, "quantity_kg": kg})
+    rows = client.get(f"{url}/summary", headers=h).json()
+    assert rows == [{"crop_name": "lettuce", "harvests": 2, "total_kg": 7.0},
+                    {"crop_name": "basil", "harvests": 1, "total_kg": 1.5}]
