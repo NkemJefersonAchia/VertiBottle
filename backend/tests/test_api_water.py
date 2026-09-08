@@ -16,3 +16,12 @@ def test_water_log_and_litres_per_kg(client, admin_token, seeded_db):
     rows = client.get(f"{base}/water", headers=auth(admin_token)).json()
     assert client.delete(f"{base}/water/{rows[0]['id']}",
                          headers=auth(admin_token)).status_code == 204
+
+
+def test_litres_per_kg_is_empty_without_harvests(client, admin_token, seeded_db):
+    """With water used but nothing harvested, litres per kg is null rather than infinite."""
+    site = get_site(seeded_db, "GSS Maroua")
+    base = f"/api/v1/sites/{site.id}/water"
+    client.post(base, headers=auth(admin_token), json={"litres": 40})
+    summary = client.get(f"{base}/summary", headers=auth(admin_token)).json()
+    assert summary["litres"] == 40 and summary["litres_per_kg"] is None
