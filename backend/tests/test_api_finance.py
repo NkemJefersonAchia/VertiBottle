@@ -70,3 +70,11 @@ def test_profit_breaks_down_by_crop_and_category(client, admin_token, seeded_db)
     p = client.get(f"{base}/profit", headers=h).json()
     assert p["revenue_by_crop"] == {"lettuce": 5000, "basil": 1000}
     assert p["costs_by_category"] == {"power": 700}
+
+
+def test_profit_window_is_bounded(client, admin_token, seeded_db):
+    """The profit window is 1 to 3660 days."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/profit"
+    assert client.get(f"{url}?days=0", headers=auth(admin_token)).status_code == 422
+    assert client.get(f"{url}?days=3661", headers=auth(admin_token)).status_code == 422
