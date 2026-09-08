@@ -40,3 +40,17 @@ def test_delete_unknown_topup_is_404(client, admin_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     res = client.delete(f"/api/v1/sites/{site.id}/water/nope", headers=auth(admin_token))
     assert res.status_code == 404
+
+
+def test_old_topups_fall_outside_the_summary(client, admin_token, seeded_db):
+    """Top-ups older than the window are not counted."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    base = f"/api/v1/sites/{site.id}/water"
+    old = (utcnow() - timedelta(days=45)).isoformat()
+    client.post(base, headers=auth(admin_token), json={"litres": 80, "topped_on": old})
+    assert client.get(f"{base}/summary", headers=auth(admin_token)).json()["litres"] == 0
+    assert client.get(f"{base}/summary?days=60",
+                      headers=auth(admin_token)).json()["litres"] == 80
