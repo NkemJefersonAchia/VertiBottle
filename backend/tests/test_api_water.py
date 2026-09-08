@@ -25,3 +25,11 @@ def test_litres_per_kg_is_empty_without_harvests(client, admin_token, seeded_db)
     client.post(base, headers=auth(admin_token), json={"litres": 40})
     summary = client.get(f"{base}/summary", headers=auth(admin_token)).json()
     assert summary["litres"] == 40 and summary["litres_per_kg"] is None
+
+
+def test_topup_must_be_positive(client, admin_token, seeded_db):
+    """A zero or negative top-up is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    for litres in (0, -3):
+        assert client.post(f"/api/v1/sites/{site.id}/water", headers=auth(admin_token),
+                           json={"litres": litres}).status_code == 422
