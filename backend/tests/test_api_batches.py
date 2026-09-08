@@ -60,3 +60,11 @@ def test_batch_can_be_marked_failed(client, admin_token, seeded_db):
     assert res.json()["status"] == "failed" and res.json()["notes"] == "root rot"
     assert client.patch(f"{url}/{b['id']}", headers=h,
                         json={"status": "eaten"}).status_code == 422
+
+
+def test_update_unknown_batch_is_404(client, admin_token, seeded_db):
+    """Updating a batch that does not exist is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.patch(f"/api/v1/sites/{site.id}/batches/nope", headers=auth(admin_token),
+                       json={"status": "harvested"})
+    assert res.status_code == 404
