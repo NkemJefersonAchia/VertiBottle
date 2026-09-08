@@ -33,3 +33,10 @@ def test_topup_must_be_positive(client, admin_token, seeded_db):
     for litres in (0, -3):
         assert client.post(f"/api/v1/sites/{site.id}/water", headers=auth(admin_token),
                            json={"litres": litres}).status_code == 422
+
+
+def test_delete_unknown_topup_is_404(client, admin_token, seeded_db):
+    """Deleting a top-up that does not exist is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.delete(f"/api/v1/sites/{site.id}/water/nope", headers=auth(admin_token))
+    assert res.status_code == 404
