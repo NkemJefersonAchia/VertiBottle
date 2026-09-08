@@ -1,6 +1,6 @@
 """Tests for the water log."""
 
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_water_log_and_litres_per_kg(client, admin_token, seeded_db):
@@ -62,3 +62,11 @@ def test_topup_is_audited(client, admin_token, seeded_db):
     client.post(f"/api/v1/sites/{site.id}/water", headers=auth(admin_token), json={"litres": 25})
     res = client.get("/api/v1/admin/audit?action=water_topped_up", headers=auth(admin_token))
     assert any("25 L" in e["detail"] for e in res.json())
+
+
+def test_other_organisation_cannot_log_water(client, seeded_db, other_org):
+    """Another organisation's admin cannot add to this site's water log."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.post(f"/api/v1/sites/{site.id}/water", headers=h,
+                       json={"litres": 10}).status_code == 404
