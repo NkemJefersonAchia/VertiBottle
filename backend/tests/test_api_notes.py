@@ -34,3 +34,12 @@ def test_operator_cannot_delete_someone_elses_note(client, admin_token, school_o
     note = client.post(url, headers=auth(admin_token), json={"body": "Pump noisy"}).json()
     res = client.delete(f"{url}/{note['id']}", headers=auth(school_op_token))
     assert res.status_code == 403
+
+
+def test_author_can_delete_own_note(client, school_op_token, seeded_db):
+    """An operator can delete a note they wrote."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/notes", auth(school_op_token)
+    note = client.post(url, headers=h, json={"body": "Topped up 20 L"}).json()
+    assert note["author"] == "Aissatou Bello (teacher)"
+    assert client.delete(f"{url}/{note['id']}", headers=h).status_code == 204
