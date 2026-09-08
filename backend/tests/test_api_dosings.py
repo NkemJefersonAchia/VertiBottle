@@ -50,3 +50,12 @@ def test_dosing_in_incompatible_unit_is_not_deducted(client, admin_token, seeded
     client.post(f"{base}/dosings", headers=h,
                 json={"product": "Part A", "amount": 10, "unit": "g"})
     assert client.get(f"{base}/stock", headers=h).json()[0]["quantity"] == 500
+
+
+def test_dosing_never_takes_stock_below_zero(client, admin_token, seeded_db):
+    """Dosing more than is left empties the item instead of going negative."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    client.post(f"{base}/stock", headers=h, json={"name": "Part A", "quantity": 100})
+    client.post(f"{base}/dosings", headers=h, json={"product": "Part A", "amount": 250})
+    assert client.get(f"{base}/stock", headers=h).json()[0]["quantity"] == 0
