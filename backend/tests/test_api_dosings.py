@@ -40,3 +40,13 @@ def test_dosing_unknown_product_leaves_stock_alone(client, admin_token, seeded_d
     assert client.post(f"{base}/dosings", headers=h,
                        json={"product": "Cal-Mag", "amount": 50}).status_code == 201
     assert client.get(f"{base}/stock", headers=h).json()[0]["quantity"] == 500
+
+
+def test_dosing_in_incompatible_unit_is_not_deducted(client, admin_token, seeded_db):
+    """A dose in grams is not taken off a stock item kept in millilitres."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    client.post(f"{base}/stock", headers=h, json={"name": "Part A", "quantity": 500})
+    client.post(f"{base}/dosings", headers=h,
+                json={"product": "Part A", "amount": 10, "unit": "g"})
+    assert client.get(f"{base}/stock", headers=h).json()[0]["quantity"] == 500
