@@ -63,3 +63,11 @@ def test_other_organisation_cannot_see_harvests(client, seeded_db, other_org):
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(login(client, "other_admin"))
     assert client.get(f"/api/v1/sites/{site.id}/harvests", headers=h).status_code == 404
+
+
+def test_operator_can_record_a_harvest(client, school_op_token, seeded_db):
+    """The site's own operator can record a harvest."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.post(f"/api/v1/sites/{site.id}/harvests", headers=auth(school_op_token),
+                      json={"crop_name": "lettuce", "quantity_kg": 1.2})
+    assert res.status_code == 201 and res.json()["recorded_by"] is not None
