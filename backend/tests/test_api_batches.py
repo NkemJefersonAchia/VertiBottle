@@ -48,3 +48,15 @@ def test_batch_needs_plants(client, admin_token, seeded_db):
                 {"plants": 10, "days_to_harvest": 731}):
         assert client.post(url, headers=auth(admin_token),
                            json={"crop_name": "basil", **bad}).status_code == 422
+
+
+def test_batch_can_be_marked_failed(client, admin_token, seeded_db):
+    """A batch can be marked failed with a note, and an unknown status is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/batches", auth(admin_token)
+    b = client.post(url, headers=h, json={"crop_name": "spinach", "plants": 12}).json()
+    res = client.patch(f"{url}/{b['id']}", headers=h,
+                       json={"status": "failed", "notes": "root rot"})
+    assert res.json()["status"] == "failed" and res.json()["notes"] == "root rot"
+    assert client.patch(f"{url}/{b['id']}", headers=h,
+                        json={"status": "eaten"}).status_code == 422
