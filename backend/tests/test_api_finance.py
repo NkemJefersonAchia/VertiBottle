@@ -43,3 +43,17 @@ def test_sale_may_be_free_but_cost_may_not(client, admin_token, seeded_db):
         "crop_name": "lettuce", "quantity_kg": 2, "amount": 0}).status_code == 201
     assert client.post(f"{base}/costs", headers=h, json={
         "category": "other", "amount": 0}).status_code == 422
+
+
+def test_old_entries_fall_outside_the_profit_window(client, admin_token, seeded_db):
+    """Sales older than the window are left out of profit."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    old = (utcnow() - timedelta(days=40)).isoformat()
+    client.post(f"{base}/sales", headers=h, json={
+        "crop_name": "lettuce", "quantity_kg": 1, "amount": 1000, "sold_on": old})
+    assert client.get(f"{base}/profit?days=30", headers=h).json()["revenue"] == 0
+    assert client.get(f"{base}/profit?days=60", headers=h).json()["revenue"] == 1000
