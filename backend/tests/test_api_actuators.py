@@ -34,3 +34,17 @@ def test_schedule_needs_both_ends(client, admin_token, seeded_db):
                                              "label": "Light"}).json()
     assert client.put(f"{base}/{act['id']}/schedule", headers=h,
                       json={"schedule_on": 360}).status_code == 422
+
+
+def _fan(client, token, site):
+    """Add a fan to the site's main node and return it."""
+    return client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(token),
+                       json={"node_id": site.sensor_node.id, "kind": "fan",
+                             "label": "Test fan", "channel": 3}).json()
+
+
+def test_new_equipment_starts_off(client, admin_token, seeded_db):
+    """New equipment starts switched off with no schedule and nothing pending."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    assert fan["state"] is False and fan["schedule_on"] is None and fan["pending"] is False
