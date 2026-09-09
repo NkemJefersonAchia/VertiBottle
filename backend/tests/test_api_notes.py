@@ -1,6 +1,6 @@
 """Tests for handover notes."""
 
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_handover_notes_pinned_first(client, admin_token, seeded_db):
@@ -78,3 +78,10 @@ def test_delete_unknown_note_is_404(client, admin_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     res = client.delete(f"/api/v1/sites/{site.id}/notes/nope", headers=auth(admin_token))
     assert res.status_code == 404
+
+
+def test_other_organisation_cannot_read_notes(client, seeded_db, other_org):
+    """Another organisation's admin gets a 404 for this site's notes."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/sites/{site.id}/notes", headers=h).status_code == 404
