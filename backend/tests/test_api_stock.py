@@ -70,3 +70,18 @@ def test_adjustment_is_audited_with_reason(client, admin_token, seeded_db):
                 json={"delta": -200, "reason": "spilled"})
     res = client.get("/api/v1/admin/audit?action=stock_adjusted", headers=h)
     assert any("-200 ml (spilled)" in e["detail"] for e in res.json())
+
+
+def test_restocking_clears_the_low_flag(client, admin_token, seeded_db):
+    """Restocking above the reorder level lets the item be flagged again next time."""
+    from app import maintenance
+    from app.models import StockItem
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/stock", auth(admin_token)
+    item = client.post(url, headers=h, json={"name": "Seeds", "unit": "pcs", "quantity": 5,
+                                             "reorder_level": 10}).json()
+    assert maintenance.flag_low_stock(seeded_db) == 1
+    seeded_db.commit()
+    client.post(f"{url}/{item['id']}/adjust", headers=h, json={"delta": 50})
+    seeded_db.expire_all()
+    assert seeded_db.get(StockItem, item["id"]).low_flagged_at is None
