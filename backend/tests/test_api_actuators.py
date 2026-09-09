@@ -73,3 +73,12 @@ def test_operators_cannot_add_equipment(client, school_op_token, seeded_db):
     res = client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(school_op_token),
                       json={"node_id": site.sensor_node.id, "kind": "fan", "label": "X"})
     assert res.status_code == 403
+
+
+def test_operator_can_switch_equipment(client, admin_token, school_op_token, seeded_db):
+    """Any user of the site can switch equipment, which queues a command."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    res = client.post(f"/api/v1/sites/{site.id}/actuators/{fan['id']}/switch",
+                      headers=auth(school_op_token), json={"on": True})
+    assert res.status_code == 200 and res.json()["pending"] is True
