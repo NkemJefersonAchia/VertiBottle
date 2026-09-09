@@ -51,3 +51,11 @@ def test_cannot_take_out_more_than_in_stock(client, admin_token, seeded_db):
     res = client.post(f"{url}/{item['id']}/adjust", headers=h, json={"delta": -11})
     assert res.status_code == 400
     assert client.get(url, headers=h).json()[0]["quantity"] == 10
+
+
+def test_duplicate_stock_name_is_409(client, admin_token, seeded_db):
+    """Two items with the same name at one site is a 409."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/stock", auth(admin_token)
+    assert client.post(url, headers=h, json={"name": "Part A"}).status_code == 201
+    assert client.post(url, headers=h, json={"name": "Part A"}).status_code == 409
