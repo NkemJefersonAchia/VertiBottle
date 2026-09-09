@@ -71,3 +71,10 @@ def test_notes_limit_is_respected(client, admin_token, seeded_db):
     for i in range(4):
         client.post(url, headers=h, json={"body": f"note {i}"})
     assert len(client.get(f"{url}?limit=2", headers=h).json()) == 2
+
+
+def test_delete_unknown_note_is_404(client, admin_token, seeded_db):
+    """Deleting a note that does not exist is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.delete(f"/api/v1/sites/{site.id}/notes/nope", headers=auth(admin_token))
+    assert res.status_code == 404
