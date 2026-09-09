@@ -130,3 +130,13 @@ def test_schedule_can_be_set_and_cleared(client, admin_token, seeded_db):
     assert (res.json()["schedule_on"], res.json()["schedule_off"]) == (360, 1080)
     res = client.put(url, headers=auth(admin_token), json={})
     assert res.json()["schedule_on"] is None and res.json()["schedule_off"] is None
+
+
+def test_schedule_minutes_must_be_within_a_day(client, admin_token, seeded_db):
+    """Schedule times are minutes after midnight, 0 to 1439."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    url = f"/api/v1/sites/{site.id}/actuators/{fan['id']}/schedule"
+    res = client.put(url, headers=auth(admin_token),
+                     json={"schedule_on": 0, "schedule_off": 1440})
+    assert res.status_code == 422
