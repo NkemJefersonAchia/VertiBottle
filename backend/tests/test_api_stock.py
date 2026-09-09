@@ -94,3 +94,13 @@ def test_delete_stock_item(client, admin_token, seeded_db):
     item = client.post(url, headers=h, json={"name": "Rockwool"}).json()
     assert client.delete(f"{url}/{item['id']}", headers=h).status_code == 204
     assert client.delete(f"{url}/{item['id']}", headers=h).status_code == 404
+
+
+def test_stock_is_listed_by_name(client, admin_token, seeded_db):
+    """Stock is listed alphabetically."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/stock", auth(admin_token)
+    for name in ("Seeds", "Part B", "Part A"):
+        client.post(url, headers=h, json={"name": name})
+    assert [i["name"] for i in client.get(url, headers=h).json()] == ["Part A", "Part B",
+                                                                       "Seeds"]
