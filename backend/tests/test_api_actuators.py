@@ -65,3 +65,11 @@ def test_equipment_kind_and_channel_are_checked(client, admin_token, seeded_db):
     for bad in ({"kind": "heater"}, {"kind": "fan", "channel": 16}):
         body = {"node_id": site.sensor_node.id, "label": "X", **bad}
         assert client.post(url, headers=auth(admin_token), json=body).status_code == 422
+
+
+def test_operators_cannot_add_equipment(client, school_op_token, seeded_db):
+    """Only admins and coordinators add equipment."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(school_op_token),
+                      json={"node_id": site.sensor_node.id, "kind": "fan", "label": "X"})
+    assert res.status_code == 403
