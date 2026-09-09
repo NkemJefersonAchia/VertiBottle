@@ -59,3 +59,14 @@ def test_duplicate_stock_name_is_409(client, admin_token, seeded_db):
     url, h = f"/api/v1/sites/{site.id}/stock", auth(admin_token)
     assert client.post(url, headers=h, json={"name": "Part A"}).status_code == 201
     assert client.post(url, headers=h, json={"name": "Part A"}).status_code == 409
+
+
+def test_adjustment_is_audited_with_reason(client, admin_token, seeded_db):
+    """An adjustment is audited with its change and reason."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/stock", auth(admin_token)
+    item = client.post(url, headers=h, json={"name": "Part B", "quantity": 1000}).json()
+    client.post(f"{url}/{item['id']}/adjust", headers=h,
+                json={"delta": -200, "reason": "spilled"})
+    res = client.get("/api/v1/admin/audit?action=stock_adjusted", headers=h)
+    assert any("-200 ml (spilled)" in e["detail"] for e in res.json())
