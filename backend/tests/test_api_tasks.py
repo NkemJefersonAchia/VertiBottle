@@ -1,6 +1,6 @@
 """Tests for one-off and recurring tasks."""
 
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_recurring_task_moves_forward(client, admin_token, seeded_db):
@@ -112,3 +112,10 @@ def test_completing_resets_the_reminder(client, admin_token, seeded_db):
     seeded_db.expire_all()
     task = seeded_db.get(Task, t["id"])
     assert task.reminded_at is None and task.last_done_at is not None
+
+
+def test_other_organisation_cannot_see_tasks(client, seeded_db, other_org):
+    """Another organisation's admin gets a 404 for this site's tasks."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/sites/{site.id}/tasks", headers=h).status_code == 404
