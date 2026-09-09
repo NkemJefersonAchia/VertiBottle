@@ -78,3 +78,13 @@ def test_delete_task(client, admin_token, seeded_db):
     t = client.post(url, headers=h, json={"title": "Wash filters"}).json()
     assert client.delete(f"{url}/{t['id']}", headers=h).status_code == 204
     assert client.delete(f"{url}/{t['id']}", headers=h).status_code == 404
+
+
+def test_task_completion_is_audited(client, admin_token, seeded_db):
+    """Completing a task leaves a task_completed audit entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/tasks", auth(admin_token)
+    t = client.post(url, headers=h, json={"title": "Check EC probe"}).json()
+    client.post(f"{url}/{t['id']}/complete", headers=h)
+    res = client.get("/api/v1/admin/audit?action=task_completed", headers=h)
+    assert any("Check EC probe" in e["detail"] for e in res.json())
