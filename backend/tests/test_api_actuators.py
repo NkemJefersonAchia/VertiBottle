@@ -118,3 +118,15 @@ def test_switch_duration_is_bounded(client, admin_token, seeded_db):
     for minutes in (0, 24 * 60 + 1):
         assert client.post(url, headers=auth(admin_token),
                            json={"on": True, "minutes": minutes}).status_code == 422
+
+
+def test_schedule_can_be_set_and_cleared(client, admin_token, seeded_db):
+    """A schedule can be set and then cleared by sending neither end."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    url = f"/api/v1/sites/{site.id}/actuators/{fan['id']}/schedule"
+    res = client.put(url, headers=auth(admin_token),
+                     json={"schedule_on": 360, "schedule_off": 1080})
+    assert (res.json()["schedule_on"], res.json()["schedule_off"]) == (360, 1080)
+    res = client.put(url, headers=auth(admin_token), json={})
+    assert res.json()["schedule_on"] is None and res.json()["schedule_off"] is None
