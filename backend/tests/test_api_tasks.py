@@ -60,3 +60,12 @@ def test_tasks_are_listed_soonest_first(client, admin_token, seeded_db):
     client.post(url, headers=h, json={"title": "Monthly", "every_days": 30})
     client.post(url, headers=h, json={"title": "Weekly", "every_days": 7})
     assert [t["title"] for t in client.get(url, headers=h).json()] == ["Weekly", "Monthly"]
+
+
+def test_task_validation(client, admin_token, seeded_db):
+    """A blank title or a repeat outside 1 to 365 days is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/tasks"
+    for bad in ({"title": ""}, {"title": "X", "every_days": 0},
+                {"title": "X", "every_days": 366}):
+        assert client.post(url, headers=auth(admin_token), json=bad).status_code == 422
