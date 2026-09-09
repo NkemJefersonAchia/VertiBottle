@@ -104,3 +104,12 @@ def test_stock_is_listed_by_name(client, admin_token, seeded_db):
         client.post(url, headers=h, json={"name": name})
     assert [i["name"] for i in client.get(url, headers=h).json()] == ["Part A", "Part B",
                                                                        "Seeds"]
+
+
+def test_stock_unit_and_quantity_validation(client, admin_token, seeded_db):
+    """Unknown units and negative quantities are a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/stock"
+    for bad in ({"unit": "cups"}, {"quantity": -1}, {"reorder_level": -1}):
+        assert client.post(url, headers=auth(admin_token),
+                           json={"name": "X", **bad}).status_code == 422
