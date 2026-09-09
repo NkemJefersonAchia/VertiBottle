@@ -40,3 +40,14 @@ def test_low_stock_flagged_once(seeded_db):
     seeded_db.commit()
     assert maintenance.flag_low_stock(seeded_db) == 1
     assert maintenance.flag_low_stock(seeded_db) == 0
+
+
+def test_cannot_take_out_more_than_in_stock(client, admin_token, seeded_db):
+    """Taking out more than is left is a 400 and leaves the quantity unchanged."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/stock", auth(admin_token)
+    item = client.post(url, headers=h, json={"name": "Seeds", "unit": "pcs",
+                                             "quantity": 10}).json()
+    res = client.post(f"{url}/{item['id']}/adjust", headers=h, json={"delta": -11})
+    assert res.status_code == 400
+    assert client.get(url, headers=h).json()[0]["quantity"] == 10
