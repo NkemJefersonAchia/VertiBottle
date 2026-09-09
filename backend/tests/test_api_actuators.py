@@ -56,3 +56,12 @@ def test_equipment_on_unknown_node_is_400(client, admin_token, seeded_db):
     res = client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(admin_token),
                       json={"node_id": "nope", "kind": "pump", "label": "P"})
     assert res.status_code == 400
+
+
+def test_equipment_kind_and_channel_are_checked(client, admin_token, seeded_db):
+    """Unknown kinds and channels outside 0 to 15 are a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/actuators"
+    for bad in ({"kind": "heater"}, {"kind": "fan", "channel": 16}):
+        body = {"node_id": site.sensor_node.id, "label": "X", **bad}
+        assert client.post(url, headers=auth(admin_token), json=body).status_code == 422
