@@ -53,3 +53,12 @@ def test_coordinator_can_delete_any_note(client, school_op_token, coordinator_to
     note = client.post(url, headers=auth(school_op_token), json={"body": "Old note"}).json()
     res = client.delete(f"{url}/{note['id']}", headers=auth(coordinator_token))
     assert res.status_code == 204
+
+
+def test_note_body_is_required_and_bounded(client, admin_token, seeded_db):
+    """An empty note or one over 2000 characters is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url = f"/api/v1/sites/{site.id}/notes"
+    for body in ("", "x" * 2001):
+        assert client.post(url, headers=auth(admin_token),
+                           json={"body": body}).status_code == 422
