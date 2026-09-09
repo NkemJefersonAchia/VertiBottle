@@ -85,3 +85,12 @@ def test_restocking_clears_the_low_flag(client, admin_token, seeded_db):
     client.post(f"{url}/{item['id']}/adjust", headers=h, json={"delta": 50})
     seeded_db.expire_all()
     assert seeded_db.get(StockItem, item["id"]).low_flagged_at is None
+
+
+def test_delete_stock_item(client, admin_token, seeded_db):
+    """A stock item can be deleted; an unknown one is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/stock", auth(admin_token)
+    item = client.post(url, headers=h, json={"name": "Rockwool"}).json()
+    assert client.delete(f"{url}/{item['id']}", headers=h).status_code == 204
+    assert client.delete(f"{url}/{item['id']}", headers=h).status_code == 404
