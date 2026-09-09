@@ -108,3 +108,13 @@ def test_manual_switch_sets_the_override_window(client, admin_token, seeded_db):
     seeded_db.expire_all()
     until = ensure_utc(seeded_db.get(Actuator, fan["id"]).override_until)
     assert timedelta(minutes=29) < until - utcnow() <= timedelta(minutes=30)
+
+
+def test_switch_duration_is_bounded(client, admin_token, seeded_db):
+    """A manual switch lasts 1 minute to 24 hours."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    url = f"/api/v1/sites/{site.id}/actuators/{fan['id']}/switch"
+    for minutes in (0, 24 * 60 + 1):
+        assert client.post(url, headers=auth(admin_token),
+                           json={"on": True, "minutes": minutes}).status_code == 422
