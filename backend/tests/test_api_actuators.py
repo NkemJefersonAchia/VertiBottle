@@ -48,3 +48,11 @@ def test_new_equipment_starts_off(client, admin_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     fan = _fan(client, admin_token, site)
     assert fan["state"] is False and fan["schedule_on"] is None and fan["pending"] is False
+
+
+def test_equipment_on_unknown_node_is_400(client, admin_token, seeded_db):
+    """Equipment must be on one of the site's nodes."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(admin_token),
+                      json={"node_id": "nope", "kind": "pump", "label": "P"})
+    assert res.status_code == 400
