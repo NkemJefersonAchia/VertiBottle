@@ -41,3 +41,13 @@ def test_new_task_is_not_overdue(client, admin_token, seeded_db):
     t = client.post(f"/api/v1/sites/{site.id}/tasks", headers=auth(admin_token),
                     json={"title": "Check pump", "every_days": 7}).json()
     assert t["overdue"] is False
+
+
+def test_done_tasks_listed_on_request(client, admin_token, seeded_db):
+    """Finished one-off tasks come back with include_done."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/tasks", auth(admin_token)
+    t = client.post(url, headers=h, json={"title": "Fix leak"}).json()
+    client.post(f"{url}/{t['id']}/complete", headers=h)
+    done = client.get(f"{url}?include_done=true", headers=h).json()
+    assert [x["title"] for x in done] == ["Fix leak"]
