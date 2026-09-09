@@ -62,3 +62,12 @@ def test_note_body_is_required_and_bounded(client, admin_token, seeded_db):
     for body in ("", "x" * 2001):
         assert client.post(url, headers=auth(admin_token),
                            json={"body": body}).status_code == 422
+
+
+def test_notes_limit_is_respected(client, admin_token, seeded_db):
+    """The list returns at most `limit` notes."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/notes", auth(admin_token)
+    for i in range(4):
+        client.post(url, headers=h, json={"body": f"note {i}"})
+    assert len(client.get(f"{url}?limit=2", headers=h).json()) == 2
