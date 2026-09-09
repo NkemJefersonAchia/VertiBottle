@@ -100,3 +100,15 @@ def test_explicit_due_date_is_kept(client, admin_token, seeded_db):
     t = client.post(f"/api/v1/sites/{site.id}/tasks", headers=auth(admin_token),
                     json={"title": "Late job", "due_on": due}).json()
     assert t["overdue"] is True
+
+
+def test_completing_resets_the_reminder(client, admin_token, seeded_db):
+    """After completing a recurring task it can be reminded again when next overdue."""
+    from app.models import Task
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/tasks", auth(admin_token)
+    t = client.post(url, headers=h, json={"title": "Weekly clean", "every_days": 7}).json()
+    client.post(f"{url}/{t['id']}/complete", headers=h)
+    seeded_db.expire_all()
+    task = seeded_db.get(Task, t["id"])
+    assert task.reminded_at is None and task.last_done_at is not None
