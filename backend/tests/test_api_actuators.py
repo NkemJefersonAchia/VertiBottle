@@ -94,3 +94,17 @@ def test_only_the_latest_command_is_kept(client, admin_token, seeded_db):
     client.post(url, headers=auth(admin_token), json={"on": False})
     cmds = seeded_db.query(Command).filter_by(actuator_id=fan["id"]).all()
     assert len(cmds) == 1 and cmds[0].turn_on is False
+
+
+def test_manual_switch_sets_the_override_window(client, admin_token, seeded_db):
+    """A manual switch holds off the schedule for the minutes given."""
+    from datetime import timedelta
+
+    from app.models import Actuator, ensure_utc, utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    client.post(f"/api/v1/sites/{site.id}/actuators/{fan['id']}/switch",
+                headers=auth(admin_token), json={"on": True, "minutes": 30})
+    seeded_db.expire_all()
+    until = ensure_utc(seeded_db.get(Actuator, fan["id"]).override_until)
+    assert timedelta(minutes=29) < until - utcnow() <= timedelta(minutes=30)
