@@ -69,3 +69,12 @@ def test_task_validation(client, admin_token, seeded_db):
     for bad in ({"title": ""}, {"title": "X", "every_days": 0},
                 {"title": "X", "every_days": 366}):
         assert client.post(url, headers=auth(admin_token), json=bad).status_code == 422
+
+
+def test_delete_task(client, admin_token, seeded_db):
+    """A task can be deleted; an unknown one is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/tasks", auth(admin_token)
+    t = client.post(url, headers=h, json={"title": "Wash filters"}).json()
+    assert client.delete(f"{url}/{t['id']}", headers=h).status_code == 204
+    assert client.delete(f"{url}/{t['id']}", headers=h).status_code == 404
