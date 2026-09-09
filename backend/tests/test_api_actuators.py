@@ -82,3 +82,15 @@ def test_operator_can_switch_equipment(client, admin_token, school_op_token, see
     res = client.post(f"/api/v1/sites/{site.id}/actuators/{fan['id']}/switch",
                       headers=auth(school_op_token), json={"on": True})
     assert res.status_code == 200 and res.json()["pending"] is True
+
+
+def test_only_the_latest_command_is_kept(client, admin_token, seeded_db):
+    """Switching twice before the node collects leaves one command, the latest."""
+    from app.models import Command
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    url = f"/api/v1/sites/{site.id}/actuators/{fan['id']}/switch"
+    client.post(url, headers=auth(admin_token), json={"on": True})
+    client.post(url, headers=auth(admin_token), json={"on": False})
+    cmds = seeded_db.query(Command).filter_by(actuator_id=fan["id"]).all()
+    assert len(cmds) == 1 and cmds[0].turn_on is False
