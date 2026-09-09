@@ -140,3 +140,16 @@ def test_schedule_minutes_must_be_within_a_day(client, admin_token, seeded_db):
     res = client.put(url, headers=auth(admin_token),
                      json={"schedule_on": 0, "schedule_off": 1440})
     assert res.status_code == 422
+
+
+def test_add_list_and_delete_a_rule(client, admin_token, seeded_db):
+    """A rule can be added, listed and deleted; deleting it again is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    url = f"/api/v1/sites/{site.id}/actuators/{fan['id']}/rules"
+    rule = client.post(url, headers=auth(admin_token),
+                       json={"parameter": "air_temp", "when": "high"}).json()
+    assert rule["turn_on"] is True
+    assert [r["id"] for r in client.get(url, headers=auth(admin_token)).json()] == [rule["id"]]
+    assert client.delete(f"{url}/{rule['id']}", headers=auth(admin_token)).status_code == 204
+    assert client.delete(f"{url}/{rule['id']}", headers=auth(admin_token)).status_code == 404
