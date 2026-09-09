@@ -51,3 +51,12 @@ def test_done_tasks_listed_on_request(client, admin_token, seeded_db):
     client.post(f"{url}/{t['id']}/complete", headers=h)
     done = client.get(f"{url}?include_done=true", headers=h).json()
     assert [x["title"] for x in done] == ["Fix leak"]
+
+
+def test_tasks_are_listed_soonest_first(client, admin_token, seeded_db):
+    """Open tasks are listed by due date, soonest first."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/tasks", auth(admin_token)
+    client.post(url, headers=h, json={"title": "Monthly", "every_days": 30})
+    client.post(url, headers=h, json={"title": "Weekly", "every_days": 7})
+    assert [t["title"] for t in client.get(url, headers=h).json()] == ["Weekly", "Monthly"]
