@@ -88,3 +88,15 @@ def test_task_completion_is_audited(client, admin_token, seeded_db):
     client.post(f"{url}/{t['id']}/complete", headers=h)
     res = client.get("/api/v1/admin/audit?action=task_completed", headers=h)
     assert any("Check EC probe" in e["detail"] for e in res.json())
+
+
+def test_explicit_due_date_is_kept(client, admin_token, seeded_db):
+    """A due date given in the past makes the task overdue straight away."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    due = (utcnow() - timedelta(days=2)).isoformat()
+    t = client.post(f"/api/v1/sites/{site.id}/tasks", headers=auth(admin_token),
+                    json={"title": "Late job", "due_on": due}).json()
+    assert t["overdue"] is True
