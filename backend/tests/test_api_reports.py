@@ -32,3 +32,12 @@ def test_organisation_report_totals(client, admin_token, seeded_db):
     r = client.get(f"/api/v1/report?month={month}", headers=auth(admin_token)).json()
     assert r["totals"]["harvested_kg"] == 5
     assert len(r["sites"]) >= 2
+
+
+def test_empty_month_report(client, admin_token, seeded_db):
+    """A month with no activity reports zeros and empty conditions."""
+    site = get_site(seeded_db, "GSS Maroua")
+    r = client.get(f"/api/v1/sites/{site.id}/report?month=2020-01",
+                   headers=auth(admin_token)).json()
+    assert r["alerts"] == 0 and r["harvested_kg"] == 0 and r["profit"] == 0
+    assert all(c["readings"] == 0 and c["mean"] is None for c in r["conditions"])
