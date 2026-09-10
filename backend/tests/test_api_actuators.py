@@ -172,3 +172,11 @@ def test_switch_is_audited(client, admin_token, seeded_db):
                 headers=auth(admin_token), json={"on": True, "minutes": 15})
     res = client.get("/api/v1/admin/audit?action=actuator_switched", headers=auth(admin_token))
     assert any("Test fan on for 15 min" in e["detail"] for e in res.json())
+
+
+def test_unknown_equipment_is_404(client, admin_token, seeded_db):
+    """Switching equipment that does not exist is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.post(f"/api/v1/sites/{site.id}/actuators/nope/switch",
+                      headers=auth(admin_token), json={"on": True})
+    assert res.status_code == 404
