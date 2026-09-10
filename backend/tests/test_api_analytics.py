@@ -79,3 +79,14 @@ def test_busiest_site_comes_first(client, admin_token, seeded_db):
     rows = client.get("/api/v1/analytics/alerts", headers=auth(admin_token)).json()
     assert [r["site_name"] for r in rows][0] == salak.name
     assert [r["alerts"] for r in rows] == [2, 1]
+
+
+def test_old_alerts_fall_outside_the_window(client, admin_token, seeded_db):
+    """Alerts created before the window are left out."""
+    site = get_site(seeded_db, "GSS Maroua")
+    a = make_alert(seeded_db, site)
+    a.created_at = utcnow() - timedelta(days=40)
+    seeded_db.commit()
+    assert client.get("/api/v1/analytics/alerts?days=30", headers=auth(admin_token)).json() == []
+    assert len(client.get("/api/v1/analytics/alerts?days=60",
+                          headers=auth(admin_token)).json()) == 1
