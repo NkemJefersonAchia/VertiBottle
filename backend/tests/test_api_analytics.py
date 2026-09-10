@@ -104,3 +104,12 @@ def test_alert_stats_only_cover_own_organisation(client, seeded_db, other_org):
     make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     h = auth(login(client, "other_admin"))
     assert client.get("/api/v1/analytics/alerts", headers=h).json() == []
+
+
+def test_trends_list_every_parameter(client, admin_token, seeded_db):
+    """Trends come back for every parameter, empty where there is no data."""
+    site = get_site(seeded_db, "GSS Maroua")
+    rows = client.get(f"/api/v1/analytics/trends?site_id={site.id}",
+                      headers=auth(admin_token)).json()
+    assert {r["parameter"] for r in rows} == {p.value for p in Parameter}
+    assert all(r["latest"] is None and r["warning"] is False for r in rows)
