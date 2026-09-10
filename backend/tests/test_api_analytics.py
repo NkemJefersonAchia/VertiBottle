@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from app.models import AlertState, utcnow
+from app.models import AlertState, Parameter, utcnow
 from tests.conftest import auth, get_site, make_alert
 
 
@@ -68,3 +68,14 @@ def test_unacknowledged_alerts_have_no_response_time(client, admin_token, seeded
     (row,) = client.get("/api/v1/analytics/alerts", headers=auth(admin_token)).json()
     assert row["acknowledged"] == 0
     assert row["mtta_minutes"] is None and row["mttr_minutes"] is None
+
+
+def test_busiest_site_comes_first(client, admin_token, seeded_db):
+    """Sites with more alerts come first."""
+    maroua, salak = get_site(seeded_db, "GSS Maroua"), get_site(seeded_db, "Salak")
+    make_alert(seeded_db, maroua)
+    for p in (Parameter.ph, Parameter.ec):
+        make_alert(seeded_db, salak, parameter=p)
+    rows = client.get("/api/v1/analytics/alerts", headers=auth(admin_token)).json()
+    assert [r["site_name"] for r in rows][0] == salak.name
+    assert [r["alerts"] for r in rows] == [2, 1]
