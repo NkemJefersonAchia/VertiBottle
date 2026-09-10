@@ -180,3 +180,12 @@ def test_unknown_equipment_is_404(client, admin_token, seeded_db):
     res = client.post(f"/api/v1/sites/{site.id}/actuators/nope/switch",
                       headers=auth(admin_token), json={"on": True})
     assert res.status_code == 404
+
+
+def test_equipment_of_another_site_is_404(client, admin_token, seeded_db):
+    """Equipment cannot be switched through a different site's address."""
+    maroua, salak = get_site(seeded_db, "GSS Maroua"), get_site(seeded_db, "Salak")
+    fan = _fan(client, admin_token, maroua)
+    res = client.post(f"/api/v1/sites/{salak.id}/actuators/{fan['id']}/switch",
+                      headers=auth(admin_token), json={"on": True})
+    assert res.status_code == 404
