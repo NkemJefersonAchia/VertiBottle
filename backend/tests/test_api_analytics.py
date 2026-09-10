@@ -113,3 +113,18 @@ def test_trends_list_every_parameter(client, admin_token, seeded_db):
                       headers=auth(admin_token)).json()
     assert {r["parameter"] for r in rows} == {p.value for p in Parameter}
     assert all(r["latest"] is None and r["warning"] is False for r in rows)
+
+
+def test_flat_readings_give_no_warning(client, admin_token, seeded_db):
+    """Steady readings have no slope worth warning about."""
+    from app.models import Reading
+    site = get_site(seeded_db, "GSS Maroua")
+    now = utcnow()
+    for i in range(5):
+        seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                              parameter=Parameter.ph, value=6.0,
+                              ts=now - timedelta(minutes=100 - 20 * i)))
+    seeded_db.commit()
+    res = client.get(f"/api/v1/analytics/trends?site_id={site.id}", headers=auth(admin_token))
+    ph = next(t for t in res.json() if t["parameter"] == "ph")
+    assert ph["latest"] == 6.0 and ph["warning"] is False
