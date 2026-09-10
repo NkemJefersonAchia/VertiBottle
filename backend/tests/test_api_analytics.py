@@ -128,3 +128,9 @@ def test_flat_readings_give_no_warning(client, admin_token, seeded_db):
     res = client.get(f"/api/v1/analytics/trends?site_id={site.id}", headers=auth(admin_token))
     ph = next(t for t in res.json() if t["parameter"] == "ph")
     assert ph["latest"] == 6.0 and ph["warning"] is False
+
+
+def test_trends_for_unknown_site_is_404(client, admin_token):
+    """Trends for a site that does not exist are a 404."""
+    assert client.get("/api/v1/analytics/trends?site_id=nope",
+                      headers=auth(admin_token)).status_code == 404
