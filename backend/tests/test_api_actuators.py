@@ -2,7 +2,7 @@
 
 from app.models import Command, Parameter, Reading, utcnow
 from app.rule_engine import evaluate
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_rule_switches_actuator_on_alert(client, admin_token, seeded_db):
@@ -189,3 +189,10 @@ def test_equipment_of_another_site_is_404(client, admin_token, seeded_db):
     res = client.post(f"/api/v1/sites/{salak.id}/actuators/{fan['id']}/switch",
                       headers=auth(admin_token), json={"on": True})
     assert res.status_code == 404
+
+
+def test_other_organisation_cannot_see_equipment(client, seeded_db, other_org):
+    """Another organisation's admin gets a 404 for this site's equipment."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/sites/{site.id}/actuators", headers=h).status_code == 404
