@@ -205,3 +205,11 @@ def test_runtime_is_zero_for_equipment_never_run(client, admin_token, seeded_db)
     rows = client.get(f"/api/v1/sites/{site.id}/actuators/runtime",
                       headers=auth(admin_token)).json()
     assert next(r for r in rows if r["id"] == fan["id"])["hours"] == 0
+
+
+def test_equipment_is_listed_by_label(client, admin_token, seeded_db):
+    """Equipment is listed alphabetically by label."""
+    site = get_site(seeded_db, "GSS Maroua")
+    labels = [a["label"] for a in client.get(f"/api/v1/sites/{site.id}/actuators",
+                                             headers=auth(admin_token)).json()]
+    assert labels == sorted(labels)
