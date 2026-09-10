@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from app.models import AlertState, Parameter, utcnow
-from tests.conftest import auth, get_site, make_alert
+from tests.conftest import auth, get_site, login, make_alert
 
 
 def test_alert_stats(client, admin_token, seeded_db):
@@ -97,3 +97,10 @@ def test_alert_stats_window_is_bounded(client, admin_token):
     for days in (0, 367):
         assert client.get(f"/api/v1/analytics/alerts?days={days}",
                           headers=auth(admin_token)).status_code == 422
+
+
+def test_alert_stats_only_cover_own_organisation(client, seeded_db, other_org):
+    """Another organisation sees none of this organisation's alerts."""
+    make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    h = auth(login(client, "other_admin"))
+    assert client.get("/api/v1/analytics/alerts", headers=h).json() == []
