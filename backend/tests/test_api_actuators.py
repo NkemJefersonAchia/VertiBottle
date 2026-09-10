@@ -153,3 +153,12 @@ def test_add_list_and_delete_a_rule(client, admin_token, seeded_db):
     assert [r["id"] for r in client.get(url, headers=auth(admin_token)).json()] == [rule["id"]]
     assert client.delete(f"{url}/{rule['id']}", headers=auth(admin_token)).status_code == 204
     assert client.delete(f"{url}/{rule['id']}", headers=auth(admin_token)).status_code == 404
+
+
+def test_rule_direction_must_be_low_or_high(client, admin_token, seeded_db):
+    """A rule's direction is low or high."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    res = client.post(f"/api/v1/sites/{site.id}/actuators/{fan['id']}/rules",
+                      headers=auth(admin_token), json={"parameter": "ph", "when": "odd"})
+    assert res.status_code == 422
