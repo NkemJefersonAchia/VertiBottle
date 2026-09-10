@@ -41,3 +41,16 @@ def test_empty_month_report(client, admin_token, seeded_db):
                    headers=auth(admin_token)).json()
     assert r["alerts"] == 0 and r["harvested_kg"] == 0 and r["profit"] == 0
     assert all(c["readings"] == 0 and c["mean"] is None for c in r["conditions"])
+
+
+def test_report_money_and_harvest(client, admin_token, seeded_db):
+    """The report adds up the month's sales, costs and harvests."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    client.post(f"{base}/sales", headers=h,
+                json={"crop_name": "lettuce", "quantity_kg": 3, "amount": 4500})
+    client.post(f"{base}/costs", headers=h, json={"category": "seeds", "amount": 1500})
+    client.post(f"{base}/harvests", headers=h, json={"crop_name": "lettuce", "quantity_kg": 3})
+    month = utcnow().strftime("%Y-%m")
+    r = client.get(f"{base}/report?month={month}", headers=h).json()
+    assert (r["revenue"], r["costs"], r["profit"], r["harvested_kg"]) == (4500, 1500, 3000, 3)
