@@ -162,3 +162,13 @@ def test_rule_direction_must_be_low_or_high(client, admin_token, seeded_db):
     res = client.post(f"/api/v1/sites/{site.id}/actuators/{fan['id']}/rules",
                       headers=auth(admin_token), json={"parameter": "ph", "when": "odd"})
     assert res.status_code == 422
+
+
+def test_switch_is_audited(client, admin_token, seeded_db):
+    """A manual switch is audited with the direction and duration."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    client.post(f"/api/v1/sites/{site.id}/actuators/{fan['id']}/switch",
+                headers=auth(admin_token), json={"on": True, "minutes": 15})
+    res = client.get("/api/v1/admin/audit?action=actuator_switched", headers=auth(admin_token))
+    assert any("Test fan on for 15 min" in e["detail"] for e in res.json())
