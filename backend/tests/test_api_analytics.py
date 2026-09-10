@@ -52,3 +52,10 @@ def test_no_trend_from_minutes_of_data(client, admin_token, seeded_db):
     seeded_db.commit()
     res = client.get(f"/api/v1/analytics/trends?site_id={site.id}", headers=auth(admin_token))
     assert not any(t["warning"] for t in res.json())
+
+
+def test_watches_do_not_count_as_alerts(client, admin_token, seeded_db):
+    """Watches that were never raised are not counted."""
+    site = get_site(seeded_db, "GSS Maroua")
+    make_alert(seeded_db, site, state=AlertState.watch)
+    assert client.get("/api/v1/analytics/alerts", headers=auth(admin_token)).json() == []
