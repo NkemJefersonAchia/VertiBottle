@@ -54,3 +54,13 @@ def test_report_money_and_harvest(client, admin_token, seeded_db):
     month = utcnow().strftime("%Y-%m")
     r = client.get(f"{base}/report?month={month}", headers=h).json()
     assert (r["revenue"], r["costs"], r["profit"], r["harvested_kg"]) == (4500, 1500, 3000, 3)
+
+
+def test_report_only_covers_its_month(client, admin_token, seeded_db):
+    """Entries from another month are not counted."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    client.post(f"{base}/harvests", headers=h, json={
+        "crop_name": "lettuce", "quantity_kg": 9, "harvested_on": "2025-12-31T23:00:00+00:00"})
+    assert client.get(f"{base}/report?month=2026-01", headers=h).json()["harvested_kg"] == 0
+    assert client.get(f"{base}/report?month=2025-12", headers=h).json()["harvested_kg"] == 9
