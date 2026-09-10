@@ -90,3 +90,10 @@ def test_old_alerts_fall_outside_the_window(client, admin_token, seeded_db):
     assert client.get("/api/v1/analytics/alerts?days=30", headers=auth(admin_token)).json() == []
     assert len(client.get("/api/v1/analytics/alerts?days=60",
                           headers=auth(admin_token)).json()) == 1
+
+
+def test_alert_stats_window_is_bounded(client, admin_token):
+    """The window is 1 to 366 days."""
+    for days in (0, 367):
+        assert client.get(f"/api/v1/analytics/alerts?days={days}",
+                          headers=auth(admin_token)).status_code == 422
