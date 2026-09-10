@@ -64,3 +64,13 @@ def test_report_only_covers_its_month(client, admin_token, seeded_db):
         "crop_name": "lettuce", "quantity_kg": 9, "harvested_on": "2025-12-31T23:00:00+00:00"})
     assert client.get(f"{base}/report?month=2026-01", headers=h).json()["harvested_kg"] == 0
     assert client.get(f"{base}/report?month=2025-12", headers=h).json()["harvested_kg"] == 9
+
+
+def test_report_csv_is_an_attachment(client, admin_token, seeded_db):
+    """The CSV downloads with the site and month in its file name."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.get(f"/api/v1/sites/{site.id}/report.csv?month=2026-03",
+                     headers=auth(admin_token))
+    assert res.headers["content-type"].startswith("text/csv")
+    name = site.name.replace(" ", "_")
+    assert f'filename="{name}_2026-03_report.csv"' in res.headers["content-disposition"]
