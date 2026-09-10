@@ -196,3 +196,12 @@ def test_other_organisation_cannot_see_equipment(client, seeded_db, other_org):
     site = get_site(seeded_db, "GSS Maroua")
     h = auth(login(client, "other_admin"))
     assert client.get(f"/api/v1/sites/{site.id}/actuators", headers=h).status_code == 404
+
+
+def test_runtime_is_zero_for_equipment_never_run(client, admin_token, seeded_db):
+    """Equipment that never ran shows 0 hours."""
+    site = get_site(seeded_db, "GSS Maroua")
+    fan = _fan(client, admin_token, site)
+    rows = client.get(f"/api/v1/sites/{site.id}/actuators/runtime",
+                      headers=auth(admin_token)).json()
+    assert next(r for r in rows if r["id"] == fan["id"])["hours"] == 0
