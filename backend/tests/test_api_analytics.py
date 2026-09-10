@@ -59,3 +59,12 @@ def test_watches_do_not_count_as_alerts(client, admin_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     make_alert(seeded_db, site, state=AlertState.watch)
     assert client.get("/api/v1/analytics/alerts", headers=auth(admin_token)).json() == []
+
+
+def test_unacknowledged_alerts_have_no_response_time(client, admin_token, seeded_db):
+    """With no acknowledgement yet, MTTA and MTTR are null."""
+    site = get_site(seeded_db, "GSS Maroua")
+    make_alert(seeded_db, site, state=AlertState.notification_sent)
+    (row,) = client.get("/api/v1/analytics/alerts", headers=auth(admin_token)).json()
+    assert row["acknowledged"] == 0
+    assert row["mtta_minutes"] is None and row["mttr_minutes"] is None
