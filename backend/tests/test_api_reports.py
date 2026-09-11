@@ -82,3 +82,9 @@ def test_report_month_is_required(client, admin_token, seeded_db):
     assert client.get(f"/api/v1/sites/{site.id}/report",
                       headers=auth(admin_token)).status_code == 422
     assert client.get("/api/v1/report", headers=auth(admin_token)).status_code == 422
+
+
+def test_network_report_rejects_a_bad_month(client, admin_token):
+    """The network report also rejects a malformed month."""
+    assert client.get("/api/v1/report?month=March",
+                      headers=auth(admin_token)).status_code == 422
