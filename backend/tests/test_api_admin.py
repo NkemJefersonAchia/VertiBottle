@@ -397,3 +397,13 @@ def test_audit_csv_is_for_admins_and_coordinators(client, coordinator_token, sch
                       headers=auth(coordinator_token)).status_code == 200
     assert client.get("/api/v1/admin/audit.csv",
                       headers=auth(school_op_token)).status_code == 403
+
+
+def test_audit_csv_leaves_out_readings(client, admin_token, seeded_db):
+    """Per-reading audit entries are not exported."""
+    from app import audit
+    audit.log(seeded_db, "node", "reading", "ph 6.1", organisation_id=get_user(
+        seeded_db, "admin").organisation_id)
+    seeded_db.commit()
+    res = client.get("/api/v1/admin/audit.csv", headers=auth(admin_token))
+    assert ",reading," not in res.text
