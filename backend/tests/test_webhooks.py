@@ -42,3 +42,13 @@ def test_listed_webhooks_hide_the_secret(client, admin_token):
     client.post("/api/v1/admin/webhooks", headers=h, json={"url": "https://example.org/a"})
     (hook,) = client.get("/api/v1/admin/webhooks", headers=h).json()
     assert "secret" not in hook and hook["active"] is True and hook["last_status"] is None
+
+
+def test_each_webhook_gets_its_own_secret(client, admin_token):
+    """Two webhooks get different 64-character secrets."""
+    h = auth(admin_token)
+    a = client.post("/api/v1/admin/webhooks", headers=h,
+                    json={"url": "https://example.org/a"}).json()
+    b = client.post("/api/v1/admin/webhooks", headers=h,
+                    json={"url": "https://example.org/b"}).json()
+    assert a["secret"] != b["secret"] and len(a["secret"]) == 64
