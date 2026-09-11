@@ -79,3 +79,10 @@ def test_webhook_registration_is_audited(client, admin_token):
     client.post("/api/v1/admin/webhooks", headers=h, json={"url": "https://example.org/z"})
     res = client.get("/api/v1/admin/audit?action=webhook_added", headers=h)
     assert any(e["detail"] == "https://example.org/z" for e in res.json())
+
+
+def test_webhook_url_length_is_bounded(client, admin_token):
+    """Webhook addresses are at most 500 characters."""
+    url = "https://example.org/" + "a" * 490
+    assert client.post("/api/v1/admin/webhooks", headers=auth(admin_token),
+                       json={"url": url}).status_code == 422
