@@ -5,7 +5,7 @@ import hmac
 
 from app import webhooks
 from app.models import Organisation
-from tests.conftest import auth
+from tests.conftest import auth, login
 
 
 def test_sign():
@@ -62,3 +62,12 @@ def test_delete_webhook(client, admin_token):
     assert client.delete(f"/api/v1/admin/webhooks/{hook['id']}", headers=h).status_code == 204
     assert client.delete(f"/api/v1/admin/webhooks/{hook['id']}", headers=h).status_code == 404
     assert client.get("/api/v1/admin/webhooks", headers=h).json() == []
+
+
+def test_other_organisation_cannot_see_or_delete_webhooks(client, admin_token, other_org):
+    """Webhooks belong to one organisation."""
+    hook = client.post("/api/v1/admin/webhooks", headers=auth(admin_token),
+                       json={"url": "https://example.org/a"}).json()
+    h = auth(login(client, "other_admin"))
+    assert client.get("/api/v1/admin/webhooks", headers=h).json() == []
+    assert client.delete(f"/api/v1/admin/webhooks/{hook['id']}", headers=h).status_code == 404
