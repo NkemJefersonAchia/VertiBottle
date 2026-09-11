@@ -2,7 +2,7 @@
 
 from app.models import utcnow
 from app.simulator import Simulator
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def test_monthly_report(client, admin_token, seeded_db):
@@ -96,3 +96,15 @@ def test_network_report_skips_inactive_sites(client, admin_token, seeded_db):
     client.post(f"/api/v1/sites/{site.id}/deactivate", headers=auth(admin_token))
     r = client.get("/api/v1/report?month=2026-01", headers=auth(admin_token)).json()
     assert site.name not in {s["site"] for s in r["sites"]} and len(r["sites"]) == 4
+
+
+def test_other_organisation_cannot_read_the_report(client, seeded_db, other_org):
+    """Another organisation's admin gets a 404 for this site's report, and its own network
+    report lists only its own site.
+    """
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.get(f"/api/v1/sites/{site.id}/report?month=2026-01",
+                      headers=h).status_code == 404
+    r = client.get("/api/v1/report?month=2026-01", headers=h).json()
+    assert [s["site"] for s in r["sites"]] == ["Other Co Greenhouse"]
