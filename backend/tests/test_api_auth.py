@@ -242,3 +242,10 @@ def test_api_token_has_prefix_and_expiry(client, admin_token):
     body = res.json()
     assert res.status_code == 201 and body["token"].startswith("vbt_")
     assert body["name"] == "sheet sync" and body["expires_at"]
+
+
+def test_api_token_can_be_made_without_expiry(client, admin_token):
+    """With days set to null the token never expires."""
+    body = client.post("/api/v1/auth/tokens", headers=auth(admin_token),
+                       json={"name": "gateway", "days": None}).json()
+    assert body["expires_at"] is None
