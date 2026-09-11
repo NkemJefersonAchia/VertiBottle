@@ -382,3 +382,10 @@ def test_audit_csv_has_a_header_and_file_name(client, admin_token):
     res = client.get("/api/v1/admin/audit.csv", headers=auth(admin_token))
     assert res.text.splitlines()[0] == "time,actor,action,detail,site_id"
     assert "vertibottle_audit.csv" in res.headers["content-disposition"]
+
+
+def test_audit_csv_filters_by_action(client, admin_token):
+    """With an action, only those entries are included."""
+    res = client.get("/api/v1/admin/audit.csv?action=login", headers=auth(admin_token))
+    rows = res.text.splitlines()[1:]
+    assert rows and all(",login," in r for r in rows)
