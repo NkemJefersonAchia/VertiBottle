@@ -256,3 +256,10 @@ def test_api_token_authenticates_requests(client, admin_token):
     raw = client.post("/api/v1/auth/tokens", headers=auth(admin_token),
                       json={"name": "script"}).json()["token"]
     assert client.get("/api/v1/auth/me", headers=auth(raw)).json()["username"] == "admin"
+
+
+def test_api_token_is_listed_by_name(client, admin_token):
+    """API tokens appear among your sessions with their name."""
+    client.post("/api/v1/auth/tokens", headers=auth(admin_token), json={"name": "backup job"})
+    sessions = client.get("/api/v1/auth/sessions", headers=auth(admin_token)).json()
+    assert "backup job" in {s["name"] for s in sessions}
