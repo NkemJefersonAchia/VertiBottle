@@ -407,3 +407,10 @@ def test_audit_csv_leaves_out_readings(client, admin_token, seeded_db):
     seeded_db.commit()
     res = client.get("/api/v1/admin/audit.csv", headers=auth(admin_token))
     assert ",reading," not in res.text
+
+
+def test_audit_csv_only_covers_own_organisation(client, admin_token, other_org):
+    """Another organisation's CSV has none of this organisation's entries."""
+    h = auth(login(client, "other_admin"))
+    rows = client.get("/api/v1/admin/audit.csv", headers=h).text.splitlines()[1:]
+    assert all(",admin," not in r for r in rows)
