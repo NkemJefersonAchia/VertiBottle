@@ -88,3 +88,11 @@ def test_network_report_rejects_a_bad_month(client, admin_token):
     """The network report also rejects a malformed month."""
     assert client.get("/api/v1/report?month=March",
                       headers=auth(admin_token)).status_code == 422
+
+
+def test_network_report_skips_inactive_sites(client, admin_token, seeded_db):
+    """Deactivated sites are left out of the network report."""
+    site = get_site(seeded_db, "Salak")
+    client.post(f"/api/v1/sites/{site.id}/deactivate", headers=auth(admin_token))
+    r = client.get("/api/v1/report?month=2026-01", headers=auth(admin_token)).json()
+    assert site.name not in {s["site"] for s in r["sites"]} and len(r["sites"]) == 4
