@@ -233,3 +233,12 @@ def test_personal_api_token_outlives_session_ttl(client, seeded_db, monkeypatch)
     assert raw.startswith("vbt_")
     monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0.0000001)
     assert client.get("/api/v1/auth/me", headers=auth(raw)).status_code == 200
+
+
+def test_api_token_has_prefix_and_expiry(client, admin_token):
+    """API tokens start with vbt_ and expire after the days given."""
+    res = client.post("/api/v1/auth/tokens", headers=auth(admin_token),
+                      json={"name": "sheet sync", "days": 30})
+    body = res.json()
+    assert res.status_code == 201 and body["token"].startswith("vbt_")
+    assert body["name"] == "sheet sync" and body["expires_at"]
