@@ -71,3 +71,11 @@ def test_other_organisation_cannot_see_or_delete_webhooks(client, admin_token, o
     h = auth(login(client, "other_admin"))
     assert client.get("/api/v1/admin/webhooks", headers=h).json() == []
     assert client.delete(f"/api/v1/admin/webhooks/{hook['id']}", headers=h).status_code == 404
+
+
+def test_webhook_registration_is_audited(client, admin_token):
+    """Adding a webhook leaves a webhook_added audit entry with its address."""
+    h = auth(admin_token)
+    client.post("/api/v1/admin/webhooks", headers=h, json={"url": "https://example.org/z"})
+    res = client.get("/api/v1/admin/audit?action=webhook_added", headers=h)
+    assert any(e["detail"] == "https://example.org/z" for e in res.json())
