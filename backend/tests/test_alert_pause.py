@@ -37,3 +37,11 @@ def test_operator_can_pause_and_resume(client, school_op_token, seeded_db):
     res = client.post(url, headers=h, json={"minutes": 30})
     assert res.status_code == 200 and res.json()["alerts_paused_until"]
     assert client.delete(url, headers=h).status_code == 204
+
+
+def test_pause_length_is_bounded(client, admin_token, seeded_db):
+    """A pause lasts 5 minutes to 24 hours."""
+    site = get_site(seeded_db, "GSS Maroua")
+    for minutes in (4, 24 * 60 + 1):
+        assert client.post(f"/api/v1/sites/{site.id}/pause", headers=auth(admin_token),
+                           json={"minutes": minutes}).status_code == 422
