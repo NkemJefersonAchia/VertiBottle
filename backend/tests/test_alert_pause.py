@@ -56,3 +56,15 @@ def test_pause_and_resume_are_audited(client, admin_token, seeded_db):
     paused = client.get("/api/v1/admin/audit?action=alerts_paused", headers=h).json()
     resumed = client.get("/api/v1/admin/audit?action=alerts_resumed", headers=h).json()
     assert any("paused for 45 min" in e["detail"] for e in paused) and resumed
+
+
+def test_pause_expires(seeded_db):
+    """Once the pause time has passed, the site raises alerts again."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    site.alerts_paused_until = utcnow() - timedelta(minutes=1)
+    seeded_db.flush()
+    assert site.alerts_paused is False
+    assert _bad(seeded_db, site) is not None
