@@ -270,3 +270,10 @@ def test_api_token_validation(client, admin_token):
     for bad in ({"name": ""}, {"name": "x", "days": 0}, {"name": "x", "days": 3651}):
         assert client.post("/api/v1/auth/tokens", headers=auth(admin_token),
                            json=bad).status_code == 422
+
+
+def test_api_token_creation_is_audited(client, admin_token):
+    """Creating a token leaves an api_token_created audit entry with its name."""
+    client.post("/api/v1/auth/tokens", headers=auth(admin_token), json={"name": "pi gateway"})
+    res = client.get("/api/v1/admin/audit?action=api_token_created", headers=auth(admin_token))
+    assert any(e["detail"] == "pi gateway" for e in res.json())
