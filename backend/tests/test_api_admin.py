@@ -389,3 +389,11 @@ def test_audit_csv_filters_by_action(client, admin_token):
     res = client.get("/api/v1/admin/audit.csv?action=login", headers=auth(admin_token))
     rows = res.text.splitlines()[1:]
     assert rows and all(",login," in r for r in rows)
+
+
+def test_audit_csv_is_for_admins_and_coordinators(client, coordinator_token, school_op_token):
+    """Coordinators can download the audit CSV; operators cannot."""
+    assert client.get("/api/v1/admin/audit.csv",
+                      headers=auth(coordinator_token)).status_code == 200
+    assert client.get("/api/v1/admin/audit.csv",
+                      headers=auth(school_op_token)).status_code == 403
