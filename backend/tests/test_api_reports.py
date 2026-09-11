@@ -74,3 +74,11 @@ def test_report_csv_is_an_attachment(client, admin_token, seeded_db):
     assert res.headers["content-type"].startswith("text/csv")
     name = site.name.replace(" ", "_")
     assert f'filename="{name}_2026-03_report.csv"' in res.headers["content-disposition"]
+
+
+def test_report_month_is_required(client, admin_token, seeded_db):
+    """Asking for a report without a month is a 422."""
+    site = get_site(seeded_db, "GSS Maroua")
+    assert client.get(f"/api/v1/sites/{site.id}/report",
+                      headers=auth(admin_token)).status_code == 422
+    assert client.get("/api/v1/report", headers=auth(admin_token)).status_code == 422
