@@ -108,3 +108,12 @@ def test_other_organisation_cannot_read_the_report(client, seeded_db, other_org)
                       headers=h).status_code == 404
     r = client.get("/api/v1/report?month=2026-01", headers=h).json()
     assert [s["site"] for s in r["sites"]] == ["Other Co Greenhouse"]
+
+
+def test_december_report_ends_at_the_new_year(client, admin_token, seeded_db):
+    """December runs to the start of January the next year."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h, base = auth(admin_token), f"/api/v1/sites/{site.id}"
+    client.post(f"{base}/harvests", headers=h, json={
+        "crop_name": "basil", "quantity_kg": 2, "harvested_on": "2026-12-31T22:00:00+00:00"})
+    assert client.get(f"{base}/report?month=2026-12", headers=h).json()["harvested_kg"] == 2
