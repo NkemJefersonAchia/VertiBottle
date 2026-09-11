@@ -78,3 +78,16 @@ def test_low_battery_flagged_once_a_day(seeded_db):
     seeded_db.flush()
     assert maintenance.flag_low_batteries(seeded_db) == 1
     assert maintenance.flag_low_batteries(seeded_db) == 0
+
+
+def test_unanswered_alert_is_closed_after_the_timeout(seeded_db):
+    """An alert nobody acknowledges is closed as timed out."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+    from tests.conftest import get_site, make_alert
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    alert.notified_at = utcnow() - timedelta(seconds=settings.ALERT_ACK_TIMEOUT_SECONDS + 5)
+    seeded_db.commit()
+    (closed,) = maintenance.sweep_ack_timeouts(seeded_db)
+    assert closed.id == alert.id and closed.close_reason == "timeout_expired"
