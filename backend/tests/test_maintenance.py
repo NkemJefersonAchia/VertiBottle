@@ -91,3 +91,10 @@ def test_unanswered_alert_is_closed_after_the_timeout(seeded_db):
     seeded_db.commit()
     (closed,) = maintenance.sweep_ack_timeouts(seeded_db)
     assert closed.id == alert.id and closed.close_reason == "timeout_expired"
+
+
+def test_fresh_alert_is_not_timed_out(seeded_db):
+    """An alert still inside the window stays open."""
+    from tests.conftest import get_site, make_alert
+    make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    assert maintenance.sweep_ack_timeouts(seeded_db) == []
