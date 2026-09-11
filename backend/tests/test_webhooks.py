@@ -34,3 +34,11 @@ def test_webhooks_are_admin_only(client, coordinator_token):
     assert client.get("/api/v1/admin/webhooks", headers=h).status_code == 403
     assert client.post("/api/v1/admin/webhooks", headers=h,
                        json={"url": "https://example.org/x"}).status_code == 403
+
+
+def test_listed_webhooks_hide_the_secret(client, admin_token):
+    """After registration the secret is never shown again."""
+    h = auth(admin_token)
+    client.post("/api/v1/admin/webhooks", headers=h, json={"url": "https://example.org/a"})
+    (hook,) = client.get("/api/v1/admin/webhooks", headers=h).json()
+    assert "secret" not in hook and hook["active"] is True and hook["last_status"] is None
