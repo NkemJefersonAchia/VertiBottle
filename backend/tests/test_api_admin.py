@@ -375,3 +375,10 @@ def test_audit_csv_export(client, admin_token):
     res = client.get("/api/v1/admin/audit.csv", headers=auth(admin_token))
     assert res.status_code == 200 and res.text.startswith("time,actor,action")
     assert ",reading," not in res.text
+
+
+def test_audit_csv_has_a_header_and_file_name(client, admin_token):
+    """The audit CSV starts with its header and downloads as vertibottle_audit.csv."""
+    res = client.get("/api/v1/admin/audit.csv", headers=auth(admin_token))
+    assert res.text.splitlines()[0] == "time,actor,action,detail,site_id"
+    assert "vertibottle_audit.csv" in res.headers["content-disposition"]
