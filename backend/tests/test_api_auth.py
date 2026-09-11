@@ -263,3 +263,10 @@ def test_api_token_is_listed_by_name(client, admin_token):
     client.post("/api/v1/auth/tokens", headers=auth(admin_token), json={"name": "backup job"})
     sessions = client.get("/api/v1/auth/sessions", headers=auth(admin_token)).json()
     assert "backup job" in {s["name"] for s in sessions}
+
+
+def test_api_token_validation(client, admin_token):
+    """A blank name, or a lifetime outside 1 to 3650 days, is a 422."""
+    for bad in ({"name": ""}, {"name": "x", "days": 0}, {"name": "x", "days": 3651}):
+        assert client.post("/api/v1/auth/tokens", headers=auth(admin_token),
+                           json=bad).status_code == 422
