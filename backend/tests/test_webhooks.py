@@ -52,3 +52,13 @@ def test_each_webhook_gets_its_own_secret(client, admin_token):
     b = client.post("/api/v1/admin/webhooks", headers=h,
                     json={"url": "https://example.org/b"}).json()
     assert a["secret"] != b["secret"] and len(a["secret"]) == 64
+
+
+def test_delete_webhook(client, admin_token):
+    """A webhook can be deleted; deleting it again is a 404."""
+    h = auth(admin_token)
+    hook = client.post("/api/v1/admin/webhooks", headers=h,
+                       json={"url": "https://example.org/a"}).json()
+    assert client.delete(f"/api/v1/admin/webhooks/{hook['id']}", headers=h).status_code == 204
+    assert client.delete(f"/api/v1/admin/webhooks/{hook['id']}", headers=h).status_code == 404
+    assert client.get("/api/v1/admin/webhooks", headers=h).json() == []
