@@ -45,3 +45,14 @@ def test_pause_length_is_bounded(client, admin_token, seeded_db):
     for minutes in (4, 24 * 60 + 1):
         assert client.post(f"/api/v1/sites/{site.id}/pause", headers=auth(admin_token),
                            json={"minutes": minutes}).status_code == 422
+
+
+def test_pause_and_resume_are_audited(client, admin_token, seeded_db):
+    """Pausing and resuming each leave an audit entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/pause", auth(admin_token)
+    client.post(url, headers=h, json={"minutes": 45})
+    client.delete(url, headers=h)
+    paused = client.get("/api/v1/admin/audit?action=alerts_paused", headers=h).json()
+    resumed = client.get("/api/v1/admin/audit?action=alerts_resumed", headers=h).json()
+    assert any("paused for 45 min" in e["detail"] for e in paused) and resumed
