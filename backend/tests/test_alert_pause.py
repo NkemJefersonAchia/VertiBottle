@@ -28,3 +28,12 @@ def test_paused_site_starts_no_alerts(client, admin_token, seeded_db):
     client.delete(f"/api/v1/sites/{site.id}/pause", headers=auth(admin_token))
     seeded_db.expire_all()
     assert _bad(seeded_db, site) is not None
+
+
+def test_operator_can_pause_and_resume(client, school_op_token, seeded_db):
+    """Anyone at the site can pause and resume its alerts."""
+    site = get_site(seeded_db, "GSS Maroua")
+    url, h = f"/api/v1/sites/{site.id}/pause", auth(school_op_token)
+    res = client.post(url, headers=h, json={"minutes": 30})
+    assert res.status_code == 200 and res.json()["alerts_paused_until"]
+    assert client.delete(url, headers=h).status_code == 204
