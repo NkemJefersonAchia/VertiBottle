@@ -26,3 +26,11 @@ def test_register_and_emit(client, admin_token, seeded_db, monkeypatch):
     org = seeded_db.query(Organisation).first()
     assert webhooks.emit(seeded_db, org.id, "alert.raised", {"x": 1}, background=False) == 1
     assert sent and sent[0][1] == "https://example.org/hook"
+
+
+def test_webhooks_are_admin_only(client, coordinator_token):
+    """Coordinators cannot list or add webhooks."""
+    h = auth(coordinator_token)
+    assert client.get("/api/v1/admin/webhooks", headers=h).status_code == 403
+    assert client.post("/api/v1/admin/webhooks", headers=h,
+                       json={"url": "https://example.org/x"}).status_code == 403
