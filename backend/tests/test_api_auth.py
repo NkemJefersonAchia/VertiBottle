@@ -249,3 +249,10 @@ def test_api_token_can_be_made_without_expiry(client, admin_token):
     body = client.post("/api/v1/auth/tokens", headers=auth(admin_token),
                        json={"name": "gateway", "days": None}).json()
     assert body["expires_at"] is None
+
+
+def test_api_token_authenticates_requests(client, admin_token):
+    """An API token can be used like a session token."""
+    raw = client.post("/api/v1/auth/tokens", headers=auth(admin_token),
+                      json={"name": "script"}).json()["token"]
+    assert client.get("/api/v1/auth/me", headers=auth(raw)).json()["username"] == "admin"
