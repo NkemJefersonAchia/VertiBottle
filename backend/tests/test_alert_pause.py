@@ -2,7 +2,7 @@
 
 from app.models import Alert, Parameter, Reading
 from app.rule_engine import evaluate
-from tests.conftest import auth, get_site
+from tests.conftest import auth, get_site, login
 
 
 def _bad(db, site):
@@ -68,3 +68,11 @@ def test_pause_expires(seeded_db):
     seeded_db.flush()
     assert site.alerts_paused is False
     assert _bad(seeded_db, site) is not None
+
+
+def test_other_organisation_cannot_pause(client, seeded_db, other_org):
+    """Another organisation's admin cannot pause this site."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(login(client, "other_admin"))
+    assert client.post(f"/api/v1/sites/{site.id}/pause", headers=h,
+                       json={"minutes": 30}).status_code == 404
