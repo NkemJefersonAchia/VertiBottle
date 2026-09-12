@@ -252,3 +252,16 @@ def test_task_reminder_falls_back_to_email(seeded_db, monkeypatch):
     maintenance._send_task_reminder(person, get_site(seeded_db, "GSS Maroua"),
                                     Task(title="Check pump"))
     assert sent == [(Channel.email, "x@example.org", "Overdue task")]
+
+
+def test_task_reminder_in_french(seeded_db, monkeypatch):
+    """French speakers get the reminder in French."""
+    from app import providers
+    from app.models import Task, User
+    from tests.conftest import get_site
+    sent = []
+    monkeypatch.setattr(providers, "deliver", lambda ch, to, msg, subject="": sent.append(msg))
+    person = User(username="y", name="Y", phone="+237600000001", language="fr")
+    maintenance._send_task_reminder(person, get_site(seeded_db, "GSS Maroua"),
+                                    Task(title="Nettoyer"))
+    assert "en retard" in sent[0] and "Nettoyer" in sent[0]
