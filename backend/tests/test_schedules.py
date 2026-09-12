@@ -67,3 +67,9 @@ def test_schedule_uses_local_time(seeded_db, monkeypatch):
     seeded_db.flush()
     now = datetime(2026, 8, 3, 5, 30, tzinfo=UTC)
     assert maintenance.run_schedules(seeded_db, now=now) == 1
+
+
+def test_window_includes_start_and_excludes_end():
+    """The on minute is inside the window and the off minute is not."""
+    assert maintenance.scheduled_state(360, 1080, 360)
+    assert not maintenance.scheduled_state(360, 1080, 1080)
