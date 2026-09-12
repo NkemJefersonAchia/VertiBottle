@@ -126,3 +126,11 @@ def test_values_are_rounded_to_one_decimal():
     assert notifier._fmt(6.0) == "6"
     assert notifier._fmt(5.5) == "5.5"
     assert notifier._fmt(4.83) == "4.8"
+
+
+def test_dashboard_message_in_french(seeded_db):
+    """The dashboard message is translated, including the parameter name."""
+    site = get_site(seeded_db, "GSS Maroua")
+    alert = make_alert(seeded_db, site, parameter=Parameter.humidity, trigger_value=92)
+    msg = notifier.build_message(alert, site, Channel.dashboard, "fr")
+    assert msg.startswith("Alerte ") and "humidité = 92 %" in msg
