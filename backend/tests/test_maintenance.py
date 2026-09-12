@@ -206,3 +206,20 @@ def test_pruning_can_be_switched_off(seeded_db, monkeypatch):
     seeded_db.flush()
     maintenance.prune_old_data(seeded_db)
     assert seeded_db.query(Reading).count() == 1
+
+
+def test_unassigned_overdue_task_reminds_site_operators(seeded_db, monkeypatch):
+    """An unassigned overdue task is audited once per active operator of the site."""
+    from datetime import timedelta
+
+    from app import providers
+    from app.models import AuditLog, Task, utcnow
+    from tests.conftest import get_site
+    monkeypatch.setattr(providers, "deliver", lambda *a, **k: "sent")
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(Task(site_id=site.id, title="Flush lines",
+                       due_on=utcnow() - timedelta(hours=2)))
+    seeded_db.flush()
+    maintenance.remind_overdue_tasks(seeded_db)
+    entries = seeded_db.query(AuditLog).filter_by(action="task_overdue").all()
+    assert len(entries) == len([u for u in site.operators if u.active]) > 0
