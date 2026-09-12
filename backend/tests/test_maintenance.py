@@ -223,3 +223,18 @@ def test_unassigned_overdue_task_reminds_site_operators(seeded_db, monkeypatch):
     maintenance.remind_overdue_tasks(seeded_db)
     entries = seeded_db.query(AuditLog).filter_by(action="task_overdue").all()
     assert len(entries) == len([u for u in site.operators if u.active]) > 0
+
+
+def test_task_reminder_waits_for_quiet_hours(seeded_db, monkeypatch):
+    """No text is sent to someone inside their quiet hours."""
+    from app import notifier, providers
+    from app.models import Task, User
+    from tests.conftest import get_site
+    sent = []
+    monkeypatch.setattr(providers, "deliver", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(notifier, "_local_hour", lambda: 23)
+    person = seeded_db.query(User).filter_by(username="school_op").one()
+    person.quiet_start, person.quiet_end = 22, 6
+    maintenance._send_task_reminder(person, get_site(seeded_db, "GSS Maroua"),
+                                    Task(title="Check pump"))
+    assert sent == []
