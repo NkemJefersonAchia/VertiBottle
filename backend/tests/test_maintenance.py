@@ -98,3 +98,16 @@ def test_fresh_alert_is_not_timed_out(seeded_db):
     from tests.conftest import get_site, make_alert
     make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
     assert maintenance.sweep_ack_timeouts(seeded_db) == []
+
+
+def test_acknowledged_alert_is_not_timed_out(seeded_db):
+    """Only unacknowledged alerts time out."""
+    from datetime import timedelta
+
+    from app.models import AlertState, utcnow
+    from tests.conftest import get_site, make_alert
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"),
+                       state=AlertState.acknowledged)
+    alert.notified_at = utcnow() - timedelta(days=1)
+    seeded_db.commit()
+    assert maintenance.sweep_ack_timeouts(seeded_db) == []
