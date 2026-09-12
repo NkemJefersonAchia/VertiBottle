@@ -135,3 +135,12 @@ def test_stock_without_reorder_level_is_never_low(seeded_db):
                             reorder_level=0))
     seeded_db.flush()
     assert maintenance.flag_low_stock(seeded_db) == 0
+
+
+def test_healthy_battery_is_not_flagged(seeded_db):
+    """A battery above the threshold is not flagged."""
+    from app.models import SensorNode
+    for node in seeded_db.query(SensorNode).all():
+        node.battery_pct = settings.LOW_BATTERY_PCT + 30
+    seeded_db.flush()
+    assert maintenance.flag_low_batteries(seeded_db) == 0
