@@ -134,3 +134,10 @@ def test_dashboard_message_in_french(seeded_db):
     alert = make_alert(seeded_db, site, parameter=Parameter.humidity, trigger_value=92)
     msg = notifier.build_message(alert, site, Channel.dashboard, "fr")
     assert msg.startswith("Alerte ") and "humidité = 92 %" in msg
+
+
+def test_every_parameter_has_labels_in_both_languages():
+    """Each parameter has an English and a French label and a unit entry."""
+    for p in Parameter:
+        assert set(notifier.PARAM_LABELS[p.value]) == {"en", "fr"}
+        assert p.value in notifier.PARAM_UNITS
