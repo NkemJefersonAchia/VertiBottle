@@ -191,3 +191,18 @@ def test_pruning_keeps_operator_audit_entries(seeded_db, monkeypatch):
     maintenance.prune_old_data(seeded_db)
     actions = {a for (a,) in seeded_db.query(AuditLog.action)}
     assert "site_renamed" in actions and "reading" not in actions
+
+
+def test_pruning_can_be_switched_off(seeded_db, monkeypatch):
+    """With RETENTION_HOURS at 0 nothing is deleted."""
+    from datetime import timedelta
+
+    from app.models import Parameter, Reading, utcnow
+    from tests.conftest import get_site
+    monkeypatch.setattr(settings, "RETENTION_HOURS", 0)
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                          parameter=Parameter.ph, value=6.0, ts=utcnow() - timedelta(days=30)))
+    seeded_db.flush()
+    maintenance.prune_old_data(seeded_db)
+    assert seeded_db.query(Reading).count() == 1
