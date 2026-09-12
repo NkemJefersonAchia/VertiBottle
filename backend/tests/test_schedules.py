@@ -42,3 +42,16 @@ def test_override_holds_off_the_schedule(seeded_db, monkeypatch):
                            override_until=now + timedelta(minutes=30)))
     seeded_db.flush()
     assert maintenance.run_schedules(seeded_db, now=now) == 0
+
+
+def test_no_command_when_already_in_the_wanted_state(seeded_db, monkeypatch):
+    """Equipment already on during its window gets no command."""
+    monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 0)
+    seeded_db.query(Actuator).delete()
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(Actuator(node_id=site.sensor_node.id, kind="light", label="Grow light",
+                           schedule_on=6 * 60, schedule_off=18 * 60, state=True))
+    seeded_db.flush()
+    now = datetime(2026, 8, 3, 12, 0, tzinfo=UTC)
+    assert maintenance.run_schedules(seeded_db, now=now) == 0
+    assert seeded_db.query(Command).count() == 0
