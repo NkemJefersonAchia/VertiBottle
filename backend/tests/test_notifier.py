@@ -119,3 +119,10 @@ def test_inactive_operator_gets_nothing(seeded_db):
 def _raised(db, site):
     """A raised alert at the site."""
     return make_alert(db, site, state=AlertState.alert_raised)
+
+
+def test_values_are_rounded_to_one_decimal():
+    """Whole and one-decimal values print as they are; finer ones round to one decimal."""
+    assert notifier._fmt(6.0) == "6"
+    assert notifier._fmt(5.5) == "5.5"
+    assert notifier._fmt(4.83) == "4.8"
