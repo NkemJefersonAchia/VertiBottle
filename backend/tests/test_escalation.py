@@ -32,3 +32,15 @@ def test_escalation_can_be_switched_off(seeded_db, monkeypatch):
     alert.notified_at = utcnow() - timedelta(days=1)
     seeded_db.commit()
     assert maintenance.escalate_unacknowledged(seeded_db) == 0
+
+
+def test_escalation_notifies_coordinators_and_admins(seeded_db):
+    """Escalation puts a dashboard notice in front of each coordinator and admin."""
+    site = get_site(seeded_db, "GSS Maroua")
+    alert = make_alert(seeded_db, site)
+    alert.notified_at = utcnow() - timedelta(seconds=settings.ESCALATE_AFTER_SECONDS + 5)
+    seeded_db.commit()
+    maintenance.escalate_unacknowledged(seeded_db)
+    notes = seeded_db.query(Notification).filter(
+        Notification.message.like("ESCALATED%")).all()
+    assert {"coordinator", "admin"} <= {n.recipient for n in notes}
