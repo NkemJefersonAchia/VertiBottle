@@ -124,3 +124,14 @@ def test_timeout_is_audited(seeded_db):
     seeded_db.commit()
     maintenance.sweep_ack_timeouts(seeded_db)
     assert seeded_db.query(AuditLog).filter_by(action="alert_timeout_closed").count() == 1
+
+
+def test_stock_without_reorder_level_is_never_low(seeded_db):
+    """Items with no reorder level are not flagged, even when empty."""
+    from app.models import StockItem
+    from tests.conftest import get_site
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(StockItem(site_id=site.id, name="Twine", unit="pcs", quantity=0,
+                            reorder_level=0))
+    seeded_db.flush()
+    assert maintenance.flag_low_stock(seeded_db) == 0
