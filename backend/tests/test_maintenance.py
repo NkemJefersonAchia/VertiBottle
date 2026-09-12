@@ -170,3 +170,24 @@ def test_old_readings_are_pruned(seeded_db, monkeypatch):
     seeded_db.flush()
     maintenance.prune_old_data(seeded_db)
     assert seeded_db.query(Reading).count() == 1
+
+
+def test_pruning_keeps_operator_audit_entries(seeded_db, monkeypatch):
+    """Old per-reading audit rows go, but other audit entries are kept."""
+    from datetime import timedelta
+
+    from app import audit
+    from app.models import AuditLog, utcnow
+    from tests.conftest import get_site
+    monkeypatch.setattr(settings, "RETENTION_HOURS", 24)
+    site = get_site(seeded_db, "GSS Maroua")
+    audit.log(seeded_db, "node", "reading", "ph 6.0", site.id)
+    audit.log(seeded_db, "admin", "site_renamed", "x", site.id)
+    seeded_db.flush()
+    for row in seeded_db.query(AuditLog).filter(AuditLog.action.in_(("reading",
+                                                                      "site_renamed"))):
+        row.ts = utcnow() - timedelta(days=3)
+    seeded_db.flush()
+    maintenance.prune_old_data(seeded_db)
+    actions = {a for (a,) in seeded_db.query(AuditLog.action)}
+    assert "site_renamed" in actions and "reading" not in actions
