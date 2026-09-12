@@ -28,3 +28,17 @@ def test_schedule_queues_one_command(seeded_db, monkeypatch):
     assert maintenance.run_schedules(seeded_db, noon) == 1
     assert maintenance.run_schedules(seeded_db, noon) == 0
     assert seeded_db.query(Command).one().turn_on is True
+
+
+def test_override_holds_off_the_schedule(seeded_db, monkeypatch):
+    """No scheduled command is queued while a manual override is in force."""
+    from datetime import timedelta
+    monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 0)
+    seeded_db.query(Actuator).delete()
+    site = get_site(seeded_db, "GSS Maroua")
+    now = datetime(2026, 8, 3, 12, 0, tzinfo=UTC)
+    seeded_db.add(Actuator(node_id=site.sensor_node.id, kind="light", label="Grow light",
+                           schedule_on=6 * 60, schedule_off=18 * 60,
+                           override_until=now + timedelta(minutes=30)))
+    seeded_db.flush()
+    assert maintenance.run_schedules(seeded_db, now=now) == 0
