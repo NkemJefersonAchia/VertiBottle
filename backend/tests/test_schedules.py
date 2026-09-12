@@ -55,3 +55,15 @@ def test_no_command_when_already_in_the_wanted_state(seeded_db, monkeypatch):
     now = datetime(2026, 8, 3, 12, 0, tzinfo=UTC)
     assert maintenance.run_schedules(seeded_db, now=now) == 0
     assert seeded_db.query(Command).count() == 0
+
+
+def test_schedule_uses_local_time(seeded_db, monkeypatch):
+    """The schedule is read in local time: 05:30 UTC is 06:30 at UTC+1."""
+    monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 1)
+    seeded_db.query(Actuator).delete()
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(Actuator(node_id=site.sensor_node.id, kind="light", label="Grow light",
+                           schedule_on=6 * 60, schedule_off=18 * 60))
+    seeded_db.flush()
+    now = datetime(2026, 8, 3, 5, 30, tzinfo=UTC)
+    assert maintenance.run_schedules(seeded_db, now=now) == 1
