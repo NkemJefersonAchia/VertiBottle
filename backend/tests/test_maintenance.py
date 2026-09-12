@@ -111,3 +111,16 @@ def test_acknowledged_alert_is_not_timed_out(seeded_db):
     alert.notified_at = utcnow() - timedelta(days=1)
     seeded_db.commit()
     assert maintenance.sweep_ack_timeouts(seeded_db) == []
+
+
+def test_timeout_is_audited(seeded_db):
+    """Closing on timeout leaves an alert_timeout_closed audit entry."""
+    from datetime import timedelta
+
+    from app.models import AuditLog, utcnow
+    from tests.conftest import get_site, make_alert
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    alert.notified_at = utcnow() - timedelta(days=1)
+    seeded_db.commit()
+    maintenance.sweep_ack_timeouts(seeded_db)
+    assert seeded_db.query(AuditLog).filter_by(action="alert_timeout_closed").count() == 1
