@@ -23,3 +23,12 @@ def test_unacknowledged_alert_escalates_once(seeded_db):
 def test_escalation_comes_before_timeout():
     """Escalation is set to fire before the acknowledgement timeout."""
     assert settings.ESCALATE_AFTER_SECONDS < settings.ALERT_ACK_TIMEOUT_SECONDS
+
+
+def test_escalation_can_be_switched_off(seeded_db, monkeypatch):
+    """With ESCALATE_AFTER_SECONDS at 0 nothing escalates."""
+    monkeypatch.setattr(settings, "ESCALATE_AFTER_SECONDS", 0)
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    alert.notified_at = utcnow() - timedelta(days=1)
+    seeded_db.commit()
+    assert maintenance.escalate_unacknowledged(seeded_db) == 0
