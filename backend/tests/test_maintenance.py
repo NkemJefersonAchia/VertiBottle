@@ -238,3 +238,17 @@ def test_task_reminder_waits_for_quiet_hours(seeded_db, monkeypatch):
     maintenance._send_task_reminder(person, get_site(seeded_db, "GSS Maroua"),
                                     Task(title="Check pump"))
     assert sent == []
+
+
+def test_task_reminder_falls_back_to_email(seeded_db, monkeypatch):
+    """Someone without a phone gets the reminder by e-mail."""
+    from app import providers
+    from app.models import Channel, Task, User
+    from tests.conftest import get_site
+    sent = []
+    monkeypatch.setattr(providers, "deliver",
+                        lambda ch, to, msg, subject="": sent.append((ch, to, subject)))
+    person = User(username="x", name="X", phone=None, email="x@example.org", language="en")
+    maintenance._send_task_reminder(person, get_site(seeded_db, "GSS Maroua"),
+                                    Task(title="Check pump"))
+    assert sent == [(Channel.email, "x@example.org", "Overdue task")]
