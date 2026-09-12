@@ -144,3 +144,12 @@ def test_healthy_battery_is_not_flagged(seeded_db):
         node.battery_pct = settings.LOW_BATTERY_PCT + 30
     seeded_db.flush()
     assert maintenance.flag_low_batteries(seeded_db) == 0
+
+
+def test_battery_check_can_be_switched_off(seeded_db, monkeypatch):
+    """With LOW_BATTERY_PCT at 0 no battery is flagged."""
+    from app.models import SensorNode
+    monkeypatch.setattr(settings, "LOW_BATTERY_PCT", 0)
+    seeded_db.query(SensorNode).first().battery_pct = 1
+    seeded_db.flush()
+    assert maintenance.flag_low_batteries(seeded_db) == 0
