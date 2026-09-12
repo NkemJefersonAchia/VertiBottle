@@ -153,3 +153,20 @@ def test_battery_check_can_be_switched_off(seeded_db, monkeypatch):
     seeded_db.query(SensorNode).first().battery_pct = 1
     seeded_db.flush()
     assert maintenance.flag_low_batteries(seeded_db) == 0
+
+
+def test_old_readings_are_pruned(seeded_db, monkeypatch):
+    """Readings older than the retention window are deleted; newer ones stay."""
+    from datetime import timedelta
+
+    from app.models import Parameter, Reading, utcnow
+    from tests.conftest import get_site
+    monkeypatch.setattr(settings, "RETENTION_HOURS", 24)
+    site = get_site(seeded_db, "GSS Maroua")
+    for hours in (1, 30):
+        seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                              parameter=Parameter.ph, value=6.0,
+                              ts=utcnow() - timedelta(hours=hours)))
+    seeded_db.flush()
+    maintenance.prune_old_data(seeded_db)
+    assert seeded_db.query(Reading).count() == 1
