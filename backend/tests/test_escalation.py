@@ -44,3 +44,12 @@ def test_escalation_notifies_coordinators_and_admins(seeded_db):
     notes = seeded_db.query(Notification).filter(
         Notification.message.like("ESCALATED%")).all()
     assert {"coordinator", "admin"} <= {n.recipient for n in notes}
+
+
+def test_acknowledged_alert_does_not_escalate(seeded_db):
+    """Alerts someone has acknowledged are not escalated."""
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"),
+                       state=AlertState.acknowledged)
+    alert.notified_at = utcnow() - timedelta(days=1)
+    seeded_db.commit()
+    assert maintenance.escalate_unacknowledged(seeded_db) == 0
