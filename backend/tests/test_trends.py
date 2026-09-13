@@ -41,3 +41,9 @@ def test_value_already_outside_has_no_time_to_edge():
     """A value already past the edge it is heading for gives no estimate."""
     assert hours_to_edge(6.8, 0.1, 5.5, 6.5) is None
     assert hours_to_edge(5.2, -0.1, 5.5, 6.5) is None
+
+
+def test_value_moving_back_in_is_timed_to_the_far_edge():
+    """A value outside but moving back in is timed to the opposite edge."""
+    assert hours_to_edge(5.2, 0.1, 5.5, 6.5) == (6.5 - 5.2) / 0.1
+    assert hours_to_edge(6.8, -0.1, 5.5, 6.5) == (6.8 - 5.5) / 0.1
