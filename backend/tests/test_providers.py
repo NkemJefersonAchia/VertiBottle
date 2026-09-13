@@ -108,3 +108,12 @@ def test_africastalking_reads_status_and_id(monkeypatch):
     assert sms.send("+237600000000", "hi") == ("sent", "AT1")
     monkeypatch.setattr(httpx, "post", reply("InvalidPhoneNumber"))
     assert sms.send("+237600000000", "hi") == ("failed", "AT1")
+
+
+def test_africastalking_with_no_recipients_failed(monkeypatch):
+    """A reply with no recipients means the message was not sent."""
+    import httpx
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(
+        200, json={"SMSMessageData": {"Recipients": []}},
+        request=httpx.Request("POST", "https://x")))
+    assert providers.AfricasTalkingSms("u", "k").send("+237600000000", "hi") == "failed"
