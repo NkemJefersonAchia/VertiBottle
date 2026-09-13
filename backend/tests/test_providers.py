@@ -80,3 +80,9 @@ def test_deliver_with_id_passes_through_the_message_id(monkeypatch):
     monkeypatch.setitem(providers._registry, Channel.sms, WithId())
     assert providers.deliver_with_id(Channel.sms, "+237600000000", "hi") == ("sent", "msg-1")
     assert providers.deliver(Channel.sms, "+237600000000", "hi") == "sent"
+
+
+def test_failed_delivery_has_no_message_id(monkeypatch):
+    """A provider error gives ("failed", None)."""
+    monkeypatch.setitem(providers._registry, Channel.email, Boom())
+    assert providers.deliver_with_id(Channel.email, "a@b.c", "hi") == ("failed", None)
