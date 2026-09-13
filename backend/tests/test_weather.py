@@ -30,3 +30,13 @@ def test_weather_disabled(client, admin_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     body = client.get(f"/api/v1/sites/{site.id}/weather", headers=auth(admin_token)).json()
     assert body["available"] is False
+
+
+def test_failed_fetch_without_cache_gives_none(monkeypatch):
+    """If the forecast cannot be fetched and nothing is cached, there is no forecast."""
+    def down(lat, lon):
+        raise OSError("no network")
+    monkeypatch.setattr(settings, "WEATHER_ENABLED", True)
+    monkeypatch.setattr(weather, "_cache", {})
+    monkeypatch.setattr(weather, "_fetch", down)
+    assert weather.forecast(10.6, 14.3) is None
