@@ -86,3 +86,10 @@ def test_failed_delivery_has_no_message_id(monkeypatch):
     """A provider error gives ("failed", None)."""
     monkeypatch.setitem(providers._registry, Channel.email, Boom())
     assert providers.deliver_with_id(Channel.email, "a@b.c", "hi") == ("failed", None)
+
+
+def test_africastalking_sandbox_url():
+    """Sandbox mode posts to the sandbox address."""
+    assert providers.AfricasTalkingSms("u", "k", sandbox=True).url.startswith(
+        "https://api.sandbox.")
+    assert providers.AfricasTalkingSms("u", "k").url == providers.AfricasTalkingSms.URL
