@@ -171,3 +171,10 @@ def test_each_dispatch_is_audited(seeded_db):
     seeded_db.flush()
     count = seeded_db.query(AuditLog).filter_by(action="notification_dispatched").count()
     assert count == len(created)
+
+
+def test_dashboard_notifications_are_delivered_immediately(seeded_db):
+    """Dashboard banners are marked delivered straight away, never queued."""
+    site = get_site(seeded_db, "GSS Maroua")
+    created = notifier.dispatch(seeded_db, _raised(seeded_db, site), site)
+    assert all(n.status == "delivered" for n in created if n.channel is Channel.dashboard)
