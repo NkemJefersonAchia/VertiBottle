@@ -178,3 +178,10 @@ def test_dashboard_notifications_are_delivered_immediately(seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     created = notifier.dispatch(seeded_db, _raised(seeded_db, site), site)
     assert all(n.status == "delivered" for n in created if n.channel is Channel.dashboard)
+
+
+def test_local_hour_follows_the_offset(monkeypatch):
+    """The farm's hour is UTC plus the configured offset."""
+    from app.models import utcnow
+    monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 1)
+    assert notifier._local_hour() == (utcnow().hour + 1) % 24
