@@ -25,3 +25,8 @@ def test_falling_slope_is_negative():
     """Values going down give a negative slope."""
     pts = [(T0 + timedelta(hours=h), 1200 - 50 * h) for h in range(4)]
     assert abs(slope_per_hour(pts) + 50) < 1e-9
+
+
+def test_readings_at_one_instant_have_no_slope():
+    """Readings all taken at the same moment give no slope."""
+    assert slope_per_hour([(T0, 6.0), (T0, 6.2), (T0, 6.4)]) is None
