@@ -141,3 +141,12 @@ def test_every_parameter_has_labels_in_both_languages():
     for p in Parameter:
         assert set(notifier.PARAM_LABELS[p.value]) == {"en", "fr"}
         assert p.value in notifier.PARAM_UNITS
+
+
+def test_sms_stays_under_160_for_every_parameter(seeded_db):
+    """Every parameter's SMS, in both languages, fits in one text."""
+    site = get_site(seeded_db, "GSS Maroua")
+    for p in Parameter:
+        alert = make_alert(seeded_db, site, parameter=p, trigger_value=1234.5)
+        for lang in ("en", "fr"):
+            assert len(notifier.build_message(alert, site, Channel.sms, lang)) < 160
