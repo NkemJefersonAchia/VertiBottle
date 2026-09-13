@@ -61,3 +61,10 @@ def test_nearby_points_share_the_cache(monkeypatch):
     weather.forecast(10.5912, 14.3158)
     weather.forecast(10.5904, 14.3161)
     assert len(calls) == 1
+
+
+def test_missing_values_give_no_warning():
+    """Days with no temperature or rain figure produce no warning."""
+    day = {"date": "2026-08-12", "temp_max": None, "temp_min": None, "rain_mm": None,
+           "humidity": None}
+    assert weather.warnings([day]) == []
