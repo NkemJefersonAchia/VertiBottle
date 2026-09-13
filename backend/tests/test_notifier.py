@@ -150,3 +150,15 @@ def test_sms_stays_under_160_for_every_parameter(seeded_db):
         alert = make_alert(seeded_db, site, parameter=p, trigger_value=1234.5)
         for lang in ("en", "fr"):
             assert len(notifier.build_message(alert, site, Channel.sms, lang)) < 160
+
+
+def test_critical_alert_ignores_quiet_hours(seeded_db, monkeypatch):
+    """Critical alerts go out on every channel even during quiet hours."""
+    site = get_site(seeded_db, "GSS Maroua")
+    for op in site.operators:
+        op.quiet_start, op.quiet_end = 0, 23
+    monkeypatch.setattr(notifier, "_local_hour", lambda: 3)
+    alert = _raised(seeded_db, site)
+    alert.severity = "critical"
+    created = notifier.dispatch(seeded_db, alert, site)
+    assert Channel.sms in {n.channel for n in created}
