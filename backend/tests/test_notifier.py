@@ -185,3 +185,18 @@ def test_local_hour_follows_the_offset(monkeypatch):
     from app.models import utcnow
     monkeypatch.setattr(settings, "LOCAL_UTC_OFFSET_HOURS", 1)
     assert notifier._local_hour() == (utcnow().hour + 1) % 24
+
+
+def test_deliver_queued_respects_the_limit(seeded_db, monkeypatch):
+    """One pass sends at most `limit` queued notifications."""
+    from app import providers
+    from app.models import Notification
+    site = get_site(seeded_db, "GSS Maroua")
+    alert = _raised(seeded_db, site)
+    for i in range(3):
+        seeded_db.add(Notification(alert_id=alert.id, site_id=site.id, channel=Channel.sms,
+                                   recipient=f"+23760000000{i}", message="x", status="queued"))
+    seeded_db.flush()
+    monkeypatch.setattr(providers, "deliver_with_id", lambda *a, **k: ("sent", None))
+    assert notifier.deliver_queued(seeded_db, limit=2) == 2
+    assert seeded_db.query(Notification).filter_by(status="queued").count() == 1
