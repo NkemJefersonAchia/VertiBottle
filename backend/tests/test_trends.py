@@ -19,3 +19,9 @@ def test_hours_to_edge():
     assert abs(hours_to_edge(6.0, 0.1, 5.5, 6.5) - 5) < 1e-9
     assert hours_to_edge(6.0, -0.5, 5.5, 6.5) == 1.0
     assert hours_to_edge(6.0, 0.0, 5.5, 6.5) is None
+
+
+def test_falling_slope_is_negative():
+    """Values going down give a negative slope."""
+    pts = [(T0 + timedelta(hours=h), 1200 - 50 * h) for h in range(4)]
+    assert abs(slope_per_hour(pts) + 50) < 1e-9
