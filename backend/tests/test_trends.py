@@ -47,3 +47,10 @@ def test_value_moving_back_in_is_timed_to_the_far_edge():
     """A value outside but moving back in is timed to the opposite edge."""
     assert hours_to_edge(5.2, 0.1, 5.5, 6.5) == (6.5 - 5.2) / 0.1
     assert hours_to_edge(6.8, -0.1, 5.5, 6.5) == (6.8 - 5.5) / 0.1
+
+
+def test_slope_ignores_symmetric_noise():
+    """Noise that cancels out does not change the fitted slope."""
+    noise = [0.05, -0.05, 0.05, -0.05, 0.0]
+    pts = [(T0 + timedelta(hours=h), 6.0 + 0.2 * h + noise[h]) for h in range(5)]
+    assert abs(slope_per_hour(pts) - 0.2) < 0.03
