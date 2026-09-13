@@ -68,3 +68,9 @@ def test_missing_values_give_no_warning():
     day = {"date": "2026-08-12", "temp_max": None, "temp_min": None, "rain_mm": None,
            "humidity": None}
     assert weather.warnings([day]) == []
+
+
+def test_heat_warning_follows_the_setting(monkeypatch):
+    """The heat warning uses HEAT_WARNING_C."""
+    monkeypatch.setattr(settings, "HEAT_WARNING_C", 40)
+    assert not any(w.startswith("heat:") for w in weather.warnings(DAYS[:1]))
