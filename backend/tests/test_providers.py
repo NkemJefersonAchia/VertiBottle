@@ -93,3 +93,18 @@ def test_africastalking_sandbox_url():
     assert providers.AfricasTalkingSms("u", "k", sandbox=True).url.startswith(
         "https://api.sandbox.")
     assert providers.AfricasTalkingSms("u", "k").url == providers.AfricasTalkingSms.URL
+
+
+def test_africastalking_reads_status_and_id(monkeypatch):
+    """A Success recipient is sent with its message id; anything else is failed."""
+    import httpx
+
+    def reply(status):
+        body = {"SMSMessageData": {"Recipients": [{"status": status, "messageId": "AT1"}]}}
+        return lambda *a, **k: httpx.Response(200, json=body,
+                                              request=httpx.Request("POST", "https://x"))
+    sms = providers.AfricasTalkingSms("u", "k")
+    monkeypatch.setattr(httpx, "post", reply("Success"))
+    assert sms.send("+237600000000", "hi") == ("sent", "AT1")
+    monkeypatch.setattr(httpx, "post", reply("InvalidPhoneNumber"))
+    assert sms.send("+237600000000", "hi") == ("failed", "AT1")
