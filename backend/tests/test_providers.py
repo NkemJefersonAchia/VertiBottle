@@ -64,3 +64,8 @@ def test_whatsapp_selected_by_transport(monkeypatch):
     monkeypatch.setattr(providers, "_registry", {})
     providers.configure_from_settings()
     assert isinstance(providers.provider_for(Channel.sms), providers.WhatsAppCloud)
+
+
+def test_simulated_provider_sends_nothing():
+    """The simulated provider reports simulated."""
+    assert providers.SimulatedProvider().send("+237600000000", "hi") == "simulated"
