@@ -50,3 +50,14 @@ def test_failed_fetch_falls_back_to_the_old_forecast(monkeypatch):
     monkeypatch.setattr(weather, "_cache", {(10.6, 14.3): (-1e9, DAYS)})
     monkeypatch.setattr(weather, "_fetch", down)
     assert weather.forecast(10.6, 14.3) == DAYS
+
+
+def test_nearby_points_share_the_cache(monkeypatch):
+    """Points that round to the same two decimals share one cached forecast."""
+    calls = []
+    monkeypatch.setattr(settings, "WEATHER_ENABLED", True)
+    monkeypatch.setattr(weather, "_cache", {})
+    monkeypatch.setattr(weather, "_fetch", lambda lat, lon: calls.append(1) or DAYS)
+    weather.forecast(10.5912, 14.3158)
+    weather.forecast(10.5904, 14.3161)
+    assert len(calls) == 1
