@@ -69,3 +69,14 @@ def test_whatsapp_selected_by_transport(monkeypatch):
 def test_simulated_provider_sends_nothing():
     """The simulated provider reports simulated."""
     assert providers.SimulatedProvider().send("+237600000000", "hi") == "simulated"
+
+
+def test_deliver_with_id_passes_through_the_message_id(monkeypatch):
+    """A provider that returns (status, id) has its id passed back."""
+    class WithId:
+        def send(self, recipient, message, subject=""):
+            """Report success with a message id."""
+            return "sent", "msg-1"
+    monkeypatch.setitem(providers._registry, Channel.sms, WithId())
+    assert providers.deliver_with_id(Channel.sms, "+237600000000", "hi") == ("sent", "msg-1")
+    assert providers.deliver(Channel.sms, "+237600000000", "hi") == "sent"
