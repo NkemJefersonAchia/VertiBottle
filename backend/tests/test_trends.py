@@ -30,3 +30,8 @@ def test_falling_slope_is_negative():
 def test_readings_at_one_instant_have_no_slope():
     """Readings all taken at the same moment give no slope."""
     assert slope_per_hour([(T0, 6.0), (T0, 6.2), (T0, 6.4)]) is None
+
+
+def test_hours_to_lower_edge():
+    """A falling value reaches the bottom of the band at its current rate."""
+    assert hours_to_edge(6.0, -0.25, 5.5, 6.5) == 2.0
