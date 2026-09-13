@@ -162,3 +162,12 @@ def test_critical_alert_ignores_quiet_hours(seeded_db, monkeypatch):
     alert.severity = "critical"
     created = notifier.dispatch(seeded_db, alert, site)
     assert Channel.sms in {n.channel for n in created}
+
+
+def test_each_dispatch_is_audited(seeded_db):
+    """Every notification sent leaves a notification_dispatched audit entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    created = notifier.dispatch(seeded_db, _raised(seeded_db, site), site)
+    seeded_db.flush()
+    count = seeded_db.query(AuditLog).filter_by(action="notification_dispatched").count()
+    assert count == len(created)
