@@ -40,3 +40,13 @@ def test_failed_fetch_without_cache_gives_none(monkeypatch):
     monkeypatch.setattr(weather, "_cache", {})
     monkeypatch.setattr(weather, "_fetch", down)
     assert weather.forecast(10.6, 14.3) is None
+
+
+def test_failed_fetch_falls_back_to_the_old_forecast(monkeypatch):
+    """If a refresh fails, the last forecast is used rather than nothing."""
+    def down(lat, lon):
+        raise OSError("no network")
+    monkeypatch.setattr(settings, "WEATHER_ENABLED", True)
+    monkeypatch.setattr(weather, "_cache", {(10.6, 14.3): (-1e9, DAYS)})
+    monkeypatch.setattr(weather, "_fetch", down)
+    assert weather.forecast(10.6, 14.3) == DAYS
