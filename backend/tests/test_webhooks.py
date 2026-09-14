@@ -137,3 +137,8 @@ def test_delivery_records_the_http_status(SessionFactory, seeded_db, monkeypatch
     webhooks._deliver(hook.id, hook.url, "s", b"{}")
     seeded_db.expire_all()
     assert seeded_db.get(Webhook, hook.id).last_status == 0
+
+
+def test_signature_changes_with_the_secret():
+    """Different secrets sign the same body differently."""
+    assert webhooks.sign("a", b"{}") != webhooks.sign("b", b"{}")
