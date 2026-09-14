@@ -240,3 +240,20 @@ def test_ack_unknown_command_is_404(client, device):
     """Acknowledging a command that does not exist is a 404."""
     _, h = device
     assert client.post("/api/v1/ingest/commands/nope/ack", headers=h).status_code == 404
+
+
+def test_node_cannot_ack_another_nodes_command(client, device, admin_token, seeded_db):
+    """A command can only be acknowledged by the node it was sent to."""
+    from app.models import Actuator, Command, SensorNode
+    site, h = device
+    other = SensorNode(site=site, label="Second node")
+    seeded_db.add(other)
+    seeded_db.flush()
+    act = Actuator(node_id=other.id, kind="fan", label="Fan")
+    seeded_db.add(act)
+    seeded_db.flush()
+    cmd = Command(node_id=other.id, actuator_id=act.id, turn_on=True, source="manual")
+    seeded_db.add(cmd)
+    seeded_db.commit()
+    assert client.post(f"/api/v1/ingest/commands/{cmd.id}/ack",
+                       headers=h).status_code == 404
