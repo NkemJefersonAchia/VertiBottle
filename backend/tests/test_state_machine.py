@@ -101,3 +101,11 @@ def test_every_state_has_a_transition_entry():
     """The transition table covers every state."""
     from app.state_machine import TRANSITIONS
     assert set(TRANSITIONS) == set(AlertState)
+
+
+def test_every_state_can_reach_closed():
+    """From any state there is a legal path to closed."""
+    from app.state_machine import path_to_closed
+    for state in AlertState:
+        path = path_to_closed(state)
+        assert path == [] if state is AlertState.closed else path[-1] is AlertState.closed
