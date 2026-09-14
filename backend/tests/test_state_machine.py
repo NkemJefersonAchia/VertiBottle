@@ -95,3 +95,9 @@ def test_path_to_closed_is_shortest():
     assert path_to_closed(AlertState.notification_sent) == [AlertState.closed]
     assert path_to_closed(AlertState.acknowledged) == [AlertState.resolved, AlertState.closed]
     assert path_to_closed(AlertState.closed) == []
+
+
+def test_every_state_has_a_transition_entry():
+    """The transition table covers every state."""
+    from app.state_machine import TRANSITIONS
+    assert set(TRANSITIONS) == set(AlertState)
