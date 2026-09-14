@@ -280,3 +280,13 @@ def test_revoked_key_is_refused(client, device, admin_token):
     client.delete(f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/key",
                   headers=auth(admin_token))
     assert post(client, h, {"parameter": "ph", "value": 6.0}).status_code == 401
+
+
+def test_rotated_key_replaces_the_old_one(client, device, admin_token):
+    """Issuing a new key stops the old one working."""
+    site, h = device
+    new = client.post(f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/key",
+                      headers=auth(admin_token)).json()["device_key"]
+    assert post(client, h, {"parameter": "ph", "value": 6.0}).status_code == 401
+    assert post(client, {"X-Device-Key": new},
+                {"parameter": "ph", "value": 6.0}).status_code == 200
