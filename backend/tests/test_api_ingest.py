@@ -195,3 +195,13 @@ def test_rejected_readings_are_audited(client, device, seeded_db):
     post(client, h, {"parameter": "ph", "value": 99}, {"parameter": "ph", "value": 6.0})
     entry = seeded_db.query(AuditLog).filter_by(action="readings_rejected").one()
     assert "1 reading(s) rejected" in entry.detail
+
+
+def test_all_rejected_batch_still_counts_as_contact(client, device, seeded_db):
+    """Even when every reading is refused, the node is marked as seen."""
+    from app.models import SensorNode
+    site, h = device
+    res = post(client, h, {"parameter": "ph", "value": 99})
+    assert res.json()["accepted"] == 0
+    seeded_db.expire_all()
+    assert seeded_db.get(SensorNode, site.sensor_node.id).last_seen is not None
