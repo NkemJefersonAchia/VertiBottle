@@ -109,3 +109,10 @@ def test_every_state_can_reach_closed():
     for state in AlertState:
         path = path_to_closed(state)
         assert path == [] if state is AlertState.closed else path[-1] is AlertState.closed
+
+
+def test_no_state_moves_to_itself():
+    """Moving an alert to the state it is already in is illegal."""
+    for state in AlertState:
+        with pytest.raises(IllegalTransition):
+            transition(make_alert(state), state)
