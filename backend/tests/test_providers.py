@@ -139,3 +139,12 @@ def test_whatsapp_send_returns_the_message_id(monkeypatch):
     assert wa.send("+237600000000", "hi") == ("sent", "wamid.1")
     monkeypatch.setattr(httpx, "post", reply({"messages": []}))
     assert wa.send("+237600000000", "hi") == "failed"
+
+
+def test_smtp_settings_register_email(monkeypatch):
+    """With an SMTP host set, e-mail goes through SMTP."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.example.org")
+    monkeypatch.setattr(providers, "_registry", {})
+    providers.configure_from_settings()
+    assert isinstance(providers.provider_for(Channel.email), providers.SmtpProvider)
