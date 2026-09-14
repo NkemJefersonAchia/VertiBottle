@@ -221,3 +221,9 @@ def test_batches_are_limited_to_200_readings(client, device):
     readings = [{"parameter": "ph", "value": 6.0}] * 201
     assert client.post("/api/v1/ingest", headers=h,
                        json={"readings": readings}).status_code == 422
+
+
+def test_unknown_parameter_is_a_422(client, device):
+    """A reading for a parameter the system does not know is a 422."""
+    _, h = device
+    assert post(client, h, {"parameter": "co2", "value": 400}).status_code == 422
