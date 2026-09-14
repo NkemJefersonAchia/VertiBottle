@@ -205,3 +205,11 @@ def test_all_rejected_batch_still_counts_as_contact(client, device, seeded_db):
     assert res.json()["accepted"] == 0
     seeded_db.expire_all()
     assert seeded_db.get(SensorNode, site.sensor_node.id).last_seen is not None
+
+
+def test_rejections_point_at_the_original_positions(client, device):
+    """Each rejection names the reading's position in the batch as sent."""
+    _, h = device
+    res = post(client, h, {"parameter": "ph", "value": 6.0}, {"parameter": "ph", "value": -3},
+               {"parameter": "ec", "value": 900}, {"parameter": "humidity", "value": 150})
+    assert [r["index"] for r in res.json()["rejected"]] == [1, 3]
