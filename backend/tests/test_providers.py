@@ -148,3 +148,14 @@ def test_smtp_settings_register_email(monkeypatch):
     monkeypatch.setattr(providers, "_registry", {})
     providers.configure_from_settings()
     assert isinstance(providers.provider_for(Channel.email), providers.SmtpProvider)
+
+
+def test_no_settings_means_everything_simulated(monkeypatch):
+    """With no credentials, every channel stays simulated."""
+    from app.config import settings
+    for name in ("SMTP_HOST", "AT_API_KEY", "WA_TOKEN"):
+        monkeypatch.setattr(settings, name, "")
+    monkeypatch.setattr(providers, "_registry", {})
+    providers.configure_from_settings()
+    assert all(isinstance(providers.provider_for(c), providers.SimulatedProvider)
+               for c in Channel)
