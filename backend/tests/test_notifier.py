@@ -200,3 +200,15 @@ def test_deliver_queued_respects_the_limit(seeded_db, monkeypatch):
     monkeypatch.setattr(providers, "deliver_with_id", lambda *a, **k: ("sent", None))
     assert notifier.deliver_queued(seeded_db, limit=2) == 2
     assert seeded_db.query(Notification).filter_by(status="queued").count() == 1
+
+
+def test_quiet_hours_leave_only_the_dashboard(seeded_db, monkeypatch):
+    """During quiet hours a warning only reaches the dashboard, and that is audited."""
+    site = get_site(seeded_db, "GSS Maroua")
+    for op in site.operators:
+        op.quiet_start, op.quiet_end = 0, 23
+    monkeypatch.setattr(notifier, "_local_hour", lambda: 3)
+    created = notifier.dispatch(seeded_db, _raised(seeded_db, site), site)
+    seeded_db.flush()
+    assert created and {n.channel for n in created} == {Channel.dashboard}
+    assert seeded_db.query(AuditLog).filter_by(action="notification_quiet_hours").count()
