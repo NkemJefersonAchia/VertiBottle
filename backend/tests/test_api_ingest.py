@@ -186,3 +186,12 @@ def test_commands_flow_through_heartbeat(client, device, admin_token):
     assert a["state"] is True and a["pending"] is False
     again = client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"]
     assert cmd["id"] not in [c["id"] for c in again]
+
+
+def test_rejected_readings_are_audited(client, device, seeded_db):
+    """A batch with rejected readings leaves one readings_rejected audit entry."""
+    from app.models import AuditLog
+    _, h = device
+    post(client, h, {"parameter": "ph", "value": 99}, {"parameter": "ph", "value": 6.0})
+    entry = seeded_db.query(AuditLog).filter_by(action="readings_rejected").one()
+    assert "1 reading(s) rejected" in entry.detail
