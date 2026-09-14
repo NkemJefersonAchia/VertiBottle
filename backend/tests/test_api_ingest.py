@@ -257,3 +257,18 @@ def test_node_cannot_ack_another_nodes_command(client, device, admin_token, seed
     seeded_db.commit()
     assert client.post(f"/api/v1/ingest/commands/{cmd.id}/ack",
                        headers=h).status_code == 404
+
+
+def test_acknowledging_twice_is_harmless(client, device, admin_token):
+    """A repeated acknowledgement is accepted and changes nothing."""
+    site, h = device
+    act = client.post(f"/api/v1/sites/{site.id}/actuators", headers=auth(admin_token),
+                      json={"node_id": site.sensor_node.id, "kind": "light",
+                            "label": "Lamp", "channel": 4}).json()
+    client.post(f"/api/v1/sites/{site.id}/actuators/{act['id']}/switch",
+                headers=auth(admin_token), json={"on": True})
+    cmds = client.post("/api/v1/ingest/heartbeat", headers=h, json={}).json()["commands"]
+    (cmd,) = [c for c in cmds if c["channel"] == 4]
+    for _ in range(2):
+        assert client.post(f"/api/v1/ingest/commands/{cmd['id']}/ack",
+                           headers=h).status_code == 204
