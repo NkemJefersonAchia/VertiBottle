@@ -117,3 +117,11 @@ def test_africastalking_with_no_recipients_failed(monkeypatch):
         200, json={"SMSMessageData": {"Recipients": []}},
         request=httpx.Request("POST", "https://x")))
     assert providers.AfricasTalkingSms("u", "k").send("+237600000000", "hi") == "failed"
+
+
+def test_whatsapp_long_messages_are_cut():
+    """Text bodies are cut at 4096 characters and template parameters at 1000."""
+    long = "x" * 5000
+    assert len(providers.WhatsAppCloud("t", "1").payload("+1", long)["text"]["body"]) == 4096
+    tpl = providers.WhatsAppCloud("t", "1", template="a").payload("+1", long)
+    assert len(tpl["template"]["components"][0]["parameters"][0]["text"]) == 1000
