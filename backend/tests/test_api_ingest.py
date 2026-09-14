@@ -272,3 +272,11 @@ def test_acknowledging_twice_is_harmless(client, device, admin_token):
     for _ in range(2):
         assert client.post(f"/api/v1/ingest/commands/{cmd['id']}/ack",
                            headers=h).status_code == 204
+
+
+def test_revoked_key_is_refused(client, device, admin_token):
+    """After the key is revoked the node can no longer post."""
+    site, h = device
+    client.delete(f"/api/v1/sites/{site.id}/nodes/{site.sensor_node.id}/key",
+                  headers=auth(admin_token))
+    assert post(client, h, {"parameter": "ph", "value": 6.0}).status_code == 401
