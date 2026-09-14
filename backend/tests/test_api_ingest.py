@@ -234,3 +234,9 @@ def test_heartbeat_requires_a_valid_key(client, device):
     assert client.post("/api/v1/ingest/heartbeat", json={}).status_code == 401
     assert client.post("/api/v1/ingest/heartbeat", headers={"X-Device-Key": "vbk_nope"},
                        json={}).status_code == 401
+
+
+def test_ack_unknown_command_is_404(client, device):
+    """Acknowledging a command that does not exist is a 404."""
+    _, h = device
+    assert client.post("/api/v1/ingest/commands/nope/ack", headers=h).status_code == 404
