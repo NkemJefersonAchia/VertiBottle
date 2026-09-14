@@ -213,3 +213,11 @@ def test_rejections_point_at_the_original_positions(client, device):
     res = post(client, h, {"parameter": "ph", "value": 6.0}, {"parameter": "ph", "value": -3},
                {"parameter": "ec", "value": 900}, {"parameter": "humidity", "value": 150})
     assert [r["index"] for r in res.json()["rejected"]] == [1, 3]
+
+
+def test_batches_are_limited_to_200_readings(client, device):
+    """A batch of more than 200 readings is a 422."""
+    _, h = device
+    readings = [{"parameter": "ph", "value": 6.0}] * 201
+    assert client.post("/api/v1/ingest", headers=h,
+                       json={"readings": readings}).status_code == 422
