@@ -227,3 +227,10 @@ def test_unknown_parameter_is_a_422(client, device):
     """A reading for a parameter the system does not know is a 422."""
     _, h = device
     assert post(client, h, {"parameter": "co2", "value": 400}).status_code == 422
+
+
+def test_heartbeat_requires_a_valid_key(client, device):
+    """A heartbeat without a valid key is a 401."""
+    assert client.post("/api/v1/ingest/heartbeat", json={}).status_code == 401
+    assert client.post("/api/v1/ingest/heartbeat", headers={"X-Device-Key": "vbk_nope"},
+                       json={}).status_code == 401
