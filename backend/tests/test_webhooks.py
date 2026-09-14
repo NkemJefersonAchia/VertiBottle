@@ -97,3 +97,19 @@ def test_inactive_webhooks_are_skipped(seeded_db, monkeypatch):
     seeded_db.flush()
     monkeypatch.setattr(webhooks, "_deliver", lambda *a: None)
     assert webhooks.emit(seeded_db, org.id, "alert.raised", {}, background=False) == 0
+
+
+def test_event_body_has_event_time_and_data(seeded_db, monkeypatch):
+    """The body carries the event name, a timestamp and the data."""
+    import json
+
+    from app.models import Webhook
+    org = seeded_db.query(Organisation).first()
+    seeded_db.add(Webhook(organisation_id=org.id, url="https://example.org/a", secret="s"))
+    seeded_db.flush()
+    bodies = []
+    monkeypatch.setattr(webhooks, "_deliver", lambda hid, url, secret, body: bodies.append(body))
+    webhooks.emit(seeded_db, org.id, "alert.raised", {"site": "Maroua"}, background=False)
+    event = json.loads(bodies[0])
+    assert event["event"] == "alert.raised" and event["data"] == {"site": "Maroua"}
+    assert event["at"]
