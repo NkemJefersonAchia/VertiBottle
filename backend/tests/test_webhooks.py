@@ -113,3 +113,27 @@ def test_event_body_has_event_time_and_data(seeded_db, monkeypatch):
     event = json.loads(bodies[0])
     assert event["event"] == "alert.raised" and event["data"] == {"site": "Maroua"}
     assert event["at"]
+
+
+def test_delivery_records_the_http_status(SessionFactory, seeded_db, monkeypatch):
+    """After delivery the webhook remembers the receiver's status, or 0 if it was unreachable."""
+    import httpx
+
+    from app import database
+    from app.models import Webhook
+    org = seeded_db.query(Organisation).first()
+    hook = Webhook(organisation_id=org.id, url="https://example.org/a", secret="s")
+    seeded_db.add(hook)
+    seeded_db.commit()
+    monkeypatch.setattr(database, "session_scope", lambda: SessionFactory())
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(202))
+    webhooks._deliver(hook.id, hook.url, "s", b"{}")
+    seeded_db.expire_all()
+    assert seeded_db.get(Webhook, hook.id).last_status == 202
+
+    def down(*a, **k):
+        raise httpx.ConnectError("refused")
+    monkeypatch.setattr(httpx, "post", down)
+    webhooks._deliver(hook.id, hook.url, "s", b"{}")
+    seeded_db.expire_all()
+    assert seeded_db.get(Webhook, hook.id).last_status == 0
