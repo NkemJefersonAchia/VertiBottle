@@ -125,3 +125,17 @@ def test_whatsapp_long_messages_are_cut():
     assert len(providers.WhatsAppCloud("t", "1").payload("+1", long)["text"]["body"]) == 4096
     tpl = providers.WhatsAppCloud("t", "1", template="a").payload("+1", long)
     assert len(tpl["template"]["components"][0]["parameters"][0]["text"]) == 1000
+
+
+def test_whatsapp_send_returns_the_message_id(monkeypatch):
+    """A WhatsApp reply with a message id is sent; one without is failed."""
+    import httpx
+
+    def reply(body):
+        return lambda *a, **k: httpx.Response(200, json=body,
+                                              request=httpx.Request("POST", "https://x"))
+    wa = providers.WhatsAppCloud("t", "123")
+    monkeypatch.setattr(httpx, "post", reply({"messages": [{"id": "wamid.1"}]}))
+    assert wa.send("+237600000000", "hi") == ("sent", "wamid.1")
+    monkeypatch.setattr(httpx, "post", reply({"messages": []}))
+    assert wa.send("+237600000000", "hi") == "failed"
