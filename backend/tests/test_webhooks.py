@@ -86,3 +86,14 @@ def test_webhook_url_length_is_bounded(client, admin_token):
     url = "https://example.org/" + "a" * 490
     assert client.post("/api/v1/admin/webhooks", headers=auth(admin_token),
                        json={"url": url}).status_code == 422
+
+
+def test_inactive_webhooks_are_skipped(seeded_db, monkeypatch):
+    """Webhooks switched off receive no events."""
+    from app.models import Webhook
+    org = seeded_db.query(Organisation).first()
+    seeded_db.add(Webhook(organisation_id=org.id, url="https://example.org/off",
+                          secret="s", active=False))
+    seeded_db.flush()
+    monkeypatch.setattr(webhooks, "_deliver", lambda *a: None)
+    assert webhooks.emit(seeded_db, org.id, "alert.raised", {}, background=False) == 0
