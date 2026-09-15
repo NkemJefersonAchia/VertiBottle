@@ -135,3 +135,20 @@ def test_sessions_never_expire_without_a_ttl(monkeypatch):
     monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0)
     row = AuthToken(token="a", user_id="u", created_at=utcnow() - timedelta(days=400))
     assert not token_expired(row)
+
+
+def test_personal_token_follows_its_own_expiry(monkeypatch):
+    """A named API token expires on its own date, whatever the session TTL."""
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import AuthToken, utcnow
+    from app.security import token_expired
+    monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 1)
+    old = utcnow() - timedelta(days=30)
+    live = AuthToken(token="a", user_id="u", name="x", created_at=old,
+                     expires_at=utcnow() + timedelta(days=1))
+    dead = AuthToken(token="b", user_id="u", name="y", created_at=old,
+                     expires_at=utcnow() - timedelta(minutes=1))
+    forever = AuthToken(token="c", user_id="u", name="z", created_at=old, expires_at=None)
+    assert not token_expired(live) and token_expired(dead) and not token_expired(forever)
