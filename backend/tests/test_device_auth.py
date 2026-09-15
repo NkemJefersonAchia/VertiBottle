@@ -27,3 +27,10 @@ def test_revoke_clears_everything():
     issue_key(node)
     revoke_key(node)
     assert node.key_hash is None and node.key_prefix is None
+
+
+def test_key_prefix_shows_only_the_start():
+    """The stored prefix is the key's first characters, enough to tell keys apart."""
+    node = SensorNode()
+    key = issue_key(node)
+    assert node.key_prefix == key[:len(KEY_PREFIX) + 6] and len(node.key_prefix) == 10
