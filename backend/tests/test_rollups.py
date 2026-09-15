@@ -103,3 +103,9 @@ def test_backlog_is_processed_in_bounded_chunks(seeded_db, site, monkeypatch):
     assert rollups.roll_up(seeded_db, "hour", now=now) == 10
     assert rollups.roll_up(seeded_db, "hour", now=now) == 5
     assert rollups.roll_up(seeded_db, "hour", now=now) == 0
+
+
+def test_floor_treats_naive_times_as_utc():
+    """A timestamp without a time zone (as SQLite returns) is taken as UTC."""
+    naive = datetime(2026, 8, 3, 14, 37)
+    assert rollups.floor(naive, "hour") == datetime(2026, 8, 3, 14, tzinfo=UTC)
