@@ -113,3 +113,12 @@ def test_crop_creation_is_audited(client, coordinator_token):
     res = client.get("/api/v1/admin/audit?action=crop_created",
                      headers=auth(coordinator_token))
     assert any(e["detail"] == "okra" for e in res.json())
+
+
+def test_crop_edits_are_audited_per_changed_field(client, coordinator_token):
+    """Each changed band end is audited with its old and new value; unchanged ones are not."""
+    crop = _create(client, coordinator_token)
+    h = auth(coordinator_token)
+    client.patch(f"/api/v1/crops/{crop['id']}", headers=h, json={"ph_max": 6.8, "ph_min": 5.5})
+    rows = client.get("/api/v1/admin/audit?action=crop_changed", headers=h).json()
+    assert [e["detail"] for e in rows] == ["cassava.ph_max: 6.5 -> 6.8"]
