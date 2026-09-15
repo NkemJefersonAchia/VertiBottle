@@ -124,3 +124,9 @@ def test_transition_uses_the_given_time():
     when = datetime(2026, 8, 1, 9, 30, tzinfo=UTC)
     a = transition(make_alert(), AlertState.alert_raised, when=when)
     assert a.raised_at == when
+
+
+def test_illegal_transition_names_both_states():
+    """The error says which move was refused."""
+    with pytest.raises(IllegalTransition, match="watch -> resolved"):
+        transition(make_alert(), AlertState.resolved)
