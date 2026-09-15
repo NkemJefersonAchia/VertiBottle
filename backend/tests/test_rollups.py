@@ -131,3 +131,12 @@ def test_roll_up_skips_empty_hours(seeded_db, site):
     seeded_db.flush()
     assert rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(hours=6)) == 2
     assert [r.bucket.hour for r in rows(seeded_db, "hour")] == [0, 5]
+
+
+def test_rollups_are_kept_per_parameter(seeded_db, site):
+    """Each parameter gets its own bucket row."""
+    add(seeded_db, site, 5, 6.0)
+    add(seeded_db, site, 6, 900, Parameter.ec)
+    seeded_db.flush()
+    rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(hours=1))
+    assert {r.parameter for r in rows(seeded_db, "hour")} == {Parameter.ph, Parameter.ec}
