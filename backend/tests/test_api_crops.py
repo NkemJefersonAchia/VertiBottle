@@ -130,3 +130,11 @@ def test_crop_edit_cannot_invert_a_band(client, coordinator_token):
     res = client.patch(f"/api/v1/crops/{crop['id']}", headers=auth(coordinator_token),
                        json={"ph_min": 7.0})
     assert res.status_code == 422
+
+
+def test_own_crops_are_listed_before_built_ins(client, coordinator_token):
+    """The organisation's own crops come before the built-in library."""
+    _create(client, coordinator_token, crop_name="zucchini")
+    names = [c["crop_name"] for c in client.get("/api/v1/crops",
+                                                headers=auth(coordinator_token)).json()]
+    assert names[0] == "zucchini"
