@@ -152,3 +152,9 @@ def test_personal_token_follows_its_own_expiry(monkeypatch):
                      expires_at=utcnow() - timedelta(minutes=1))
     forever = AuthToken(token="c", user_id="u", name="z", created_at=old, expires_at=None)
     assert not token_expired(live) and token_expired(dead) and not token_expired(forever)
+
+
+def test_requests_need_the_bearer_prefix(client, admin_token):
+    """A token without "Bearer " in front is refused."""
+    assert client.get("/api/v1/auth/me",
+                      headers={"Authorization": admin_token}).status_code == 401
