@@ -136,3 +136,11 @@ def test_watch_closes_directly():
     """A watch closes in one step."""
     from app.state_machine import path_to_closed
     assert path_to_closed(AlertState.watch) == [AlertState.closed]
+
+
+def test_retiring_a_closed_alert_only_sets_the_reason():
+    """Retiring a closed alert changes nothing but the reason."""
+    from app.state_machine import retire
+    a = make_alert(AlertState.closed)
+    retire(a, "site_deactivated")
+    assert a.state is AlertState.closed and a.close_reason == "site_deactivated"
