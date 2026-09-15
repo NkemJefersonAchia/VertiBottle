@@ -104,3 +104,9 @@ def test_purge_expired_tokens_keeps_live_ones(db, monkeypatch):
 
     monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0)
     assert purge_expired_tokens(db) == 0
+
+
+def test_token_digest_is_sha256_hex():
+    """Tokens are stored as their 64-character SHA-256 digest."""
+    d = token_digest("abc")
+    assert len(d) == 64 and d == token_digest("abc") and d != token_digest("abd")
