@@ -90,3 +90,12 @@ def test_delete_refuses_crops_in_use(client, admin_token, seeded_db):
     assert client.delete(f"/api/v1/crops/{crop['id']}", headers=h).status_code == 409
     client.patch(f"/api/v1/sites/{site.id}/thresholds", headers=h, json={"crop_name": "basil"})
     assert client.delete(f"/api/v1/crops/{crop['id']}", headers=h).status_code == 204
+
+
+def test_delete_unused_own_crop(client, coordinator_token):
+    """An own crop no site uses can be deleted, and the deletion is audited."""
+    crop = _create(client, coordinator_token)
+    h = auth(coordinator_token)
+    assert client.delete(f"/api/v1/crops/{crop['id']}", headers=h).status_code == 204
+    res = client.get("/api/v1/admin/audit?action=crop_deleted", headers=h)
+    assert any(e["detail"] == "cassava" for e in res.json())
