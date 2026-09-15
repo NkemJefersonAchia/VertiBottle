@@ -144,3 +144,11 @@ def test_retiring_a_closed_alert_only_sets_the_reason():
     a = make_alert(AlertState.closed)
     retire(a, "site_deactivated")
     assert a.state is AlertState.closed and a.close_reason == "site_deactivated"
+
+
+def test_retire_stamps_each_intermediate_state():
+    """Retiring an acknowledged alert stamps both resolved and closed."""
+    from app.state_machine import retire
+    a = make_alert(AlertState.acknowledged)
+    retire(a, "site_deactivated")
+    assert a.resolved_at is not None and a.closed_at is not None
