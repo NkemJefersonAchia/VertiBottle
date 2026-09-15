@@ -140,3 +140,15 @@ def test_rollups_are_kept_per_parameter(seeded_db, site):
     seeded_db.flush()
     rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(hours=1))
     assert {r.parameter for r in rows(seeded_db, "hour")} == {Parameter.ph, Parameter.ec}
+
+
+def test_recomputing_a_bucket_replaces_it(seeded_db, site):
+    """Computing a bucket again replaces its rows instead of adding more."""
+    add(seeded_db, site, 5, 6.0)
+    seeded_db.flush()
+    rollups.compute_bucket(seeded_db, "hour", T0)
+    add(seeded_db, site, 10, 7.0)
+    seeded_db.flush()
+    rollups.compute_bucket(seeded_db, "hour", T0)
+    (row,) = rows(seeded_db, "hour")
+    assert row.count == 2 and row.max == 7.0
