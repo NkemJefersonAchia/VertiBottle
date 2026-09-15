@@ -116,3 +116,9 @@ def test_floor_converts_to_utc_first():
     from datetime import timezone
     ts = datetime(2026, 8, 3, 0, 30, tzinfo=timezone(timedelta(hours=1)))
     assert rollups.floor(ts, "day") == datetime(2026, 8, 2, tzinfo=UTC)
+
+
+def test_roll_up_with_no_readings_does_nothing(seeded_db):
+    """With no readings there is nothing to roll up."""
+    assert rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(days=1)) == 0
+    assert rows(seeded_db, "hour") == []
