@@ -138,3 +138,10 @@ def test_own_crops_are_listed_before_built_ins(client, coordinator_token):
     names = [c["crop_name"] for c in client.get("/api/v1/crops",
                                                 headers=auth(coordinator_token)).json()]
     assert names[0] == "zucchini"
+
+
+def test_operators_cannot_delete_crops(client, coordinator_token, school_op_token):
+    """Operators cannot delete crop profiles."""
+    crop = _create(client, coordinator_token)
+    assert client.delete(f"/api/v1/crops/{crop['id']}",
+                         headers=auth(school_op_token)).status_code == 403
