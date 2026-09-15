@@ -10,3 +10,17 @@ def test_digest_lists_sites(seeded_db):
     text = digest.build_digest(seeded_db, org.id)
     assert text.startswith("VertiBottle daily summary")
     assert "GSS Maroua" in text
+
+
+def test_digest_counts_alerts_open_alerts_and_harvest(seeded_db):
+    """Each site's line counts the day's alerts, those still open, and kg harvested."""
+    from app.models import AlertState, Harvest
+    from tests.conftest import get_site, make_alert
+    site = get_site(seeded_db, "GSS Maroua")
+    make_alert(seeded_db, site)
+    make_alert(seeded_db, site, state=AlertState.resolved)
+    seeded_db.add(Harvest(site_id=site.id, crop_name="lettuce", quantity_kg=2.5))
+    seeded_db.commit()
+    line = next(x for x in digest.build_digest(seeded_db, site.organisation_id).splitlines()
+                if site.name in x)
+    assert line.endswith("2 alert(s), 1 open, 2.5 kg harvested")
