@@ -43,3 +43,16 @@ def test_digest_leaves_out_inactive_sites(seeded_db):
     site.active = False
     seeded_db.commit()
     assert site.name not in digest.build_digest(seeded_db, site.organisation_id)
+
+
+def test_digest_goes_to_staff_with_an_email(seeded_db, monkeypatch):
+    """The digest is e-mailed to active coordinators and admins who have an address."""
+    from app import providers
+    from app.models import Role, User
+    sent = []
+    monkeypatch.setattr(providers, "deliver",
+                        lambda ch, to, msg, subject="": sent.append((to, subject)))
+    staff = seeded_db.query(User).filter(User.active.is_(True), User.email.is_not(None),
+                                         User.role.in_((Role.coordinator, Role.admin))).all()
+    assert digest.send_digests(seeded_db) == len(staff) == len(sent)
+    assert all(subject == "VertiBottle daily summary" for _, subject in sent)
