@@ -24,3 +24,13 @@ def test_digest_counts_alerts_open_alerts_and_harvest(seeded_db):
     line = next(x for x in digest.build_digest(seeded_db, site.organisation_id).splitlines()
                 if site.name in x)
     assert line.endswith("2 alert(s), 1 open, 2.5 kg harvested")
+
+
+def test_digest_leaves_out_watches(seeded_db):
+    """Watches that never became alerts are not counted."""
+    from app.models import AlertState
+    from tests.conftest import get_site, make_alert
+    site = get_site(seeded_db, "GSS Maroua")
+    make_alert(seeded_db, site, state=AlertState.watch)
+    text = digest.build_digest(seeded_db, site.organisation_id)
+    assert f"{site.name}: 0 alert(s), 0 open" in text
