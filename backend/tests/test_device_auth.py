@@ -34,3 +34,10 @@ def test_key_prefix_shows_only_the_start():
     node = SensorNode()
     key = issue_key(node)
     assert node.key_prefix == key[:len(KEY_PREFIX) + 6] and len(node.key_prefix) == 10
+
+
+def test_issuing_records_when():
+    """Issuing a key records when it was issued."""
+    node = SensorNode()
+    issue_key(node)
+    assert node.key_created_at is not None
