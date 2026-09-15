@@ -34,3 +34,12 @@ def test_digest_leaves_out_watches(seeded_db):
     make_alert(seeded_db, site, state=AlertState.watch)
     text = digest.build_digest(seeded_db, site.organisation_id)
     assert f"{site.name}: 0 alert(s), 0 open" in text
+
+
+def test_digest_leaves_out_inactive_sites(seeded_db):
+    """Deactivated sites do not appear in the digest."""
+    from tests.conftest import get_site
+    site = get_site(seeded_db, "Salak")
+    site.active = False
+    seeded_db.commit()
+    assert site.name not in digest.build_digest(seeded_db, site.organisation_id)
