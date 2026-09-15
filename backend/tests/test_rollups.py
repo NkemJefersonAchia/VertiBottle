@@ -109,3 +109,10 @@ def test_floor_treats_naive_times_as_utc():
     """A timestamp without a time zone (as SQLite returns) is taken as UTC."""
     naive = datetime(2026, 8, 3, 14, 37)
     assert rollups.floor(naive, "hour") == datetime(2026, 8, 3, 14, tzinfo=UTC)
+
+
+def test_floor_converts_to_utc_first():
+    """Days are UTC days: 00:30 at UTC+1 belongs to the previous UTC day."""
+    from datetime import timezone
+    ts = datetime(2026, 8, 3, 0, 30, tzinfo=timezone(timedelta(hours=1)))
+    assert rollups.floor(ts, "day") == datetime(2026, 8, 2, tzinfo=UTC)
