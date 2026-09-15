@@ -130,3 +130,9 @@ def test_illegal_transition_names_both_states():
     """The error says which move was refused."""
     with pytest.raises(IllegalTransition, match="watch -> resolved"):
         transition(make_alert(), AlertState.resolved)
+
+
+def test_watch_closes_directly():
+    """A watch closes in one step."""
+    from app.state_machine import path_to_closed
+    assert path_to_closed(AlertState.watch) == [AlertState.closed]
