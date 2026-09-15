@@ -158,3 +158,11 @@ def test_requests_need_the_bearer_prefix(client, admin_token):
     """A token without "Bearer " in front is refused."""
     assert client.get("/api/v1/auth/me",
                       headers={"Authorization": admin_token}).status_code == 401
+
+
+def test_deactivated_user_token_stops_working(client, admin_token, school_op_token, seeded_db):
+    """Once an account is deactivated its existing token is refused."""
+    from tests.conftest import auth, get_user
+    get_user(seeded_db, "school_op").active = False
+    seeded_db.commit()
+    assert client.get("/api/v1/auth/me", headers=auth(school_op_token)).status_code == 401
