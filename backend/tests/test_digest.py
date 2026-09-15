@@ -56,3 +56,14 @@ def test_digest_goes_to_staff_with_an_email(seeded_db, monkeypatch):
                                          User.role.in_((Role.coordinator, Role.admin))).all()
     assert digest.send_digests(seeded_db) == len(staff) == len(sent)
     assert all(subject == "VertiBottle daily summary" for _, subject in sent)
+
+
+def test_digest_skips_staff_without_an_email(seeded_db, monkeypatch):
+    """Nobody without an e-mail address is sent the digest."""
+    from app import providers
+    from app.models import User
+    monkeypatch.setattr(providers, "deliver", lambda *a, **k: "sent")
+    for u in seeded_db.query(User).all():
+        u.email = None
+    seeded_db.commit()
+    assert digest.send_digests(seeded_db) == 0
