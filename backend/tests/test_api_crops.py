@@ -105,3 +105,11 @@ def test_delete_unknown_crop_is_404(client, coordinator_token):
     """Deleting a crop that does not exist is a 404."""
     assert client.delete("/api/v1/crops/nope",
                          headers=auth(coordinator_token)).status_code == 404
+
+
+def test_crop_creation_is_audited(client, coordinator_token):
+    """Creating a crop leaves a crop_created audit entry."""
+    _create(client, coordinator_token, crop_name="okra")
+    res = client.get("/api/v1/admin/audit?action=crop_created",
+                     headers=auth(coordinator_token))
+    assert any(e["detail"] == "okra" for e in res.json())
