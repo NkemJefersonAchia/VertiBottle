@@ -122,3 +122,11 @@ def test_crop_edits_are_audited_per_changed_field(client, coordinator_token):
     client.patch(f"/api/v1/crops/{crop['id']}", headers=h, json={"ph_max": 6.8, "ph_min": 5.5})
     rows = client.get("/api/v1/admin/audit?action=crop_changed", headers=h).json()
     assert [e["detail"] for e in rows] == ["cassava.ph_max: 6.5 -> 6.8"]
+
+
+def test_crop_edit_cannot_invert_a_band(client, coordinator_token):
+    """Moving one end of a crop's band past the other is a 422."""
+    crop = _create(client, coordinator_token)
+    res = client.patch(f"/api/v1/crops/{crop['id']}", headers=auth(coordinator_token),
+                       json={"ph_min": 7.0})
+    assert res.status_code == 422
