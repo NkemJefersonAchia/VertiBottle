@@ -152,3 +152,12 @@ def test_recomputing_a_bucket_replaces_it(seeded_db, site):
     rollups.compute_bucket(seeded_db, "hour", T0)
     (row,) = rows(seeded_db, "hour")
     assert row.count == 2 and row.max == 7.0
+
+
+def test_days_need_hourly_rollups_first(seeded_db, site):
+    """Daily buckets come from hourly ones, so without hours there are no days."""
+    add(seeded_db, site, 5, 6.0)
+    seeded_db.flush()
+    assert rollups.roll_up(seeded_db, "day", now=T0 + timedelta(days=2)) == 0
+    rollups.roll_up_all(seeded_db, now=T0 + timedelta(days=2))
+    assert len(rows(seeded_db, "day")) == 1
