@@ -41,3 +41,10 @@ def test_issuing_records_when():
     node = SensorNode()
     issue_key(node)
     assert node.key_created_at is not None
+
+
+def test_malformed_device_key_is_refused(client):
+    """A key without the vbk_ prefix is refused before any lookup."""
+    res = client.post("/api/v1/ingest", headers={"X-Device-Key": "abc123"},
+                      json={"readings": [{"parameter": "ph", "value": 6.0}]})
+    assert res.status_code == 401 and "malformed" in res.json()["detail"]
