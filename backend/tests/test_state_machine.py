@@ -116,3 +116,11 @@ def test_no_state_moves_to_itself():
     for state in AlertState:
         with pytest.raises(IllegalTransition):
             transition(make_alert(state), state)
+
+
+def test_transition_uses_the_given_time():
+    """A transition can be stamped with an explicit time, e.g. when replaying history."""
+    from datetime import UTC, datetime
+    when = datetime(2026, 8, 1, 9, 30, tzinfo=UTC)
+    a = transition(make_alert(), AlertState.alert_raised, when=when)
+    assert a.raised_at == when
