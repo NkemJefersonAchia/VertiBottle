@@ -122,3 +122,12 @@ def test_roll_up_with_no_readings_does_nothing(seeded_db):
     """With no readings there is nothing to roll up."""
     assert rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(days=1)) == 0
     assert rows(seeded_db, "hour") == []
+
+
+def test_roll_up_skips_empty_hours(seeded_db, site):
+    """A gap with no readings produces no buckets but does not stop the run."""
+    add(seeded_db, site, 5, 6.0)
+    add(seeded_db, site, 5 * 60 + 5, 6.2)
+    seeded_db.flush()
+    assert rollups.roll_up(seeded_db, "hour", now=T0 + timedelta(hours=6)) == 2
+    assert [r.bucket.hour for r in rows(seeded_db, "hour")] == [0, 5]
