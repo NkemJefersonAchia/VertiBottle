@@ -123,3 +123,15 @@ def test_session_expires_after_the_ttl(monkeypatch):
     fresh = AuthToken(token="a", user_id="u", created_at=utcnow() - timedelta(hours=11))
     old = AuthToken(token="b", user_id="u", created_at=utcnow() - timedelta(hours=13))
     assert not token_expired(fresh) and token_expired(old)
+
+
+def test_sessions_never_expire_without_a_ttl(monkeypatch):
+    """With TOKEN_TTL_HOURS at 0 sessions do not expire."""
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import AuthToken, utcnow
+    from app.security import token_expired
+    monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 0)
+    row = AuthToken(token="a", user_id="u", created_at=utcnow() - timedelta(days=400))
+    assert not token_expired(row)
