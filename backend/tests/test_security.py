@@ -110,3 +110,16 @@ def test_token_digest_is_sha256_hex():
     """Tokens are stored as their 64-character SHA-256 digest."""
     d = token_digest("abc")
     assert len(d) == 64 and d == token_digest("abc") and d != token_digest("abd")
+
+
+def test_session_expires_after_the_ttl(monkeypatch):
+    """A sign-in session older than TOKEN_TTL_HOURS is expired."""
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import AuthToken, utcnow
+    from app.security import token_expired
+    monkeypatch.setattr(settings, "TOKEN_TTL_HOURS", 12)
+    fresh = AuthToken(token="a", user_id="u", created_at=utcnow() - timedelta(hours=11))
+    old = AuthToken(token="b", user_id="u", created_at=utcnow() - timedelta(hours=13))
+    assert not token_expired(fresh) and token_expired(old)
