@@ -135,3 +135,17 @@ def test_export_csv_header_and_file_name(client, agronomist_token, seeded_db):
                      headers=auth(agronomist_token))
     assert res.text.splitlines()[0] == "timestamp_utc,site,parameter,value"
     assert f'{site.name.replace(" ", "_")}_readings.csv' in res.headers["content-disposition"]
+
+
+def test_export_leaves_out_readings_before_the_window(client, agronomist_token, seeded_db):
+    """Readings older than the export window are not included."""
+    from app.models import Parameter, Reading, utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    for days in (1, 10):
+        seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                              parameter=Parameter.ph, value=6.0,
+                              ts=utcnow() - timedelta(days=days)))
+    seeded_db.commit()
+    res = client.get(f"/api/v1/readings/export.csv?site_id={site.id}&days=5",
+                     headers=auth(agronomist_token))
+    assert len(res.text.splitlines()) == 2
