@@ -163,3 +163,11 @@ def test_export_is_oldest_first(client, agronomist_token, seeded_db):
     lines = client.get(f"/api/v1/readings/export.csv?site_id={site.id}",
                        headers=auth(agronomist_token)).text.splitlines()[1:]
     assert [line.rsplit(",", 1)[1] for line in lines] == ["6.1", "6.2", "6.3"]
+
+
+def test_summary_without_readings(client, admin_token, seeded_db):
+    """With no readings the summary has a zero count and empty figures for every parameter."""
+    site = get_site(seeded_db, "GSS Maroua")
+    rows = client.get(f"/api/v1/readings/summary?site_id={site.id}",
+                      headers=auth(admin_token)).json()
+    assert len(rows) == 7 and all(r["count"] == 0 and r["mean"] is None for r in rows)
