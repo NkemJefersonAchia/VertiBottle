@@ -196,3 +196,11 @@ def test_summary_mean(client, admin_token, seeded_db):
                       headers=auth(admin_token)).json()
     ph = next(r for r in rows if r["parameter"] == "ph")
     assert abs(ph["mean"] - 6.0) < 1e-9 and (ph["min"], ph["max"]) == (5.8, 6.2)
+
+
+def test_rollups_period_must_be_hour_or_day(client, admin_token, seeded_db):
+    """Rollups come by hour or by day only."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.get(f"/api/v1/readings/rollups?site_id={site.id}&period=week",
+                     headers=auth(admin_token))
+    assert res.status_code == 422
