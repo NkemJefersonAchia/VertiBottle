@@ -202,3 +202,10 @@ def test_acknowledge_with_no_alerts(client, seeded_db):
     """Option 3 with nothing to acknowledge says so and ends."""
     body = dial(client, CB_PHONE, "3")
     assert body["end"] is True and "Aucune alerte" in body["message"]
+
+
+def test_watches_cannot_be_acknowledged_over_ussd(client, seeded_db):
+    """Watches are not offered for acknowledgement."""
+    make_alert(seeded_db, get_site(seeded_db, "Makabay"), state=AlertState.watch)
+    body = dial(client, CB_PHONE, "3")
+    assert "Aucune alerte" in body["message"]
