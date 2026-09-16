@@ -177,3 +177,14 @@ def test_overlong_session_input_is_rejected(client):
     """Overlong session input is a 422."""
     res = client.post("/api/v1/ussd", json={"phone": SCHOOL_PHONE, "text": "1*" * 100})
     assert res.status_code == 422
+
+
+def test_acknowledge_number_zero_is_refused(client, seeded_db):
+    """Alert number 0 is refused instead of acknowledging the last alert."""
+    from app.models import Alert
+    site = get_site(seeded_db, "Makabay")
+    alert = make_alert(seeded_db, site)
+    body = dial(client, CB_PHONE, "3*0")
+    assert body["end"] is True and "Impossible" in body["message"]
+    seeded_db.expire_all()
+    assert seeded_db.get(Alert, alert.id).state is AlertState.notification_sent
