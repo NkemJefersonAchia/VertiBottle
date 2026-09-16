@@ -196,3 +196,9 @@ def test_acknowledge_lists_alerts_to_choose_from(client, seeded_db):
                trigger_value=2500)
     body = dial(client, CB_PHONE, "3")
     assert body["end"] is False and "1. CE 2500" in body["message"]
+
+
+def test_acknowledge_with_no_alerts(client, seeded_db):
+    """Option 3 with nothing to acknowledge says so and ends."""
+    body = dial(client, CB_PHONE, "3")
+    assert body["end"] is True and "Aucune alerte" in body["message"]
