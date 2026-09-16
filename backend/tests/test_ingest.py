@@ -58,3 +58,20 @@ def test_readings_older_than_retention_are_rejected(monkeypatch):
     assert "retention" in ingest.bad_timestamp(old)
     monkeypatch.setattr(settings, "RETENTION_HOURS", 0)
     assert ingest.bad_timestamp(old) is None
+
+
+def test_latest_calibration_offset_wins(seeded_db):
+    """With several calibrations for a parameter, the newest offset is used."""
+    from datetime import timedelta
+
+    from app.models import Calibration, Parameter, utcnow
+    from tests.conftest import get_site
+    node = get_site(seeded_db, "GSS Maroua").sensor_node
+    now = utcnow()
+    seeded_db.add_all([
+        Calibration(node_id=node.id, parameter=Parameter.ph, reference_value=7.0,
+                    measured_value=6.8, done_at=now - timedelta(days=10)),
+        Calibration(node_id=node.id, parameter=Parameter.ph, reference_value=7.0,
+                    measured_value=7.1, done_at=now)])
+    seeded_db.flush()
+    assert round(ingest.calibration_offsets(seeded_db, node)[Parameter.ph], 3) == -0.1
