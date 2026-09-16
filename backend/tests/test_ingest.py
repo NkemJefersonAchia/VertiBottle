@@ -9,3 +9,11 @@ def test_values_at_the_physical_limits_are_plausible():
     for parameter, (lo, hi) in ingest.PLAUSIBLE.items():
         assert ingest.implausible(parameter, lo) is None
         assert ingest.implausible(parameter, hi) is None
+
+
+def test_temperature_probe_error_codes_are_rejected():
+    """85 and -127, the DS18B20 failure values, are rejected for temperatures."""
+    from app.models import Parameter
+    for value in (85.0, -127.0):
+        assert "error code" in ingest.implausible(Parameter.water_temp, value)
+    assert ingest.implausible(Parameter.humidity, 85.0) is None
