@@ -17,3 +17,9 @@ def test_temperature_probe_error_codes_are_rejected():
     for value in (85.0, -127.0):
         assert "error code" in ingest.implausible(Parameter.water_temp, value)
     assert ingest.implausible(Parameter.humidity, 85.0) is None
+
+
+def test_out_of_range_message_names_the_range():
+    """The rejection says what range the value fell outside."""
+    from app.models import Parameter
+    assert ingest.implausible(Parameter.ph, 14.5) == "14.5 is outside the physical range 0-14"
