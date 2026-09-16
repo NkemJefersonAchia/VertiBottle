@@ -245,3 +245,11 @@ def test_alert_list_shows_at_most_four(client, seeded_db):
         make_alert(seeded_db, site, parameter=p, trigger_value=1)
     body = dial(client, CB_PHONE, "2")
     assert "4." in body["message"] and "5." not in body["message"]
+
+
+def test_language_change_to_french(client, seeded_db):
+    """Choosing 2 switches the operator to French."""
+    dial(client, SCHOOL_PHONE, "4*2")
+    seeded_db.expire_all()
+    assert get_user(seeded_db, "school_op").language == "fr"
+    assert "Releve du jour" in dial(client, SCHOOL_PHONE)["message"]
