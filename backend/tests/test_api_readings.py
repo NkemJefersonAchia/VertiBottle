@@ -181,3 +181,18 @@ def test_summary_includes_the_band(client, admin_token, seeded_db):
                       headers=auth(admin_token)).json()
     ph = next(r for r in rows if r["parameter"] == "ph")
     assert (ph["band_min"], ph["band_max"]) == site.band(Parameter.ph)
+
+
+def test_summary_mean(client, admin_token, seeded_db):
+    """The summary averages the window's readings."""
+    from app.models import Parameter, Reading, utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    for minutes, value in ((10, 5.8), (20, 6.2)):
+        seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                              parameter=Parameter.ph, value=value,
+                              ts=utcnow() - timedelta(minutes=minutes)))
+    seeded_db.commit()
+    rows = client.get(f"/api/v1/readings/summary?site_id={site.id}",
+                      headers=auth(admin_token)).json()
+    ph = next(r for r in rows if r["parameter"] == "ph")
+    assert abs(ph["mean"] - 6.0) < 1e-9 and (ph["min"], ph["max"]) == (5.8, 6.2)
