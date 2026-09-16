@@ -204,3 +204,10 @@ def test_rollups_period_must_be_hour_or_day(client, admin_token, seeded_db):
     res = client.get(f"/api/v1/readings/rollups?site_id={site.id}&period=week",
                      headers=auth(admin_token))
     assert res.status_code == 422
+
+
+def test_coordinators_can_export(client, coordinator_token, seeded_db):
+    """Coordinators may download the readings CSV."""
+    site = get_site(seeded_db, "GSS Maroua")
+    assert client.get(f"/api/v1/readings/export.csv?site_id={site.id}",
+                      headers=auth(coordinator_token)).status_code == 200
