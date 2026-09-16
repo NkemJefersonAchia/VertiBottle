@@ -149,3 +149,17 @@ def test_export_leaves_out_readings_before_the_window(client, agronomist_token, 
     res = client.get(f"/api/v1/readings/export.csv?site_id={site.id}&days=5",
                      headers=auth(agronomist_token))
     assert len(res.text.splitlines()) == 2
+
+
+def test_export_is_oldest_first(client, agronomist_token, seeded_db):
+    """Exported readings are in time order, oldest first."""
+    from app.models import Parameter, Reading, utcnow
+    site = get_site(seeded_db, "GSS Maroua")
+    for hours, value in ((1, 6.3), (5, 6.1), (3, 6.2)):
+        seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                              parameter=Parameter.ph, value=value,
+                              ts=utcnow() - timedelta(hours=hours)))
+    seeded_db.commit()
+    lines = client.get(f"/api/v1/readings/export.csv?site_id={site.id}",
+                       headers=auth(agronomist_token)).text.splitlines()[1:]
+    assert [line.rsplit(",", 1)[1] for line in lines] == ["6.1", "6.2", "6.3"]
