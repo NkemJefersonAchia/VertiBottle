@@ -211,3 +211,12 @@ def test_coordinators_can_export(client, coordinator_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     assert client.get(f"/api/v1/readings/export.csv?site_id={site.id}",
                       headers=auth(coordinator_token)).status_code == 200
+
+
+def test_summary_window_is_bounded(client, admin_token, seeded_db):
+    """The summary window is 1 to 168 hours."""
+    site = get_site(seeded_db, "GSS Maroua")
+    base = f"/api/v1/readings/summary?site_id={site.id}"
+    for hours in (0, 169):
+        assert client.get(f"{base}&hours={hours}",
+                          headers=auth(admin_token)).status_code == 422
