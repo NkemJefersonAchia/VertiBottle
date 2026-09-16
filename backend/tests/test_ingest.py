@@ -45,3 +45,16 @@ def test_small_clock_skew_is_allowed():
     skew = settings.INGEST_MAX_CLOCK_SKEW_SECONDS
     assert ingest.bad_timestamp(utcnow() + timedelta(seconds=skew - 5)) is None
     assert "future" in ingest.bad_timestamp(utcnow() + timedelta(seconds=skew + 60))
+
+
+def test_readings_older_than_retention_are_rejected(monkeypatch):
+    """Readings older than the retention window are refused, unless retention is off."""
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import utcnow
+    monkeypatch.setattr(settings, "RETENTION_HOURS", 48)
+    old = utcnow() - timedelta(hours=49)
+    assert "retention" in ingest.bad_timestamp(old)
+    monkeypatch.setattr(settings, "RETENTION_HOURS", 0)
+    assert ingest.bad_timestamp(old) is None
