@@ -253,3 +253,8 @@ def test_language_change_to_french(client, seeded_db):
     seeded_db.expire_all()
     assert get_user(seeded_db, "school_op").language == "fr"
     assert "Releve du jour" in dial(client, SCHOOL_PHONE)["message"]
+
+
+def test_empty_keypresses_are_ignored(client, seeded_db):
+    """Stray separators like "**" are ignored, so "*0" still exits."""
+    assert dial(client, CB_PHONE, "*0")["end"] is True
