@@ -291,3 +291,12 @@ def test_new_password_must_differ(client, school_op_token):
     res = client.post("/api/v1/auth/password", headers=auth(school_op_token),
                       json={"current_password": "demo1234", "new_password": "demo1234"})
     assert res.status_code == 400
+
+
+def test_new_password_works_and_old_one_does_not(client, school_op_token):
+    """After a change the new password signs in and the old one is refused."""
+    client.post("/api/v1/auth/password", headers=auth(school_op_token),
+                json={"current_password": "demo1234", "new_password": "fresh-pass-99"})
+    assert client.post("/api/v1/auth/login", json={
+        "username": "school_op", "password": "demo1234"}).status_code == 401
+    assert login(client, "school_op", "fresh-pass-99")
