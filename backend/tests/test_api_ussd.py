@@ -209,3 +209,13 @@ def test_watches_cannot_be_acknowledged_over_ussd(client, seeded_db):
     make_alert(seeded_db, get_site(seeded_db, "Makabay"), state=AlertState.watch)
     body = dial(client, CB_PHONE, "3")
     assert "Aucune alerte" in body["message"]
+
+
+def test_out_of_band_reading_is_flagged(client, seeded_db):
+    """A reading outside its band is marked with ! on the readings screen."""
+    from app.models import Reading
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(Reading(site_id=site.id, node_id=site.sensor_node.id,
+                          parameter=Parameter.ph, value=4.2))
+    seeded_db.commit()
+    assert "pH: 4.2 !" in dial(client, SCHOOL_PHONE, "1")["message"]
