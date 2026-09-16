@@ -284,3 +284,10 @@ def test_change_password_needs_the_current_one(client, school_op_token):
     res = client.post("/api/v1/auth/password", headers=auth(school_op_token),
                       json={"current_password": "nope", "new_password": "fresh-pass-99"})
     assert res.status_code == 400
+
+
+def test_new_password_must_differ(client, school_op_token):
+    """Reusing the current password as the new one is a 400."""
+    res = client.post("/api/v1/auth/password", headers=auth(school_op_token),
+                      json={"current_password": "demo1234", "new_password": "demo1234"})
+    assert res.status_code == 400
