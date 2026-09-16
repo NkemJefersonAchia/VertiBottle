@@ -235,3 +235,13 @@ def test_deactivated_operator_is_not_recognised(client, seeded_db):
     get_user(seeded_db, "cb_op").active = False
     seeded_db.commit()
     assert "not registered" in dial(client, CB_PHONE)["message"]
+
+
+def test_alert_list_shows_at_most_four(client, seeded_db):
+    """At most four alerts fit on one screen."""
+    site = get_site(seeded_db, "Makabay")
+    for p in (Parameter.ph, Parameter.ec, Parameter.water_temp, Parameter.air_temp,
+              Parameter.humidity):
+        make_alert(seeded_db, site, parameter=p, trigger_value=1)
+    body = dial(client, CB_PHONE, "2")
+    assert "4." in body["message"] and "5." not in body["message"]
