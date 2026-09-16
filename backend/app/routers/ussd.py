@@ -170,7 +170,10 @@ def ussd(body: UssdRequest, db: Session = Depends(get_db)):
             return UssdResponse(message=_clip("\n".join(lines)), end=False)
         # Third keypress: the alert index. This is the <= 3 presses path.
         try:
-            alert = alerts[int(keys[1]) - 1]
+            index = int(keys[1])
+            if index < 1:  # 0 would wrap round to the last alert
+                raise IndexError(index)
+            alert = alerts[index - 1]
             transition(alert, AlertState.acknowledged)
             alert.acknowledged_by = operator.id
             audit.log(db, operator.username, "alert_acknowledged",
