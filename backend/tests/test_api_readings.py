@@ -126,3 +126,12 @@ def test_summary_endpoint(client, admin_token, seeded_db):
     res = client.get(f"/api/v1/readings/summary?site_id={site.id}", headers=auth(admin_token))
     ph = next(s for s in res.json() if s["parameter"] == "ph")
     assert ph["count"] == 1 and ph["min"] == ph["max"]
+
+
+def test_export_csv_header_and_file_name(client, agronomist_token, seeded_db):
+    """The export starts with its header and is named after the site."""
+    site = get_site(seeded_db, "GSS Maroua")
+    res = client.get(f"/api/v1/readings/export.csv?site_id={site.id}",
+                     headers=auth(agronomist_token))
+    assert res.text.splitlines()[0] == "timestamp_utc,site,parameter,value"
+    assert f'{site.name.replace(" ", "_")}_readings.csv' in res.headers["content-disposition"]
