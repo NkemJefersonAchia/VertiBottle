@@ -300,3 +300,11 @@ def test_new_password_works_and_old_one_does_not(client, school_op_token):
     assert client.post("/api/v1/auth/login", json={
         "username": "school_op", "password": "demo1234"}).status_code == 401
     assert login(client, "school_op", "fresh-pass-99")
+
+
+def test_password_change_is_audited(client, school_op_token, admin_token):
+    """A password change leaves a password_changed audit entry."""
+    client.post("/api/v1/auth/password", headers=auth(school_op_token),
+                json={"current_password": "demo1234", "new_password": "fresh-pass-99"})
+    res = client.get("/api/v1/admin/audit?action=password_changed", headers=auth(admin_token))
+    assert [e["actor"] for e in res.json()] == ["school_op"]
