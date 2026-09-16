@@ -228,3 +228,10 @@ def test_ussd_views_are_audited(client, seeded_db):
     dial(client, CB_PHONE, "2")
     actions = {(e.actor, e.action) for e in seeded_db.query(AuditLog).all()}
     assert {("cb_op", "ussd_view_readings"), ("cb_op", "ussd_view_alerts")} <= actions
+
+
+def test_deactivated_operator_is_not_recognised(client, seeded_db):
+    """A deactivated operator's phone is treated as unregistered."""
+    get_user(seeded_db, "cb_op").active = False
+    seeded_db.commit()
+    assert "not registered" in dial(client, CB_PHONE)["message"]
