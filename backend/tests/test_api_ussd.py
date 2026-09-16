@@ -188,3 +188,11 @@ def test_acknowledge_number_zero_is_refused(client, seeded_db):
     assert body["end"] is True and "Impossible" in body["message"]
     seeded_db.expire_all()
     assert seeded_db.get(Alert, alert.id).state is AlertState.notification_sent
+
+
+def test_acknowledge_lists_alerts_to_choose_from(client, seeded_db):
+    """Option 3 alone lists the alerts that can be acknowledged and waits for a number."""
+    make_alert(seeded_db, get_site(seeded_db, "Makabay"), parameter=Parameter.ec,
+               trigger_value=2500)
+    body = dial(client, CB_PHONE, "3")
+    assert body["end"] is False and "1. CE 2500" in body["message"]
