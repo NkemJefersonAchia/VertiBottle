@@ -23,3 +23,14 @@ def test_out_of_range_message_names_the_range():
     """The rejection says what range the value fell outside."""
     from app.models import Parameter
     assert ingest.implausible(Parameter.ph, 14.5) == "14.5 is outside the physical range 0-14"
+
+
+def test_timestamps_are_normalised_to_utc():
+    """Missing times become now, naive ones are taken as UTC, others are converted to UTC."""
+    from datetime import UTC, datetime, timedelta, timezone
+
+    from app.models import utcnow
+    assert abs((ingest.normalise_ts(None) - utcnow()).total_seconds()) < 5
+    assert ingest.normalise_ts(datetime(2026, 8, 3, 12)).tzinfo is UTC
+    local = datetime(2026, 8, 3, 13, tzinfo=timezone(timedelta(hours=1)))
+    assert ingest.normalise_ts(local) == datetime(2026, 8, 3, 12, tzinfo=UTC)
