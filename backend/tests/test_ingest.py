@@ -34,3 +34,14 @@ def test_timestamps_are_normalised_to_utc():
     assert ingest.normalise_ts(datetime(2026, 8, 3, 12)).tzinfo is UTC
     local = datetime(2026, 8, 3, 13, tzinfo=timezone(timedelta(hours=1)))
     assert ingest.normalise_ts(local) == datetime(2026, 8, 3, 12, tzinfo=UTC)
+
+
+def test_small_clock_skew_is_allowed():
+    """A node clock slightly ahead is fine; far ahead is rejected."""
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import utcnow
+    skew = settings.INGEST_MAX_CLOCK_SKEW_SECONDS
+    assert ingest.bad_timestamp(utcnow() + timedelta(seconds=skew - 5)) is None
+    assert "future" in ingest.bad_timestamp(utcnow() + timedelta(seconds=skew + 60))
