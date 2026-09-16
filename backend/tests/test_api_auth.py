@@ -277,3 +277,10 @@ def test_api_token_creation_is_audited(client, admin_token):
     client.post("/api/v1/auth/tokens", headers=auth(admin_token), json={"name": "pi gateway"})
     res = client.get("/api/v1/admin/audit?action=api_token_created", headers=auth(admin_token))
     assert any(e["detail"] == "pi gateway" for e in res.json())
+
+
+def test_change_password_needs_the_current_one(client, school_op_token):
+    """A wrong current password is a 400."""
+    res = client.post("/api/v1/auth/password", headers=auth(school_op_token),
+                      json={"current_password": "nope", "new_password": "fresh-pass-99"})
+    assert res.status_code == 400
