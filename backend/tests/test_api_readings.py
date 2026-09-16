@@ -171,3 +171,13 @@ def test_summary_without_readings(client, admin_token, seeded_db):
     rows = client.get(f"/api/v1/readings/summary?site_id={site.id}",
                       headers=auth(admin_token)).json()
     assert len(rows) == 7 and all(r["count"] == 0 and r["mean"] is None for r in rows)
+
+
+def test_summary_includes_the_band(client, admin_token, seeded_db):
+    """Each summary row carries the site's band for comparison."""
+    from app.models import Parameter
+    site = get_site(seeded_db, "GSS Maroua")
+    rows = client.get(f"/api/v1/readings/summary?site_id={site.id}",
+                      headers=auth(admin_token)).json()
+    ph = next(r for r in rows if r["parameter"] == "ph")
+    assert (ph["band_min"], ph["band_max"]) == site.band(Parameter.ph)
