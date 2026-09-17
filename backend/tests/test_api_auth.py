@@ -346,3 +346,10 @@ def test_revoking_needs_at_least_eight_characters(client, school_op_token):
     sid = client.get("/api/v1/auth/sessions", headers=auth(school_op_token)).json()[0]["id"]
     res = client.delete(f"/api/v1/auth/sessions/{sid[:4]}", headers=auth(school_op_token))
     assert res.status_code == 404
+
+
+def test_current_session_is_marked(client, school_op_token):
+    """Exactly one session in the list is the one making the request."""
+    login(client, "school_op")
+    sessions = client.get("/api/v1/auth/sessions", headers=auth(school_op_token)).json()
+    assert len(sessions) == 2 and sum(s["current"] for s in sessions) == 1
