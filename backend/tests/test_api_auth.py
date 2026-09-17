@@ -308,3 +308,12 @@ def test_password_change_is_audited(client, school_op_token, admin_token):
                 json={"current_password": "demo1234", "new_password": "fresh-pass-99"})
     res = client.get("/api/v1/admin/audit?action=password_changed", headers=auth(admin_token))
     assert [e["actor"] for e in res.json()] == ["school_op"]
+
+
+def test_profile_update_is_audited_with_field_names(client, school_op_token, admin_token):
+    """A profile edit is audited with the names of the fields changed, not their values."""
+    client.patch("/api/v1/auth/me", headers=auth(school_op_token),
+                 json={"language": "fr", "quiet_start": 22, "quiet_end": 6})
+    (entry,) = client.get("/api/v1/admin/audit?action=profile_updated",
+                          headers=auth(admin_token)).json()
+    assert entry["detail"] == "language, quiet_end, quiet_start"
