@@ -174,3 +174,10 @@ def test_new_watch_after_a_recovered_spike(db, site):
     rule_engine.evaluate(db, reading(db, site, 6.0), site)
     second = rule_engine.evaluate(db, reading(db, site, 4.8), site)
     assert second.id != first.id and second.state is AlertState.watch
+
+
+def test_low_then_high_still_raises(db, site):
+    """Two bad readings in a row raise the alert even from opposite sides of the band."""
+    rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    alert = rule_engine.evaluate(db, reading(db, site, 7.2), site)
+    assert alert.state is AlertState.notification_sent
