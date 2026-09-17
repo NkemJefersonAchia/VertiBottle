@@ -416,3 +416,12 @@ def test_sustain_holds_the_value_past_the_edge():
     ch = ChannelSim(5.5, 6.5, Parameter.ph)
     values = [ch.sustain_value(1) for _ in range(8)]
     assert all(v > 6.5 for v in values[-3:])
+
+
+def test_recovery_moves_towards_the_centre_and_settles():
+    """Recovery pulls the baseline towards band centre and starts the settling period."""
+    from app.models import Parameter
+    ch = ChannelSim(5.5, 6.5, Parameter.ph)
+    ch.baseline = 7.5
+    ch.recover_value()
+    assert ch.baseline < 7.5 and ch.settle_ticks_left == 6
