@@ -332,3 +332,10 @@ def test_profile_update_cannot_change_role(client, school_op_token):
     res = client.patch("/api/v1/auth/me", headers=auth(school_op_token),
                        json={"role": "admin"})
     assert res.json()["role"] == "school_operator"
+
+
+def test_quiet_hours_must_be_real_hours(client, school_op_token):
+    """Quiet hours are 0 to 23."""
+    for bad in ({"quiet_start": 24}, {"quiet_end": -1}):
+        assert client.patch("/api/v1/auth/me", headers=auth(school_op_token),
+                            json=bad).status_code == 422
