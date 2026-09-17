@@ -141,3 +141,9 @@ def test_plausibility_ranges_cover_every_crop_band():
         for param, (lo, hi) in bands.items():
             plo, phi = PLAUSIBLE[Parameter(param)]
             assert plo <= lo and hi <= phi, (crop, param)
+
+
+def test_band_edges_are_in_band(db, site):
+    """A reading exactly on either edge of the band is healthy."""
+    for value in (5.5, 6.5):
+        assert rule_engine.evaluate(db, reading(db, site, value), site) is None
