@@ -401,3 +401,10 @@ def test_retarget_keeps_the_relative_position():
     ch.baseline = 25
     ch.retarget(40, 80)
     assert ch.baseline == 50
+
+
+def test_temperatures_may_go_below_zero():
+    """Temperatures keep negative values; other parameters are floored at zero."""
+    from app.models import Parameter
+    assert ChannelSim(-10, 0, Parameter.air_temp)._finish(-3.456) == -3.46
+    assert ChannelSim(0, 10, Parameter.water_level)._finish(-3.456) == 0.0
