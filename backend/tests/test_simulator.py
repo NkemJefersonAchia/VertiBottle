@@ -392,3 +392,12 @@ def test_retarget_to_the_same_band_changes_nothing():
     before = ch.baseline
     ch.retarget(5.5, 6.5)
     assert ch.baseline == before
+
+
+def test_retarget_keeps_the_relative_position():
+    """A baseline a quarter of the way up the old band ends a quarter of the way up the new one."""
+    from app.models import Parameter
+    ch = ChannelSim(0, 100, Parameter.humidity)
+    ch.baseline = 25
+    ch.retarget(40, 80)
+    assert ch.baseline == 50
