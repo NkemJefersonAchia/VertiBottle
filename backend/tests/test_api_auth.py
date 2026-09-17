@@ -365,3 +365,11 @@ def test_password_reset_signs_out_and_unlocks(client, admin_token, school_op_tok
     assert client.get("/api/v1/auth/me", headers=auth(school_op_token)).status_code == 401
     seeded_db.expire_all()
     assert get_user(seeded_db, "school_op").failed_logins == 0
+
+
+def test_password_reset_is_admin_only(client, coordinator_token, seeded_db):
+    """Coordinators cannot reset passwords."""
+    from tests.conftest import get_user
+    uid = get_user(seeded_db, "school_op").id
+    assert client.post(f"/api/v1/admin/users/{uid}/reset-password",
+                       headers=auth(coordinator_token)).status_code == 403
