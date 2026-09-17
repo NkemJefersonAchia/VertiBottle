@@ -317,3 +317,11 @@ def test_profile_update_is_audited_with_field_names(client, school_op_token, adm
     (entry,) = client.get("/api/v1/admin/audit?action=profile_updated",
                           headers=auth(admin_token)).json()
     assert entry["detail"] == "language, quiet_end, quiet_start"
+
+
+def test_empty_profile_update_changes_nothing(client, school_op_token, admin_token):
+    """An edit with no fields is accepted and not audited."""
+    assert client.patch("/api/v1/auth/me", headers=auth(school_op_token),
+                        json={}).status_code == 200
+    assert client.get("/api/v1/admin/audit?action=profile_updated",
+                      headers=auth(admin_token)).json() == []
