@@ -446,3 +446,13 @@ def test_empty_site_update_is_not_audited(client, admin_token, seeded_db):
     h = auth(admin_token)
     assert client.patch(f"/api/v1/sites/{site.id}", json={}, headers=h).status_code == 200
     assert client.get("/api/v1/admin/audit?action=site_updated", headers=h).json() == []
+
+
+def test_inactive_sites_can_be_listed(client, admin_token, seeded_db):
+    """include_inactive brings a deactivated site back into the list, marked inactive."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(admin_token)
+    client.post(f"/api/v1/sites/{site.id}/deactivate", headers=h)
+    cards = client.get("/api/v1/sites?include_inactive=true", headers=h).json()
+    assert len(cards) == 5
+    assert next(c for c in cards if c["id"] == site.id)["status"] == "inactive"
