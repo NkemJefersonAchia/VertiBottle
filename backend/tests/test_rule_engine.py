@@ -153,3 +153,9 @@ def test_watch_records_the_value_and_band(db, site):
     """A new watch stores the reading that started it and the band at that moment."""
     alert = rule_engine.evaluate(db, reading(db, site, 4.8), site)
     assert (alert.trigger_value, alert.band_min, alert.band_max) == (4.8, 5.5, 6.5)
+
+
+def test_raising_updates_the_trigger_value(db, site):
+    """The confirmed alert reports the second reading, not the one that started the watch."""
+    rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    assert rule_engine.evaluate(db, reading(db, site, 4.6), site).trigger_value == 4.6
