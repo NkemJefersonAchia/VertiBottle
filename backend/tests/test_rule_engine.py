@@ -147,3 +147,9 @@ def test_band_edges_are_in_band(db, site):
     """A reading exactly on either edge of the band is healthy."""
     for value in (5.5, 6.5):
         assert rule_engine.evaluate(db, reading(db, site, value), site) is None
+
+
+def test_watch_records_the_value_and_band(db, site):
+    """A new watch stores the reading that started it and the band at that moment."""
+    alert = rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    assert (alert.trigger_value, alert.band_min, alert.band_max) == (4.8, 5.5, 6.5)
