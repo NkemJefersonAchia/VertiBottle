@@ -383,3 +383,12 @@ def test_channel_starts_near_the_middle_of_its_band():
     for _ in range(50):
         ch = ChannelSim(5.5, 6.5, Parameter.ph)
         assert 5.85 <= ch.baseline <= 6.15
+
+
+def test_retarget_to_the_same_band_changes_nothing():
+    """Retargeting to the band it already has leaves the baseline alone."""
+    from app.models import Parameter
+    ch = ChannelSim(5.5, 6.5, Parameter.ph)
+    before = ch.baseline
+    ch.retarget(5.5, 6.5)
+    assert ch.baseline == before
