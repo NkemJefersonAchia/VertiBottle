@@ -191,3 +191,13 @@ def test_acknowledged_alert_stays_open_while_out_of_band(db, site):
     transition(alert, AlertState.acknowledged)
     again = rule_engine.evaluate(db, reading(db, site, 4.7), site)
     assert again is alert and alert.state is AlertState.acknowledged
+
+
+def test_escalation_is_audited(db, site):
+    """Starting a watch and raising the alert each leave an audit entry."""
+    from app.models import AuditLog
+    rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    rule_engine.evaluate(db, reading(db, site, 4.7), site)
+    db.flush()
+    actions = [a.action for a in db.query(AuditLog).all()]
+    assert actions.count("watch_started") == 1 and actions.count("alert_raised") == 1
