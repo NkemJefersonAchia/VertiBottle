@@ -436,3 +436,12 @@ def test_settling_ticks_count_down(monkeypatch):
     ch.next_value(0)
     ch.next_value(1)
     assert ch.settle_ticks_left == 0 and ch.drift_ticks_left == 0
+
+
+def test_drift_episode_runs_for_its_duration(monkeypatch):
+    """A drift episode lasts SIM_DRIFT_DURATION_TICKS ticks."""
+    from app.models import Parameter
+    monkeypatch.setattr(settings, "SIM_DRIFT_PROBABILITY", 1.0)
+    ch = ChannelSim(5.5, 6.5, Parameter.ph)
+    ch.next_value(0)
+    assert ch.drift_ticks_left == settings.SIM_DRIFT_DURATION_TICKS - 1
