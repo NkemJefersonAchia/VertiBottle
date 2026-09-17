@@ -166,3 +166,11 @@ def test_watch_sends_no_notifications(db, site):
     alert = rule_engine.evaluate(db, reading(db, site, 4.8), site)
     db.flush()
     assert alert.notifications == [] and alert.notified_at is None
+
+
+def test_new_watch_after_a_recovered_spike(db, site):
+    """After a spike closes, the next bad reading starts a new watch instead of raising."""
+    first = rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    rule_engine.evaluate(db, reading(db, site, 6.0), site)
+    second = rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    assert second.id != first.id and second.state is AlertState.watch
