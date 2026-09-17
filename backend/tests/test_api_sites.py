@@ -456,3 +456,13 @@ def test_inactive_sites_can_be_listed(client, admin_token, seeded_db):
     cards = client.get("/api/v1/sites?include_inactive=true", headers=h).json()
     assert len(cards) == 5
     assert next(c for c in cards if c["id"] == site.id)["status"] == "inactive"
+
+
+def test_reactivated_site_returns_to_the_overview(client, admin_token, seeded_db):
+    """Reactivating puts a site back in the default overview."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(admin_token)
+    client.post(f"/api/v1/sites/{site.id}/deactivate", headers=h)
+    assert len(client.get("/api/v1/sites", headers=h).json()) == 4
+    client.post(f"/api/v1/sites/{site.id}/reactivate", headers=h)
+    assert len(client.get("/api/v1/sites", headers=h).json()) == 5
