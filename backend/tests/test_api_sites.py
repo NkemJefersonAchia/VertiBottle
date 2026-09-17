@@ -423,3 +423,10 @@ def test_overview_cache_serves_repeat_requests(client, admin_token, monkeypatch)
     assert client.get("/api/v1/sites", headers=auth(admin_token)).json() == first
     assert calls == []
     sites.clear_overview_cache()
+
+
+def test_renaming_a_site_is_admin_only(client, coordinator_token, seeded_db):
+    """Coordinators cannot edit a site's details."""
+    site = get_site(seeded_db, "GSS Maroua")
+    assert client.patch(f"/api/v1/sites/{site.id}", json={"name": "New"},
+                        headers=auth(coordinator_token)).status_code == 403
