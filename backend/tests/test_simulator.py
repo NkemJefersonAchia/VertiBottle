@@ -408,3 +408,11 @@ def test_temperatures_may_go_below_zero():
     from app.models import Parameter
     assert ChannelSim(-10, 0, Parameter.air_temp)._finish(-3.456) == -3.46
     assert ChannelSim(0, 10, Parameter.water_level)._finish(-3.456) == 0.0
+
+
+def test_sustain_holds_the_value_past_the_edge():
+    """After a few sustain ticks the value sits beyond the band edge it is pushed towards."""
+    from app.models import Parameter
+    ch = ChannelSim(5.5, 6.5, Parameter.ph)
+    values = [ch.sustain_value(1) for _ in range(8)]
+    assert all(v > 6.5 for v in values[-3:])
