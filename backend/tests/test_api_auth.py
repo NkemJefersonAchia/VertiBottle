@@ -353,3 +353,15 @@ def test_current_session_is_marked(client, school_op_token):
     login(client, "school_op")
     sessions = client.get("/api/v1/auth/sessions", headers=auth(school_op_token)).json()
     assert len(sessions) == 2 and sum(s["current"] for s in sessions) == 1
+
+
+def test_password_reset_signs_out_and_unlocks(client, admin_token, school_op_token, seeded_db):
+    """A reset signs the user out everywhere and clears any lockout."""
+    from tests.conftest import get_user
+    user = get_user(seeded_db, "school_op")
+    user.failed_logins = 5
+    seeded_db.commit()
+    client.post(f"/api/v1/admin/users/{user.id}/reset-password", headers=auth(admin_token))
+    assert client.get("/api/v1/auth/me", headers=auth(school_op_token)).status_code == 401
+    seeded_db.expire_all()
+    assert get_user(seeded_db, "school_op").failed_logins == 0
