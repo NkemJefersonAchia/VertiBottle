@@ -466,3 +466,13 @@ def test_reactivated_site_returns_to_the_overview(client, admin_token, seeded_db
     assert len(client.get("/api/v1/sites", headers=h).json()) == 4
     client.post(f"/api/v1/sites/{site.id}/reactivate", headers=h)
     assert len(client.get("/api/v1/sites", headers=h).json()) == 5
+
+
+def test_deactivating_twice_is_audited_once(client, admin_token, seeded_db):
+    """Deactivating an inactive site changes nothing and adds no second entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(admin_token)
+    for _ in range(2):
+        assert client.post(f"/api/v1/sites/{site.id}/deactivate", headers=h).status_code == 200
+    entries = client.get("/api/v1/admin/audit?action=site_deactivated", headers=h).json()
+    assert len(entries) == 1
