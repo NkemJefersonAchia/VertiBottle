@@ -375,3 +375,11 @@ def test_simulated_nodes_carry_out_commands(seeded_db):
     seeded_db.commit()
     seeded_db.refresh(act)
     assert act.state is True
+
+
+def test_channel_starts_near_the_middle_of_its_band():
+    """A new channel starts within 15% of band width either side of the centre."""
+    from app.models import Parameter
+    for _ in range(50):
+        ch = ChannelSim(5.5, 6.5, Parameter.ph)
+        assert 5.85 <= ch.baseline <= 6.15
