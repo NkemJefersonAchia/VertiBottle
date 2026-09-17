@@ -339,3 +339,10 @@ def test_quiet_hours_must_be_real_hours(client, school_op_token):
     for bad in ({"quiet_start": 24}, {"quiet_end": -1}):
         assert client.patch("/api/v1/auth/me", headers=auth(school_op_token),
                             json=bad).status_code == 422
+
+
+def test_revoking_needs_at_least_eight_characters(client, school_op_token):
+    """A session id shorter than 8 characters is refused, so one guess cannot match many."""
+    sid = client.get("/api/v1/auth/sessions", headers=auth(school_op_token)).json()[0]["id"]
+    res = client.delete(f"/api/v1/auth/sessions/{sid[:4]}", headers=auth(school_op_token))
+    assert res.status_code == 404
