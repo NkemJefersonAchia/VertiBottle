@@ -430,3 +430,11 @@ def test_renaming_a_site_is_admin_only(client, coordinator_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     assert client.patch(f"/api/v1/sites/{site.id}", json={"name": "New"},
                         headers=auth(coordinator_token)).status_code == 403
+
+
+def test_site_coordinates_must_be_on_the_globe(client, admin_token, seeded_db):
+    """Latitude is -90 to 90 and longitude -180 to 180."""
+    site = get_site(seeded_db, "GSS Maroua")
+    for bad in ({"latitude": 91}, {"longitude": -181}):
+        assert client.patch(f"/api/v1/sites/{site.id}", json=bad,
+                            headers=auth(admin_token)).status_code == 422
