@@ -159,3 +159,10 @@ def test_raising_updates_the_trigger_value(db, site):
     """The confirmed alert reports the second reading, not the one that started the watch."""
     rule_engine.evaluate(db, reading(db, site, 4.8), site)
     assert rule_engine.evaluate(db, reading(db, site, 4.6), site).trigger_value == 4.6
+
+
+def test_watch_sends_no_notifications(db, site):
+    """A watch is silent: nothing is sent until the alert is raised."""
+    alert = rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    db.flush()
+    assert alert.notifications == [] and alert.notified_at is None
