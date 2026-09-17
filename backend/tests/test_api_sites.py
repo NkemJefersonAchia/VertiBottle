@@ -438,3 +438,11 @@ def test_site_coordinates_must_be_on_the_globe(client, admin_token, seeded_db):
     for bad in ({"latitude": 91}, {"longitude": -181}):
         assert client.patch(f"/api/v1/sites/{site.id}", json=bad,
                             headers=auth(admin_token)).status_code == 422
+
+
+def test_empty_site_update_is_not_audited(client, admin_token, seeded_db):
+    """An edit with no fields is accepted and leaves no audit entry."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(admin_token)
+    assert client.patch(f"/api/v1/sites/{site.id}", json={}, headers=h).status_code == 200
+    assert client.get("/api/v1/admin/audit?action=site_updated", headers=h).json() == []
