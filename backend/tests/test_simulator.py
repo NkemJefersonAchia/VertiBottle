@@ -425,3 +425,14 @@ def test_recovery_moves_towards_the_centre_and_settles():
     ch.baseline = 7.5
     ch.recover_value()
     assert ch.baseline < 7.5 and ch.settle_ticks_left == 6
+
+
+def test_settling_ticks_count_down(monkeypatch):
+    """During settling no drift episode starts and the settle counter runs down."""
+    from app.models import Parameter
+    monkeypatch.setattr(settings, "SIM_DRIFT_PROBABILITY", 1.0)
+    ch = ChannelSim(5.5, 6.5, Parameter.ph)
+    ch.settle_ticks_left = 2
+    ch.next_value(0)
+    ch.next_value(1)
+    assert ch.settle_ticks_left == 0 and ch.drift_ticks_left == 0
