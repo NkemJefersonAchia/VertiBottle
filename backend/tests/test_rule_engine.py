@@ -181,3 +181,13 @@ def test_low_then_high_still_raises(db, site):
     rule_engine.evaluate(db, reading(db, site, 4.8), site)
     alert = rule_engine.evaluate(db, reading(db, site, 7.2), site)
     assert alert.state is AlertState.notification_sent
+
+
+def test_acknowledged_alert_stays_open_while_out_of_band(db, site):
+    """Acknowledging does not resolve an alert while readings are still bad."""
+    from app.state_machine import transition
+    rule_engine.evaluate(db, reading(db, site, 4.8), site)
+    alert = rule_engine.evaluate(db, reading(db, site, 4.7), site)
+    transition(alert, AlertState.acknowledged)
+    again = rule_engine.evaluate(db, reading(db, site, 4.7), site)
+    assert again is alert and alert.state is AlertState.acknowledged
