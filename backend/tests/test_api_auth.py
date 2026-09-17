@@ -325,3 +325,10 @@ def test_empty_profile_update_changes_nothing(client, school_op_token, admin_tok
                         json={}).status_code == 200
     assert client.get("/api/v1/admin/audit?action=profile_updated",
                       headers=auth(admin_token)).json() == []
+
+
+def test_profile_update_cannot_change_role(client, school_op_token):
+    """The role is ignored in a profile edit; it stays the admin's call."""
+    res = client.patch("/api/v1/auth/me", headers=auth(school_op_token),
+                       json={"role": "admin"})
+    assert res.json()["role"] == "school_operator"
