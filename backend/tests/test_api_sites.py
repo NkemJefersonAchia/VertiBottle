@@ -492,3 +492,10 @@ def test_key_for_an_unknown_node_is_404(client, admin_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     assert client.post(f"/api/v1/sites/{site.id}/nodes/nope/key",
                        headers=auth(admin_token)).status_code == 404
+
+
+def test_key_for_another_sites_node_is_404(client, admin_token, seeded_db):
+    """A node can only be reached through its own site."""
+    site, other = get_site(seeded_db, "GSS Maroua"), get_site(seeded_db, "Makabay")
+    assert client.post(f"/api/v1/sites/{site.id}/nodes/{other.sensor_node.id}/key",
+                       headers=auth(admin_token)).status_code == 404
