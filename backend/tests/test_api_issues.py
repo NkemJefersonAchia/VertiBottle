@@ -24,3 +24,10 @@ def test_reported_issue_is_listed(client, school_op_token, seeded_db):
     (issue,) = client.get(url, headers=h).json()
     assert issue["name"] == "aphids" and issue["plants_affected"] == 12
     assert issue["treated_at"] is None and issue["resolved_at"] is None
+
+
+def test_issue_fields_are_checked(client, school_op_token, seeded_db):
+    """Unknown kinds, blank names, severities outside 1 to 3 and zero plants are refused."""
+    for bad in ({"kind": "ghost"}, {"name": ""}, {"severity": 4}, {"plants_affected": 0}):
+        res = client.post(_url(seeded_db), json={**APHIDS, **bad}, headers=auth(school_op_token))
+        assert res.status_code == 422, bad
