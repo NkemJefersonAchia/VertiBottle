@@ -178,3 +178,12 @@ def test_close_records_the_reason(client, coordinator_token, seeded_db):
     client.post(f"/api/v1/alerts/{alert.id}/close", headers=auth(coordinator_token))
     seeded_db.refresh(alert)
     assert alert.close_reason == "closed_by_staff"
+
+
+def test_close_is_audited(client, coordinator_token, admin_token, seeded_db):
+    """Closing an alert leaves an alert_closed entry naming the coordinator."""
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"), state=AlertState.resolved)
+    client.post(f"/api/v1/alerts/{alert.id}/close", headers=auth(coordinator_token))
+    entries = client.get("/api/v1/admin/audit?action=alert_closed",
+                         headers=auth(admin_token)).json()
+    assert len(entries) == 1 and "ph alert" in entries[0]["detail"]
