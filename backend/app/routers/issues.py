@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,8 @@ class IssueIn(BaseModel):
     severity: int = Field(ge=1, le=3)  # 1 mild, 2 moderate, 3 severe
     plants_affected: int = Field(ge=1, le=100_000)
     notes: str | None = Field(None, max_length=500)
+    # Sent when the entry was made offline and uploaded later.
+    found_at: AwareDatetime | None = None
 
 
 class IssueOut(BaseModel):
@@ -55,7 +57,7 @@ def report_issue(site_id: str, body: IssueIn, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
     """Write down a problem seen on the plants."""
     site = get_site_or_404(db, site_id, user)
-    issue = PlantIssue(site_id=site.id, reported_by=user.id, **body.model_dump())
+    issue = PlantIssue(site_id=site.id, reported_by=user.id, **body.model_dump(exclude_none=True))
     db.add(issue)
     db.commit()
     return issue

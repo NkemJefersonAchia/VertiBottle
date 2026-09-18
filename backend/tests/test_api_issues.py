@@ -31,3 +31,10 @@ def test_issue_fields_are_checked(client, school_op_token, seeded_db):
     for bad in ({"kind": "ghost"}, {"name": ""}, {"severity": 4}, {"plants_affected": 0}):
         res = client.post(_url(seeded_db), json={**APHIDS, **bad}, headers=auth(school_op_token))
         assert res.status_code == 422, bad
+
+
+def test_issue_keeps_the_time_it_was_found(client, school_op_token, seeded_db):
+    """An entry uploaded later keeps the time it was written down."""
+    res = client.post(_url(seeded_db), json={**APHIDS, "found_at": "2026-09-01T07:00:00Z"},
+                      headers=auth(school_op_token))
+    assert res.json()["found_at"].startswith("2026-09-01T07:00:00")
