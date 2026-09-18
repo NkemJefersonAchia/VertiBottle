@@ -185,3 +185,9 @@ def test_marking_read_twice_is_fine(client, school_op_token, seeded_db):
     for _ in range(2):
         assert client.post(f"/api/v1/notifications/{note['id']}/read",
                            headers=h).status_code == 204
+
+
+def test_outbox_rejects_unknown_channels(client, admin_token):
+    """Filtering the outbox by a channel that does not exist is a 422."""
+    assert client.get("/api/v1/notifications/outbox?channel=pigeon",
+                      headers=auth(admin_token)).status_code == 422
