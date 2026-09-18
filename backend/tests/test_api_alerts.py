@@ -160,3 +160,13 @@ def test_cannot_ack_or_close_another_organisations_alert(client, other_org, seed
     h = auth(login(client, "other_admin"))
     assert client.post(f"/api/v1/alerts/{sent.id}/ack", headers=h).status_code == 404
     assert client.post(f"/api/v1/alerts/{resolved.id}/close", headers=h).status_code == 404
+
+
+def test_ack_records_the_user(client, school_op_token, seeded_db):
+    """The alert keeps the id of the user who acknowledged it."""
+    from tests.conftest import get_user
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    client.post(f"/api/v1/alerts/{alert.id}/ack", headers=auth(school_op_token))
+    seeded_db.refresh(alert)
+    assert alert.acknowledged_by == get_user(seeded_db, "school_op").id
+    assert alert.acknowledged_at is not None
