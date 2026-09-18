@@ -57,3 +57,11 @@ def test_reporting_is_audited(client, school_op_token, admin_token, seeded_db):
     (entry,) = client.get("/api/v1/admin/audit?action=issue_reported",
                           headers=auth(admin_token)).json()
     assert entry["actor"] == "school_op" and "aphids on 12 plant(s)" in entry["detail"]
+
+
+def test_other_organisations_cannot_see_or_report(client, other_org, seeded_db):
+    """Another organisation gets a 404 for the site's issue log."""
+    from tests.conftest import login
+    h = auth(login(client, "other_admin"))
+    assert client.get(_url(seeded_db), headers=h).status_code == 404
+    assert client.post(_url(seeded_db), json=APHIDS, headers=h).status_code == 404
