@@ -193,3 +193,11 @@ def test_close_unknown_alert_is_404(client, coordinator_token):
     """Closing an alert that does not exist is a 404."""
     assert client.post("/api/v1/alerts/nope/close",
                        headers=auth(coordinator_token)).status_code == 404
+
+
+def test_active_filter_excludes_resolved(client, coordinator_token, seeded_db):
+    """Resolved alerts are no longer open, even before staff close them."""
+    make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"), state=AlertState.resolved)
+    h = auth(coordinator_token)
+    assert client.get("/api/v1/alerts?active=true", headers=h).json() == []
+    assert len(client.get("/api/v1/alerts", headers=h).json()) == 1
