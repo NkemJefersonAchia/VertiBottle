@@ -187,3 +187,9 @@ def test_close_is_audited(client, coordinator_token, admin_token, seeded_db):
     entries = client.get("/api/v1/admin/audit?action=alert_closed",
                          headers=auth(admin_token)).json()
     assert len(entries) == 1 and "ph alert" in entries[0]["detail"]
+
+
+def test_close_unknown_alert_is_404(client, coordinator_token):
+    """Closing an alert that does not exist is a 404."""
+    assert client.post("/api/v1/alerts/nope/close",
+                       headers=auth(coordinator_token)).status_code == 404
