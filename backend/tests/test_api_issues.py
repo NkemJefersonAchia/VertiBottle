@@ -49,3 +49,11 @@ def test_issue_cannot_be_found_in_the_future(client, school_op_token, seeded_db)
     res = client.post(_url(seeded_db), json={**APHIDS, "found_at": ahead},
                       headers=auth(school_op_token))
     assert res.status_code == 422
+
+
+def test_reporting_is_audited(client, school_op_token, admin_token, seeded_db):
+    """A report leaves an audit entry naming the problem."""
+    client.post(_url(seeded_db), json=APHIDS, headers=auth(school_op_token))
+    (entry,) = client.get("/api/v1/admin/audit?action=issue_reported",
+                          headers=auth(admin_token)).json()
+    assert entry["actor"] == "school_op" and "aphids on 12 plant(s)" in entry["detail"]

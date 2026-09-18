@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..database import get_db
 from ..models import PlantIssue, User, utcnow
 from ..security import current_user
@@ -67,5 +68,7 @@ def report_issue(site_id: str, body: IssueIn, db: Session = Depends(get_db),
     site = get_site_or_404(db, site_id, user)
     issue = PlantIssue(site_id=site.id, reported_by=user.id, **body.model_dump(exclude_none=True))
     db.add(issue)
+    audit.log(db, user.username, "issue_reported",
+              f"{site.name}: {body.name} on {body.plants_affected} plant(s)", site.id)
     db.commit()
     return issue
