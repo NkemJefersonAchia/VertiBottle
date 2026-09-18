@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -70,5 +70,30 @@ def report_issue(site_id: str, body: IssueIn, db: Session = Depends(get_db),
     db.add(issue)
     audit.log(db, user.username, "issue_reported",
               f"{site.name}: {body.name} on {body.plants_affected} plant(s)", site.id)
+    db.commit()
+    return issue
+
+
+class TreatmentIn(BaseModel):
+    """What was done about an issue."""
+    treatment: str = Field(min_length=1, max_length=200)
+
+
+def _issue_or_404(db: Session, site_id: str, issue_id: str, user: User) -> PlantIssue:
+    """An issue recorded at the site, or 404."""
+    get_site_or_404(db, site_id, user)
+    issue = db.get(PlantIssue, issue_id)
+    if issue is None or issue.site_id != site_id:
+        raise HTTPException(404, "Issue not found")
+    return issue
+
+
+@router.post("/{issue_id}/treat", response_model=IssueOut)
+def treat_issue(site_id: str, issue_id: str, body: TreatmentIn, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    """Record a treatment. Treating again replaces the last one."""
+    issue = _issue_or_404(db, site_id, issue_id, user)
+    issue.treatment, issue.treated_at = body.treatment, utcnow()
+    audit.log(db, user.username, "issue_treated", f"{issue.name}: {body.treatment}", site_id)
     db.commit()
     return issue

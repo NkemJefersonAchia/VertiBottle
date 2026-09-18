@@ -65,3 +65,16 @@ def test_other_organisations_cannot_see_or_report(client, other_org, seeded_db):
     h = auth(login(client, "other_admin"))
     assert client.get(_url(seeded_db), headers=h).status_code == 404
     assert client.post(_url(seeded_db), json=APHIDS, headers=h).status_code == 404
+
+
+def _report(client, url, headers, **changes):
+    """Report an issue and return its address."""
+    return f"{url}/{client.post(url, json={**APHIDS, **changes}, headers=headers).json()['id']}"
+
+
+def test_treatment_is_recorded(client, school_op_token, seeded_db):
+    """Treating an issue stores what was done and when."""
+    h = auth(school_op_token)
+    issue = _report(client, _url(seeded_db), h)
+    res = client.post(f"{issue}/treat", json={"treatment": "neem oil"}, headers=h)
+    assert res.json()["treatment"] == "neem oil" and res.json()["treated_at"]
