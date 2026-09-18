@@ -1,9 +1,10 @@
 """Plant issue log: pests, disease and deficiencies seen on the round."""
 
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +14,15 @@ from ..security import current_user
 from ..tenancy import get_site_or_404
 
 router = APIRouter(prefix="/api/v1/sites/{site_id}/issues", tags=["issues"])
+
+
+class IssueIn(BaseModel):
+    """A problem seen on the plants."""
+    kind: Literal["pest", "disease", "deficiency", "damage", "other"]
+    name: str = Field(min_length=1, max_length=64)
+    severity: int = Field(ge=1, le=3)  # 1 mild, 2 moderate, 3 severe
+    plants_affected: int = Field(ge=1, le=100_000)
+    notes: str | None = Field(None, max_length=500)
 
 
 class IssueOut(BaseModel):
@@ -38,3 +48,14 @@ def list_issues(site_id: str, db: Session = Depends(get_db),
     get_site_or_404(db, site_id, user)
     return db.scalars(select(PlantIssue).where(PlantIssue.site_id == site_id)
                       .order_by(PlantIssue.found_at.desc())).all()
+
+
+@router.post("", response_model=IssueOut, status_code=201)
+def report_issue(site_id: str, body: IssueIn, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """Write down a problem seen on the plants."""
+    site = get_site_or_404(db, site_id, user)
+    issue = PlantIssue(site_id=site.id, reported_by=user.id, **body.model_dump())
+    db.add(issue)
+    db.commit()
+    return issue
