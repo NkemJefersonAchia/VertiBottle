@@ -1,15 +1,15 @@
 """Plant issue log: pests, disease and deficiencies seen on the round."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import PlantIssue, User
+from ..models import PlantIssue, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -25,6 +25,14 @@ class IssueIn(BaseModel):
     notes: str | None = Field(None, max_length=500)
     # Sent when the entry was made offline and uploaded later.
     found_at: AwareDatetime | None = None
+
+    @field_validator("found_at")
+    @classmethod
+    def _not_in_the_future(cls, value: datetime | None) -> datetime | None:
+        """Allow a little clock drift on the phone, but no more."""
+        if value is not None and value > utcnow() + timedelta(minutes=5):
+            raise ValueError("found_at is in the future")
+        return value
 
 
 class IssueOut(BaseModel):

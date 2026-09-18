@@ -38,3 +38,14 @@ def test_issue_keeps_the_time_it_was_found(client, school_op_token, seeded_db):
     res = client.post(_url(seeded_db), json={**APHIDS, "found_at": "2026-09-01T07:00:00Z"},
                       headers=auth(school_op_token))
     assert res.json()["found_at"].startswith("2026-09-01T07:00:00")
+
+
+def test_issue_cannot_be_found_in_the_future(client, school_op_token, seeded_db):
+    """A date ahead of the clock is refused."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+    ahead = (utcnow() + timedelta(days=1)).isoformat()
+    res = client.post(_url(seeded_db), json={**APHIDS, "found_at": ahead},
+                      headers=auth(school_op_token))
+    assert res.status_code == 422
