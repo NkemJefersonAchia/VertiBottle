@@ -569,6 +569,27 @@ class SiteNote(Base):
     author: Mapped["User | None"] = relationship()
 
 
+class PlantIssue(Base):
+    """A problem seen on the plants: pests, disease, or a nutrient deficiency. Sensors cannot see
+    these, so someone on the round writes them down.
+    """
+
+    __tablename__ = "plant_issues"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # pest, disease, deficiency, damage, other
+    name: Mapped[str] = mapped_column(String(64))  # e.g. "aphids", "root rot"
+    severity: Mapped[int] = mapped_column(Integer)  # 1 mild, 2 moderate, 3 severe
+    plants_affected: Mapped[int] = mapped_column(Integer)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    found_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    reported_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    treatment: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    treated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
 
