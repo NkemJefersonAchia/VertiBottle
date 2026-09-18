@@ -476,3 +476,12 @@ def test_deactivating_twice_is_audited_once(client, admin_token, seeded_db):
         assert client.post(f"/api/v1/sites/{site.id}/deactivate", headers=h).status_code == 200
     entries = client.get("/api/v1/admin/audit?action=site_deactivated", headers=h).json()
     assert len(entries) == 1
+
+
+def test_resetting_without_an_override_is_a_no_op(client, admin_token, seeded_db):
+    """Resetting a parameter that follows the crop default succeeds and is not audited."""
+    site = get_site(seeded_db, "GSS Maroua")
+    h = auth(admin_token)
+    res = client.delete(f"/api/v1/sites/{site.id}/thresholds/ph", headers=h)
+    assert res.status_code == 200 and res.json()["overridden"] == []
+    assert client.get("/api/v1/admin/audit?action=threshold_changed", headers=h).json() == []
