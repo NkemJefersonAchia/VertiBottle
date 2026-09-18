@@ -390,12 +390,20 @@ class PauseIn(BaseModel):
     minutes: int = Field(ge=5, le=24 * 60)
 
 
+def _pausable_site(db: Session, site_id: str, user: User) -> Site:
+    """The site, if this user may pause it: operators only their own, others any site."""
+    site = get_site_or_404(db, site_id, user)
+    if user.site_id is not None and user.site_id != site.id:
+        raise HTTPException(403, "You can only pause alerts for your own site")
+    return site
+
+
 @router.post("/sites/{site_id}/pause")
 def pause_alerts(site_id: str, body: PauseIn, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
     """Maintenance mode: no new alerts for `minutes`. Open alerts still
-    resolve normally. Anyone at the site may pause it; it is audited."""
-    site = get_site_or_404(db, site_id, user)
+    resolve normally. Operators may pause only their own site; it is audited."""
+    site = _pausable_site(db, site_id, user)
     site.alerts_paused_until = utcnow() + timedelta(minutes=body.minutes)
     audit.log(db, user.username, "alerts_paused",
               f"{site.name}: paused for {body.minutes} min", site.id)
@@ -408,7 +416,7 @@ def pause_alerts(site_id: str, body: PauseIn, db: Session = Depends(get_db),
 def resume_alerts(site_id: str, db: Session = Depends(get_db),
                   user: User = Depends(current_user)):
     """End maintenance mode early."""
-    site = get_site_or_404(db, site_id, user)
+    site = _pausable_site(db, site_id, user)
     site.alerts_paused_until = None
     audit.log(db, user.username, "alerts_resumed", site.name, site.id)
     db.commit()

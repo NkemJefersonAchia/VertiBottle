@@ -76,3 +76,11 @@ def test_other_organisation_cannot_pause(client, seeded_db, other_org):
     h = auth(login(client, "other_admin"))
     assert client.post(f"/api/v1/sites/{site.id}/pause", headers=h,
                        json={"minutes": 30}).status_code == 404
+
+
+def test_operator_cannot_pause_or_resume_another_site(client, school_op_token, seeded_db):
+    """Operators may not silence, or un-silence, a site they are not assigned to."""
+    url = f"/api/v1/sites/{get_site(seeded_db, 'Makabay').id}/pause"
+    h = auth(school_op_token)
+    assert client.post(url, json={"minutes": 30}, headers=h).status_code == 403
+    assert client.delete(url, headers=h).status_code == 403
