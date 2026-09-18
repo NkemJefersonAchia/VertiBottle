@@ -175,3 +175,13 @@ def test_read_banners_are_shown_on_request(client, school_op_token, seeded_db):
     client.post(f"/api/v1/notifications/{note['id']}/read", headers=h)
     (again,) = client.get("/api/v1/notifications?unread_only=false", headers=h).json()
     assert again["id"] == note["id"] and again["read"] is True
+
+
+def test_marking_read_twice_is_fine(client, school_op_token, seeded_db):
+    """Dismissing an already dismissed banner succeeds again."""
+    _dispatch(seeded_db)
+    h = auth(school_op_token)
+    note = client.get("/api/v1/notifications", headers=h).json()[0]
+    for _ in range(2):
+        assert client.post(f"/api/v1/notifications/{note['id']}/read",
+                           headers=h).status_code == 204
