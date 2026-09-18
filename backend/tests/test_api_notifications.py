@@ -165,3 +165,13 @@ def test_cannot_mark_another_organisations_banner_read(client, other_org, seeded
     res = client.post(f"/api/v1/notifications/{note['id']}/read",
                       headers=auth(login(client, "other_coord")))
     assert res.status_code == 404
+
+
+def test_read_banners_are_shown_on_request(client, school_op_token, seeded_db):
+    """unread_only=false includes banners already dismissed."""
+    _dispatch(seeded_db)
+    h = auth(school_op_token)
+    note = client.get("/api/v1/notifications", headers=h).json()[0]
+    client.post(f"/api/v1/notifications/{note['id']}/read", headers=h)
+    (again,) = client.get("/api/v1/notifications?unread_only=false", headers=h).json()
+    assert again["id"] == note["id"] and again["read"] is True
