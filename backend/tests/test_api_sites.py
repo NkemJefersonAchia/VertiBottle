@@ -485,3 +485,10 @@ def test_resetting_without_an_override_is_a_no_op(client, admin_token, seeded_db
     res = client.delete(f"/api/v1/sites/{site.id}/thresholds/ph", headers=h)
     assert res.status_code == 200 and res.json()["overridden"] == []
     assert client.get("/api/v1/admin/audit?action=threshold_changed", headers=h).json() == []
+
+
+def test_key_for_an_unknown_node_is_404(client, admin_token, seeded_db):
+    """Issuing a key for a node the site does not have is a 404."""
+    site = get_site(seeded_db, "GSS Maroua")
+    assert client.post(f"/api/v1/sites/{site.id}/nodes/nope/key",
+                       headers=auth(admin_token)).status_code == 404
