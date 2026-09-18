@@ -201,3 +201,10 @@ def test_active_filter_excludes_resolved(client, coordinator_token, seeded_db):
     h = auth(coordinator_token)
     assert client.get("/api/v1/alerts?active=true", headers=h).json() == []
     assert len(client.get("/api/v1/alerts", headers=h).json()) == 1
+
+
+def test_agronomist_cannot_ack(client, agronomist_token, seeded_db):
+    """Agronomists have no site of their own, so they cannot acknowledge alerts."""
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"))
+    assert client.post(f"/api/v1/alerts/{alert.id}/ack",
+                       headers=auth(agronomist_token)).status_code == 403
