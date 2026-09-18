@@ -170,3 +170,11 @@ def test_ack_records_the_user(client, school_op_token, seeded_db):
     seeded_db.refresh(alert)
     assert alert.acknowledged_by == get_user(seeded_db, "school_op").id
     assert alert.acknowledged_at is not None
+
+
+def test_close_records_the_reason(client, coordinator_token, seeded_db):
+    """An alert closed by staff is marked closed_by_staff."""
+    alert = make_alert(seeded_db, get_site(seeded_db, "GSS Maroua"), state=AlertState.resolved)
+    client.post(f"/api/v1/alerts/{alert.id}/close", headers=auth(coordinator_token))
+    seeded_db.refresh(alert)
+    assert alert.close_reason == "closed_by_staff"
