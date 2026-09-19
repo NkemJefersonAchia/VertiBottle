@@ -30,3 +30,11 @@ def test_losses_add_up(client, school_op_token, seeded_db):
     client.post(f"{url}/losses", json={"plants": 4, "reason": "root rot"}, headers=h)
     b = client.post(f"{url}/losses", json={"plants": 6}, headers=h).json()
     assert (b["plants_lost"], b["survival_percent"]) == (10, 75.0)
+
+
+def test_cannot_lose_more_than_are_left(client, school_op_token, seeded_db):
+    """A loss larger than the plants still alive is a 409."""
+    h = auth(school_op_token)
+    url = _batch(client, seeded_db, h, plants=5)
+    assert client.post(f"{url}/losses", json={"plants": 3}, headers=h).status_code == 201
+    assert client.post(f"{url}/losses", json={"plants": 3}, headers=h).status_code == 409

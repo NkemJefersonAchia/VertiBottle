@@ -124,6 +124,9 @@ def record_loss(site_id: str, batch_id: str, body: LossIn, db: Session = Depends
     """Record plants lost before harvest. Returns the batch with its new survival rate."""
     get_site_or_404(db, site_id, user)
     batch = _batch_or_404(db, site_id, batch_id)
+    left = batch.plants - _lost(db, batch.id)
+    if body.plants > left:
+        raise HTTPException(409, f"Only {left} plants are left in this batch")
     db.add(PlantLoss(batch_id=batch.id, recorded_by=user.id, **body.model_dump()))
     db.commit()
     return _out(db, batch)
