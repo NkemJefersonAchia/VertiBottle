@@ -1114,7 +1114,8 @@ async function renderFarmLog(el, siteId, cropName) {
         ${list(issues, (i) => `<li><b>${escapeHtml(i.name)}</b> · ${t("iss_kind")[i.kind] || i.kind}
           · ${t("iss_sev")[i.severity]} · ${t("iss_n").replace("{n}", i.plants_affected)}
           <span class="muted">${fmtDateTime(i.found_at)}${i.treatment ? ` · ${escapeHtml(t("iss_treated").replace("{t}", () => i.treatment))}` : ""}</span>
-          <button class="btn-secondary issue-treat" data-id="${i.id}">${t("iss_treat")}</button></li>`)}
+          <button class="btn-secondary issue-treat" data-id="${i.id}">${t("iss_treat")}</button>
+          <button class="btn-secondary issue-resolve" data-id="${i.id}">${t("iss_resolve")}</button></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_water")}</h3>
@@ -1180,6 +1181,12 @@ async function renderFarmLog(el, siteId, cropName) {
     if (!treatment) return;
     try {
       await api(`/sites/${siteId}/issues/${b.dataset.id}/treat`, { method: "POST", body: JSON.stringify({ treatment }) });
+    } catch (err) { alert(err.message); }
+    renderFarmLog(el, siteId, cropName);
+  }));
+  el.querySelectorAll(".issue-resolve").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      await api(`/sites/${siteId}/issues/${b.dataset.id}/resolve`, { method: "POST" });
     } catch (err) { alert(err.message); }
     renderFarmLog(el, siteId, cropName);
   }));
