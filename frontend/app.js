@@ -1111,7 +1111,7 @@ async function renderFarmLog(el, siteId, cropName) {
           <label>${t("iss_plants")} <input name="plants_affected" type="number" min="1" required></label>
           <button type="submit">${t("log_add")}</button>
         </form>
-        ${list(issues, (i) => `<li><b>${escapeHtml(i.name)}</b> · ${t("iss_kind")[i.kind] || i.kind}
+        ${list(issues, (i) => `<li class="${i.severity === 3 ? "task-overdue" : ""}"><b>${escapeHtml(i.name)}</b> · ${t("iss_kind")[i.kind] || i.kind}
           · ${t("iss_sev")[i.severity]} · ${t("iss_n").replace("{n}", i.plants_affected)}
           <span class="muted">${fmtDateTime(i.found_at)}${i.treatment ? ` · ${escapeHtml(t("iss_treated").replace("{t}", () => i.treatment))}` : ""}</span>
           <button class="btn-secondary issue-treat" data-id="${i.id}">${t("iss_treat")}</button>
