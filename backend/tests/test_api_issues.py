@@ -112,3 +112,12 @@ def test_only_resolved_issues_can_be_reopened(client, school_op_token, seeded_db
     assert client.post(f"{issue}/reopen", headers=h).status_code == 409
     client.post(f"{issue}/resolve", headers=h)
     assert client.post(f"{issue}/reopen", headers=h).json()["resolved_at"] is None
+
+
+def test_active_filter_leaves_out_resolved(client, school_op_token, seeded_db):
+    """active=true lists only the issues still open."""
+    url, h = _url(seeded_db), auth(school_op_token)
+    client.post(f"{_report(client, url, h)}/resolve", headers=h)
+    _report(client, url, h, name="root rot", kind="disease")
+    assert [i["name"] for i in client.get(f"{url}?active=true", headers=h).json()] == ["root rot"]
+    assert len(client.get(url, headers=h).json()) == 2

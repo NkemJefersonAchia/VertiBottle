@@ -53,12 +53,14 @@ class IssueOut(BaseModel):
 
 
 @router.get("", response_model=list[IssueOut])
-def list_issues(site_id: str, db: Session = Depends(get_db),
+def list_issues(site_id: str, active: bool = False, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
-    """The site's plant issues, newest first."""
+    """The site's plant issues, newest first. `active=true` leaves out resolved ones."""
     get_site_or_404(db, site_id, user)
-    return db.scalars(select(PlantIssue).where(PlantIssue.site_id == site_id)
-                      .order_by(PlantIssue.found_at.desc())).all()
+    q = select(PlantIssue).where(PlantIssue.site_id == site_id)
+    if active:
+        q = q.where(PlantIssue.resolved_at.is_(None))
+    return db.scalars(q.order_by(PlantIssue.found_at.desc())).all()
 
 
 @router.post("", response_model=IssueOut, status_code=201)
