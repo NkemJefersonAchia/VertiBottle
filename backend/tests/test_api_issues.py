@@ -103,3 +103,12 @@ def test_resolved_issue_cannot_be_treated(client, school_op_token, seeded_db):
     client.post(f"{issue}/resolve", headers=h)
     res = client.post(f"{issue}/treat", json={"treatment": "neem oil"}, headers=h)
     assert res.status_code == 409
+
+
+def test_only_resolved_issues_can_be_reopened(client, school_op_token, seeded_db):
+    """Reopening clears the resolved time; an open issue is a 409."""
+    h = auth(school_op_token)
+    issue = _report(client, _url(seeded_db), h)
+    assert client.post(f"{issue}/reopen", headers=h).status_code == 409
+    client.post(f"{issue}/resolve", headers=h)
+    assert client.post(f"{issue}/reopen", headers=h).json()["resolved_at"] is None

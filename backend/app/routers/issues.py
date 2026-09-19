@@ -112,3 +112,16 @@ def resolve_issue(site_id: str, issue_id: str, db: Session = Depends(get_db),
     audit.log(db, user.username, "issue_resolved", issue.name, site_id)
     db.commit()
     return issue
+
+
+@router.post("/{issue_id}/reopen", response_model=IssueOut)
+def reopen_issue(site_id: str, issue_id: str, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """The problem came back, or was resolved by mistake."""
+    issue = _issue_or_404(db, site_id, issue_id, user)
+    if issue.resolved_at is None:
+        raise HTTPException(409, "Issue is still open")
+    issue.resolved_at = None
+    audit.log(db, user.username, "issue_reopened", issue.name, site_id)
+    db.commit()
+    return issue
