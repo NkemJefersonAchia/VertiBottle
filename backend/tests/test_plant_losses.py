@@ -46,3 +46,13 @@ def test_finished_batch_takes_no_losses(client, school_op_token, seeded_db):
     url = _batch(client, seeded_db, h)
     client.patch(url, json={"status": "harvested"}, headers=h)
     assert client.post(f"{url}/losses", json={"plants": 1}, headers=h).status_code == 409
+
+
+def test_loss_is_audited(client, school_op_token, admin_token, seeded_db):
+    """A loss leaves an audit entry with the number and the reason."""
+    h = auth(school_op_token)
+    client.post(f"{_batch(client, seeded_db, h)}/losses",
+                json={"plants": 2, "reason": "goats"}, headers=h)
+    (entry,) = client.get("/api/v1/admin/audit?action=plants_lost",
+                          headers=auth(admin_token)).json()
+    assert entry["detail"] == "lettuce: 2 lost (goats)"

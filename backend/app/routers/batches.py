@@ -130,5 +130,8 @@ def record_loss(site_id: str, batch_id: str, body: LossIn, db: Session = Depends
     if body.plants > left:
         raise HTTPException(409, f"Only {left} plants are left in this batch")
     db.add(PlantLoss(batch_id=batch.id, recorded_by=user.id, **body.model_dump()))
+    audit.log(db, user.username, "plants_lost",
+              f"{batch.crop_name}: {body.plants} lost ({body.reason or 'no reason given'})",
+              site_id)
     db.commit()
     return _out(db, batch)
