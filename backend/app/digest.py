@@ -6,12 +6,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import providers
-from .models import Alert, Channel, Harvest, Role, Site, User, utcnow
+from .models import Alert, Channel, Harvest, PlantIssue, Role, Site, User, utcnow
 
 
 def build_digest(db: Session, organisation_id: str) -> str:
     """The daily summary text for an organisation: per active site, the last day's alerts, those
-    still open, and kg harvested.
+    still open, kg harvested, and any open plant issues.
     """
     since = utcnow() - timedelta(days=1)
     sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
@@ -25,7 +25,12 @@ def build_digest(db: Session, organisation_id: str) -> str:
             Alert.raised_at.is_not(None)))
         kg = db.scalar(select(func.sum(Harvest.quantity_kg)).where(
             Harvest.site_id == site.id, Harvest.harvested_on >= since)) or 0
-        lines.append(f"- {site.name}: {alerts} alert(s), {open_} open, {kg:g} kg harvested")
+        line = f"- {site.name}: {alerts} alert(s), {open_} open, {kg:g} kg harvested"
+        issues = db.scalar(select(func.count(PlantIssue.id)).where(
+            PlantIssue.site_id == site.id, PlantIssue.resolved_at.is_(None)))
+        if issues:
+            line += f", {issues} plant issue(s) open"
+        lines.append(line)
     return "\n".join(lines)
 
 

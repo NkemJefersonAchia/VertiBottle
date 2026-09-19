@@ -67,3 +67,17 @@ def test_digest_skips_staff_without_an_email(seeded_db, monkeypatch):
         u.email = None
     seeded_db.commit()
     assert digest.send_digests(seeded_db) == 0
+
+
+def test_digest_mentions_open_plant_issues(seeded_db):
+    """Only sites with an open plant issue mention one."""
+    from app.models import PlantIssue, utcnow
+    from tests.conftest import get_site
+    sick, well = get_site(seeded_db, "GSS Maroua"), get_site(seeded_db, "Makabay")
+    for site, resolved in ((sick, None), (well, utcnow())):
+        seeded_db.add(PlantIssue(site_id=site.id, kind="pest", name="aphids", severity=1,
+                                 plants_affected=3, resolved_at=resolved))
+    seeded_db.commit()
+    lines = digest.build_digest(seeded_db, sick.organisation_id).splitlines()
+    assert next(x for x in lines if sick.name in x).endswith("1 plant issue(s) open")
+    assert "plant issue" not in next(x for x in lines if well.name in x)
