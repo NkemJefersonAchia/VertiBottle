@@ -382,6 +382,19 @@ class Batch(Base):
         return "mature" if progress < 1 else "ready"
 
 
+class PlantLoss(Base):
+    """Plants in a batch that died or were pulled out before harvest."""
+
+    __tablename__ = "plant_losses"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.id"), index=True)
+    plants: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    lost_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Task(Base):
     """A recurring chore at a site: clean the reservoir every 14 days,
     calibrate the pH probe monthly..."""
