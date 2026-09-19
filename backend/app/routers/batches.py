@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Batch, Harvest, User, ensure_utc, utcnow
+from ..models import Batch, Harvest, PlantLoss, User, ensure_utc, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -48,16 +48,28 @@ class BatchOut(BaseModel):
     notes: str | None
     harvested_kg: float
     grams_per_plant: float | None = None
+    plants_lost: int = 0
+    survival_percent: float = 100.0
+
+
+def _lost(db: Session, batch_id: str) -> int:
+    """How many of the batch's plants have been lost so far."""
+    return db.scalar(select(func.sum(PlantLoss.plants))
+                     .where(PlantLoss.batch_id == batch_id)) or 0
 
 
 def _out(db: Session, b: Batch) -> BatchOut:
+    """The batch as returned by the API, with its yield and survival worked out."""
+    lost = _lost(db, b.id)
     kg = db.scalar(select(func.sum(Harvest.quantity_kg)).where(Harvest.batch_id == b.id)) or 0
     left = (b.expected_harvest - utcnow()).days
     return BatchOut(id=b.id, crop_name=b.crop_name, plants=b.plants,
                     planted_on=ensure_utc(b.planted_on), days_to_harvest=b.days_to_harvest,
                     expected_harvest=b.expected_harvest, days_left=max(left, 0),
                     status=b.status, stage=b.stage, notes=b.notes, harvested_kg=round(kg, 2),
-                    grams_per_plant=round(kg * 1000 / b.plants, 1) if kg and b.plants else None)
+                    grams_per_plant=round(kg * 1000 / b.plants, 1) if kg and b.plants else None,
+                    plants_lost=lost,
+                    survival_percent=round((b.plants - lost) * 100 / b.plants, 1))
 
 
 def _batch_or_404(db: Session, site_id: str, batch_id: str) -> Batch:

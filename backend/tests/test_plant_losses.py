@@ -1,0 +1,23 @@
+"""Tests for plants lost from a batch."""
+
+from tests.conftest import auth, get_site
+
+
+def _batch(client, db, headers, plants=40):
+    """Plant a batch at GSS Maroua and return its address."""
+    url = f"/api/v1/sites/{get_site(db, 'GSS Maroua').id}/batches"
+    res = client.post(url, json={"crop_name": "lettuce", "plants": plants}, headers=headers)
+    return f"{url}/{res.json()['id']}"
+
+
+def _listed(client, batch_url, headers):
+    """The batch as the batch list shows it."""
+    url, batch_id = batch_url.rsplit("/", 1)
+    return next(b for b in client.get(url, headers=headers).json() if b["id"] == batch_id)
+
+
+def test_new_batch_has_lost_nothing(client, school_op_token, seeded_db):
+    """A fresh batch has every plant alive."""
+    h = auth(school_op_token)
+    b = _listed(client, _batch(client, seeded_db, h), h)
+    assert (b["plants_lost"], b["survival_percent"]) == (0, 100.0)
