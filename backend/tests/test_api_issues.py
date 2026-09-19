@@ -78,3 +78,11 @@ def test_treatment_is_recorded(client, school_op_token, seeded_db):
     issue = _report(client, _url(seeded_db), h)
     res = client.post(f"{issue}/treat", json={"treatment": "neem oil"}, headers=h)
     assert res.json()["treatment"] == "neem oil" and res.json()["treated_at"]
+
+
+def test_issue_is_only_reachable_through_its_own_site(client, admin_token, seeded_db):
+    """An issue at one site is a 404 under another site's address."""
+    h = auth(admin_token)
+    issue = _report(client, _url(seeded_db), h)
+    wrong = f"{_url(seeded_db, 'Makabay')}/{issue.rsplit('/', 1)[1]}"
+    assert client.post(f"{wrong}/treat", json={"treatment": "x"}, headers=h).status_code == 404
