@@ -94,3 +94,12 @@ def test_issue_is_resolved_once(client, school_op_token, seeded_db):
     issue = _report(client, _url(seeded_db), h)
     assert client.post(f"{issue}/resolve", headers=h).json()["resolved_at"]
     assert client.post(f"{issue}/resolve", headers=h).status_code == 409
+
+
+def test_resolved_issue_cannot_be_treated(client, school_op_token, seeded_db):
+    """A treatment recorded after the issue is resolved is refused."""
+    h = auth(school_op_token)
+    issue = _report(client, _url(seeded_db), h)
+    client.post(f"{issue}/resolve", headers=h)
+    res = client.post(f"{issue}/treat", json={"treatment": "neem oil"}, headers=h)
+    assert res.status_code == 409

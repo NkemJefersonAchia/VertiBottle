@@ -93,6 +93,8 @@ def treat_issue(site_id: str, issue_id: str, body: TreatmentIn, db: Session = De
                 user: User = Depends(current_user)):
     """Record a treatment. Treating again replaces the last one."""
     issue = _issue_or_404(db, site_id, issue_id, user)
+    if issue.resolved_at is not None:
+        raise HTTPException(409, "Issue is already resolved")
     issue.treatment, issue.treated_at = body.treatment, utcnow()
     audit.log(db, user.username, "issue_treated", f"{issue.name}: {body.treatment}", site_id)
     db.commit()
