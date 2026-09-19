@@ -145,6 +145,19 @@ use case; operators use the charts.
 Tokens are stored as SHA-256 digests; the session `id` is the first 8
 characters of that digest.
 
+## Plant issues
+
+Pests, disease and deficiencies seen on the round, which no sensor can see.
+
+- `GET /sites/{id}/issues`: newest first; `active=true` leaves out resolved ones
+- `POST /sites/{id}/issues`: `{"kind": "pest", "name": "aphids", "severity": 2,
+  "plants_affected": 12}`. `kind` is `pest`, `disease`, `deficiency`, `damage` or
+  `other`; `severity` is 1 (mild) to 3 (severe). `notes` and `found_at` are optional
+- `POST /sites/{id}/issues/{issue_id}/treat`: `{"treatment": "neem oil"}`
+- `POST /sites/{id}/issues/{issue_id}/resolve` and `/reopen`
+
+Open issues are counted in the daily digest.
+
 ## Handover notes
 
 `GET · POST /sites/{id}/notes` (`{"body": "…", "pinned": false}`), pinned
