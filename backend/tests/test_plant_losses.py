@@ -56,3 +56,13 @@ def test_loss_is_audited(client, school_op_token, admin_token, seeded_db):
     (entry,) = client.get("/api/v1/admin/audit?action=plants_lost",
                           headers=auth(admin_token)).json()
     assert entry["detail"] == "lettuce: 2 lost (goats)"
+
+
+def test_losses_are_listed_newest_first(client, school_op_token, seeded_db):
+    """The loss history shows each entry with its reason."""
+    h = auth(school_op_token)
+    url = _batch(client, seeded_db, h)
+    for reason in ("root rot", "goats"):
+        client.post(f"{url}/losses", json={"plants": 1, "reason": reason}, headers=h)
+    losses = client.get(f"{url}/losses", headers=h).json()
+    assert [x["reason"] for x in losses] == ["goats", "root rot"]

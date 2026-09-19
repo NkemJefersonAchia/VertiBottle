@@ -39,6 +39,15 @@ class LossIn(BaseModel):
     reason: str | None = Field(None, max_length=120)
 
 
+class LossOut(BaseModel):
+    """One recorded loss."""
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    plants: int
+    reason: str | None
+    lost_at: datetime
+
+
 class BatchOut(BaseModel):
     """A batch with its stage and expected harvest date."""
     model_config = ConfigDict(from_attributes=True)
@@ -135,3 +144,13 @@ def record_loss(site_id: str, batch_id: str, body: LossIn, db: Session = Depends
               site_id)
     db.commit()
     return _out(db, batch)
+
+
+@router.get("/{batch_id}/losses", response_model=list[LossOut])
+def list_losses(site_id: str, batch_id: str, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    """Every loss recorded for the batch, newest first."""
+    get_site_or_404(db, site_id, user)
+    _batch_or_404(db, site_id, batch_id)
+    return db.scalars(select(PlantLoss).where(PlantLoss.batch_id == batch_id)
+                      .order_by(PlantLoss.lost_at.desc())).all()
