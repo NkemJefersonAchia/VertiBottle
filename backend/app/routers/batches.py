@@ -124,6 +124,8 @@ def record_loss(site_id: str, batch_id: str, body: LossIn, db: Session = Depends
     """Record plants lost before harvest. Returns the batch with its new survival rate."""
     get_site_or_404(db, site_id, user)
     batch = _batch_or_404(db, site_id, batch_id)
+    if batch.status != "growing":
+        raise HTTPException(409, "This batch is no longer growing")
     left = batch.plants - _lost(db, batch.id)
     if body.plants > left:
         raise HTTPException(409, f"Only {left} plants are left in this batch")

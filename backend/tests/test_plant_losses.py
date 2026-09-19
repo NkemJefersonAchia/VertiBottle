@@ -38,3 +38,11 @@ def test_cannot_lose_more_than_are_left(client, school_op_token, seeded_db):
     url = _batch(client, seeded_db, h, plants=5)
     assert client.post(f"{url}/losses", json={"plants": 3}, headers=h).status_code == 201
     assert client.post(f"{url}/losses", json={"plants": 3}, headers=h).status_code == 409
+
+
+def test_finished_batch_takes_no_losses(client, school_op_token, seeded_db):
+    """Once harvested, a batch's losses are final."""
+    h = auth(school_op_token)
+    url = _batch(client, seeded_db, h)
+    client.patch(url, json={"status": "harvested"}, headers=h)
+    assert client.post(f"{url}/losses", json={"plants": 1}, headers=h).status_code == 409
