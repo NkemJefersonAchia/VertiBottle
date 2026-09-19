@@ -86,3 +86,11 @@ def test_issue_is_only_reachable_through_its_own_site(client, admin_token, seede
     issue = _report(client, _url(seeded_db), h)
     wrong = f"{_url(seeded_db, 'Makabay')}/{issue.rsplit('/', 1)[1]}"
     assert client.post(f"{wrong}/treat", json={"treatment": "x"}, headers=h).status_code == 404
+
+
+def test_issue_is_resolved_once(client, school_op_token, seeded_db):
+    """Resolving sets the time; resolving again is a 409."""
+    h = auth(school_op_token)
+    issue = _report(client, _url(seeded_db), h)
+    assert client.post(f"{issue}/resolve", headers=h).json()["resolved_at"]
+    assert client.post(f"{issue}/resolve", headers=h).status_code == 409
