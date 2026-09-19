@@ -33,6 +33,12 @@ class BatchUpdate(BaseModel):
     notes: str | None = Field(None, max_length=500)
 
 
+class LossIn(BaseModel):
+    """Plants that died or were pulled out."""
+    plants: int = Field(gt=0, le=100000)
+    reason: str | None = Field(None, max_length=120)
+
+
 class BatchOut(BaseModel):
     """A batch with its stage and expected harvest date."""
     model_config = ConfigDict(from_attributes=True)
@@ -108,5 +114,16 @@ def update_batch(site_id: str, batch_id: str, body: BatchUpdate,
     batch = _batch_or_404(db, site_id, batch_id)
     for field, value in body.model_dump(exclude_none=True).items():
         setattr(batch, field, value)
+    db.commit()
+    return _out(db, batch)
+
+
+@router.post("/{batch_id}/losses", response_model=BatchOut, status_code=201)
+def record_loss(site_id: str, batch_id: str, body: LossIn, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    """Record plants lost before harvest. Returns the batch with its new survival rate."""
+    get_site_or_404(db, site_id, user)
+    batch = _batch_or_404(db, site_id, batch_id)
+    db.add(PlantLoss(batch_id=batch.id, recorded_by=user.id, **body.model_dump()))
     db.commit()
     return _out(db, batch)

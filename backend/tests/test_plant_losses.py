@@ -21,3 +21,12 @@ def test_new_batch_has_lost_nothing(client, school_op_token, seeded_db):
     h = auth(school_op_token)
     b = _listed(client, _batch(client, seeded_db, h), h)
     assert (b["plants_lost"], b["survival_percent"]) == (0, 100.0)
+
+
+def test_losses_add_up(client, school_op_token, seeded_db):
+    """Each loss lowers the survival rate of the batch."""
+    h = auth(school_op_token)
+    url = _batch(client, seeded_db, h)
+    client.post(f"{url}/losses", json={"plants": 4, "reason": "root rot"}, headers=h)
+    b = client.post(f"{url}/losses", json={"plants": 6}, headers=h).json()
+    assert (b["plants_lost"], b["survival_percent"]) == (10, 75.0)
