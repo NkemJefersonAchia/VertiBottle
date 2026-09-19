@@ -1104,6 +1104,13 @@ async function renderFarmLog(el, siteId, cropName) {
       </div>
       <div class="log-card">
         <h3>${t("iss_title")}</h3>
+        <form id="issue-form" class="log-form">
+          <label>${t("iss_name")} <input name="name" required maxlength="64"></label>
+          <select name="kind" aria-label="${t("iss_kind_l")}">${Object.entries(t("iss_kind")).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+          <select name="severity" aria-label="${t("iss_sev_l")}">${Object.entries(t("iss_sev")).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+          <label>${t("iss_plants")} <input name="plants_affected" type="number" min="1" required></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
         ${list(issues, (i) => `<li><b>${escapeHtml(i.name)}</b> · ${t("iss_kind")[i.kind] || i.kind}
           · ${t("iss_sev")[i.severity]} · ${t("iss_n").replace("{n}", i.plants_affected)}
           <span class="muted">${fmtDateTime(i.found_at)}</span></li>`)}
@@ -1151,6 +1158,7 @@ async function renderFarmLog(el, siteId, cropName) {
   });
   money2("#sale-form", "sales", ["quantity_kg", "amount"]);
   money2("#cost-form", "costs", ["amount"]);
+  money2("#issue-form", "issues", ["severity", "plants_affected"]);
   el.querySelector("#stock-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
