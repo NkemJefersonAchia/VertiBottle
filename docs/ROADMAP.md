@@ -155,3 +155,8 @@ Items are ticked as they land on `main`.
 - [x] Map of sites with status colours
 - [x] Compare two sites side by side
 - [x] Organisation-wide monthly report
+
+
+## Phase 20 — Plant health
+- [x] Pest and disease log per site, with treatments
+- [x] Open plant issues in the daily digest
