@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from .. import audit
 from ..database import get_db
 from ..models import PlantIssue, User, utcnow
+from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -53,14 +54,15 @@ class IssueOut(BaseModel):
 
 
 @router.get("", response_model=list[IssueOut])
-def list_issues(site_id: str, active: bool = False, db: Session = Depends(get_db),
-                user: User = Depends(current_user)):
+def list_issues(site_id: str, active: bool = False, page: Page = Depends(paginate(100)),
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
     """The site's plant issues, newest first. `active=true` leaves out resolved ones."""
     get_site_or_404(db, site_id, user)
     q = select(PlantIssue).where(PlantIssue.site_id == site_id)
     if active:
         q = q.where(PlantIssue.resolved_at.is_(None))
-    return db.scalars(q.order_by(PlantIssue.found_at.desc())).all()
+    return db.scalars(page.apply(q.order_by(PlantIssue.found_at.desc(),
+                                            PlantIssue.id))).all()
 
 
 @router.post("", response_model=IssueOut, status_code=201)

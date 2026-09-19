@@ -121,3 +121,13 @@ def test_active_filter_leaves_out_resolved(client, school_op_token, seeded_db):
     _report(client, url, h, name="root rot", kind="disease")
     assert [i["name"] for i in client.get(f"{url}?active=true", headers=h).json()] == ["root rot"]
     assert len(client.get(url, headers=h).json()) == 2
+
+
+def test_issue_list_is_paged(client, school_op_token, seeded_db):
+    """limit and offset walk the list without overlap."""
+    url, h = _url(seeded_db), auth(school_op_token)
+    for day in (1, 2, 3):
+        _report(client, url, h, name=f"day {day}", found_at=f"2026-09-0{day}T07:00:00Z")
+    first = client.get(f"{url}?limit=2", headers=h).json()
+    rest = client.get(f"{url}?limit=2&offset=2", headers=h).json()
+    assert [i["name"] for i in first + rest] == ["day 3", "day 2", "day 1"]
