@@ -1113,7 +1113,7 @@ async function renderFarmLog(el, siteId, cropName) {
         </form>
         ${list(issues, (i) => `<li><b>${escapeHtml(i.name)}</b> · ${t("iss_kind")[i.kind] || i.kind}
           · ${t("iss_sev")[i.severity]} · ${t("iss_n").replace("{n}", i.plants_affected)}
-          <span class="muted">${fmtDateTime(i.found_at)}</span></li>`)}
+          <span class="muted">${fmtDateTime(i.found_at)}${i.treatment ? ` · ${escapeHtml(t("iss_treated").replace("{t}", () => i.treatment))}` : ""}</span></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_water")}</h3>
