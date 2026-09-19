@@ -1009,7 +1009,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1018,6 +1018,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/profit?days=90`),
     api(`/sites/${siteId}/water`),
     api(`/sites/${siteId}/water/summary?days=30`),
+    api(`/sites/${siteId}/issues?active=true`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1100,6 +1101,12 @@ async function renderFarmLog(el, siteId, cropName) {
           <button type="submit">${t("log_add")}</button>
         </form>
         ${list(dosings, (d) => `<li>${fmtDateTime(d.dosed_at)} · ${escapeHtml(d.product)} · <b>${d.amount} ${d.unit}</b></li>`)}
+      </div>
+      <div class="log-card">
+        <h3>${t("iss_title")}</h3>
+        ${list(issues, (i) => `<li><b>${escapeHtml(i.name)}</b> · ${t("iss_kind")[i.kind] || i.kind}
+          · ${t("iss_sev")[i.severity]} · ${t("iss_n").replace("{n}", i.plants_affected)}
+          <span class="muted">${fmtDateTime(i.found_at)}</span></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_water")}</h3>
