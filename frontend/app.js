@@ -1113,7 +1113,8 @@ async function renderFarmLog(el, siteId, cropName) {
         </form>
         ${list(issues, (i) => `<li><b>${escapeHtml(i.name)}</b> · ${t("iss_kind")[i.kind] || i.kind}
           · ${t("iss_sev")[i.severity]} · ${t("iss_n").replace("{n}", i.plants_affected)}
-          <span class="muted">${fmtDateTime(i.found_at)}${i.treatment ? ` · ${escapeHtml(t("iss_treated").replace("{t}", () => i.treatment))}` : ""}</span></li>`)}
+          <span class="muted">${fmtDateTime(i.found_at)}${i.treatment ? ` · ${escapeHtml(t("iss_treated").replace("{t}", () => i.treatment))}` : ""}</span>
+          <button class="btn-secondary issue-treat" data-id="${i.id}">${t("iss_treat")}</button></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_water")}</h3>
@@ -1172,6 +1173,14 @@ async function renderFarmLog(el, siteId, cropName) {
     const delta = Number(prompt(t("log_restock_q")));
     if (!delta) return;
     await api(`/sites/${siteId}/stock/${b.dataset.id}/adjust`, { method: "POST", body: JSON.stringify({ delta }) });
+    renderFarmLog(el, siteId, cropName);
+  }));
+  el.querySelectorAll(".issue-treat").forEach((b) => b.addEventListener("click", async () => {
+    const treatment = (prompt(t("iss_treat_q")) || "").trim();
+    if (!treatment) return;
+    try {
+      await api(`/sites/${siteId}/issues/${b.dataset.id}/treat`, { method: "POST", body: JSON.stringify({ treatment }) });
+    } catch (err) { alert(err.message); }
     renderFarmLog(el, siteId, cropName);
   }));
   el.querySelector("#task-form").addEventListener("submit", async (e) => {
