@@ -1052,6 +1052,7 @@ async function renderFarmLog(el, siteId, cropName) {
         </form>
         ${list(growing, (b) => `<li><b>${escapeHtml(b.crop_name)}</b> × ${b.plants} · ${t("stage")[b.stage] || b.stage}
           · <span class="muted">${t("log_left").replace("{n}", b.days_left)}${b.plants_lost ? ` · ${t("loss_alive").replace("{p}", b.survival_percent)}` : ""}</span>
+          <button class="btn-secondary batch-loss" data-id="${b.id}">${t("loss_btn")}</button>
           <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
         ${done.length ? `<h4>${t("log_past")}</h4>${list(done, (b) => `<li>${escapeHtml(b.crop_name)} × ${b.plants}
           · ${b.harvested_kg} kg${b.grams_per_plant ? ` · <b>${t("log_gpp").replace("{g}", b.grams_per_plant)}</b>` : ""}</li>`)}` : ""}
@@ -1202,6 +1203,15 @@ async function renderFarmLog(el, siteId, cropName) {
   });
   el.querySelectorAll(".task-done").forEach((b) => b.addEventListener("click", async () => {
     await api(`/sites/${siteId}/tasks/${b.dataset.id}/complete`, { method: "POST" });
+    renderFarmLog(el, siteId, cropName);
+  }));
+  el.querySelectorAll(".batch-loss").forEach((b) => b.addEventListener("click", async () => {
+    const plants = Math.round(Number(prompt(t("loss_n"))));
+    if (!(plants > 0)) return;
+    const reason = (prompt(t("loss_why")) || "").trim() || null;
+    try {
+      await api(`/sites/${siteId}/batches/${b.dataset.id}/losses`, { method: "POST", body: JSON.stringify({ plants, reason }) });
+    } catch (err) { alert(err.message); }
     renderFarmLog(el, siteId, cropName);
   }));
   el.querySelectorAll(".batch-done").forEach((b) => b.addEventListener("click", async () => {
