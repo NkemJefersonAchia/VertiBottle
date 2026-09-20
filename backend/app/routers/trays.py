@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -68,5 +68,29 @@ def sow_tray(site_id: str, body: TrayIn, db: Session = Depends(get_db),
     db.add(tray)
     audit.log(db, user.username, "tray_sown", f"{site.name}: {body.seeds} {body.crop_name}",
               site.id)
+    db.commit()
+    return tray
+
+
+class GerminationIn(BaseModel):
+    """How many seeds have come up."""
+    germinated: int = Field(ge=0, le=100_000)
+
+
+def _tray_or_404(db: Session, site_id: str, tray_id: str, user: User) -> SeedTray:
+    """A tray sown at the site, or 404."""
+    get_site_or_404(db, site_id, user)
+    tray = db.get(SeedTray, tray_id)
+    if tray is None or tray.site_id != site_id:
+        raise HTTPException(404, "Tray not found")
+    return tray
+
+
+@router.post("/{tray_id}/germination", response_model=TrayOut)
+def count_germination(site_id: str, tray_id: str, body: GerminationIn,
+                      db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Record how many seeds came up. Counting again replaces the last count."""
+    tray = _tray_or_404(db, site_id, tray_id, user)
+    tray.germinated = body.germinated
     db.commit()
     return tray

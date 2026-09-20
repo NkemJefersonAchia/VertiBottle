@@ -78,3 +78,16 @@ def test_sowing_is_audited(client, school_op_token, admin_token, seeded_db):
     _sow(client, seeded_db, auth(school_op_token))
     assert _audited(client, admin_token, "tray_sown") == [
         "GSS Maroua Bottle Farm: 50 lettuce"]
+
+
+def _count(client, tray, headers, n):
+    """Record that n seeds came up."""
+    return client.post(f"{tray}/germination", json={"germinated": n}, headers=headers)
+
+
+def test_recount_replaces_the_count(client, school_op_token, seeded_db):
+    """Late seeds come up too, so the last count stands."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 30)
+    assert _count(client, tray, h, 40).json()["seedlings_left"] == 40
