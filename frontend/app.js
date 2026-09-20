@@ -1051,7 +1051,7 @@ async function renderFarmLog(el, siteId, cropName) {
           <button type="submit">${t("log_add")}</button>
         </form>
         ${list(growing, (b) => `<li><b>${escapeHtml(b.crop_name)}</b> × ${b.plants} · ${t("stage")[b.stage] || b.stage}
-          · <span class="muted">${t("log_left").replace("{n}", b.days_left)}</span>
+          · <span class="muted">${t("log_left").replace("{n}", b.days_left)}${b.plants_lost ? ` · ${t("loss_alive").replace("{p}", b.survival_percent)}` : ""}</span>
           <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
         ${done.length ? `<h4>${t("log_past")}</h4>${list(done, (b) => `<li>${escapeHtml(b.crop_name)} × ${b.plants}
           · ${b.harvested_kg} kg${b.grams_per_plant ? ` · <b>${t("log_gpp").replace("{g}", b.grams_per_plant)}</b>` : ""}</li>`)}` : ""}
