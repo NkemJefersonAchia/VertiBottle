@@ -108,3 +108,10 @@ def test_germination_rate(client, school_op_token, seeded_db):
     assert client.get(_url(seeded_db), headers=h).json()[0]["germination_percent"] is None
     assert _count(client, tray, h, 40).json()["germination_percent"] == 80.0
     assert _count(client, tray, h, 0).json()["germination_percent"] == 0
+
+
+def test_counting_is_audited(client, school_op_token, admin_token, seeded_db):
+    """A count leaves an audit entry."""
+    h = auth(school_op_token)
+    _count(client, _sow(client, seeded_db, h), h, 40)
+    assert _audited(client, admin_token, "tray_counted") == ["lettuce: 40 of 50 came up"]

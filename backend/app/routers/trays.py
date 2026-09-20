@@ -95,5 +95,7 @@ def count_germination(site_id: str, tray_id: str, body: GerminationIn,
     if body.germinated > tray.seeds:
         raise HTTPException(409, f"Only {tray.seeds} seeds were sown in this tray")
     tray.germinated = body.germinated
+    audit.log(db, user.username, "tray_counted",
+              f"{tray.crop_name}: {body.germinated} of {tray.seeds} came up", site_id)
     db.commit()
     return tray
