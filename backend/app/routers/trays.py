@@ -7,6 +7,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..database import get_db
 from ..models import SeedTray, User, utcnow
 from ..pagination import Page, paginate
@@ -65,5 +66,7 @@ def sow_tray(site_id: str, body: TrayIn, db: Session = Depends(get_db),
     site = get_site_or_404(db, site_id, user)
     tray = SeedTray(site_id=site.id, sown_by=user.id, **body.model_dump(exclude_none=True))
     db.add(tray)
+    audit.log(db, user.username, "tray_sown", f"{site.name}: {body.seeds} {body.crop_name}",
+              site.id)
     db.commit()
     return tray
