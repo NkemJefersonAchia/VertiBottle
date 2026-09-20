@@ -48,3 +48,13 @@ def test_trays_are_listed_newest_first(client, school_op_token, seeded_db):
     _sow(client, seeded_db, h, crop_name="okra", sown_on="2026-09-01T07:00:00Z")
     names = [x["crop_name"] for x in client.get(_url(seeded_db), headers=h).json()]
     assert names == ["basil", "okra"]
+
+
+def test_tray_list_is_paged(client, school_op_token, seeded_db):
+    """limit and offset walk the list without overlap."""
+    h = auth(school_op_token)
+    for day in (1, 2, 3):
+        _sow(client, seeded_db, h, crop_name=f"day {day}", sown_on=f"2026-09-0{day}T07:00:00Z")
+    first = client.get(f"{_url(seeded_db)}?limit=2", headers=h).json()
+    rest = client.get(f"{_url(seeded_db)}?limit=2&offset=2", headers=h).json()
+    assert [x["crop_name"] for x in first + rest] == ["day 3", "day 2", "day 1"]

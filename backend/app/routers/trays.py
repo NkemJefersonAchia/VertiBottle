@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import SeedTray, User
+from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -41,12 +42,12 @@ class TrayOut(BaseModel):
 
 
 @router.get("", response_model=list[TrayOut])
-def list_trays(site_id: str, db: Session = Depends(get_db),
-               user: User = Depends(current_user)):
+def list_trays(site_id: str, page: Page = Depends(paginate(100)),
+               db: Session = Depends(get_db), user: User = Depends(current_user)):
     """The site's trays, most recently sown first."""
     get_site_or_404(db, site_id, user)
-    return db.scalars(select(SeedTray).where(SeedTray.site_id == site_id)
-                      .order_by(SeedTray.sown_on.desc(), SeedTray.id)).all()
+    q = select(SeedTray).where(SeedTray.site_id == site_id)
+    return db.scalars(page.apply(q.order_by(SeedTray.sown_on.desc(), SeedTray.id))).all()
 
 
 @router.post("", response_model=TrayOut, status_code=201)
