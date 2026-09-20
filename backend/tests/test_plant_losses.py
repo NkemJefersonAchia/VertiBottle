@@ -66,3 +66,12 @@ def test_losses_are_listed_newest_first(client, school_op_token, seeded_db):
         client.post(f"{url}/losses", json={"plants": 1, "reason": reason}, headers=h)
     losses = client.get(f"{url}/losses", headers=h).json()
     assert [x["reason"] for x in losses] == ["goats", "root rot"]
+
+
+def test_other_organisations_cannot_touch_losses(client, school_op_token, other_org, seeded_db):
+    """Another organisation gets a 404 for the batch's losses."""
+    from tests.conftest import login
+    url = f"{_batch(client, seeded_db, auth(school_op_token))}/losses"
+    h = auth(login(client, "other_admin"))
+    assert client.get(url, headers=h).status_code == 404
+    assert client.post(url, json={"plants": 1}, headers=h).status_code == 404
