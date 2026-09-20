@@ -1,6 +1,7 @@
 """Tests for the seedling nursery."""
 
 from app.models import SeedTray, utcnow
+from tests.conftest import auth, get_site
 
 
 def test_seedlings_left():
@@ -16,3 +17,25 @@ def test_ready_on_counts_from_sowing():
     now = utcnow()
     tray = SeedTray(sown_on=now, days_to_transplant=10)
     assert (tray.ready_on - now).days == 10
+
+
+def _url(db, site="GSS Maroua"):
+    """The site's nursery address."""
+    return f"/api/v1/sites/{get_site(db, site).id}/trays"
+
+
+def _sow(client, db, headers, **extra):
+    """Sow 50 lettuce seeds and return the tray's address."""
+    res = client.post(_url(db), json={"crop_name": "lettuce", "seeds": 50, **extra},
+                      headers=headers)
+    assert res.status_code == 201, res.text
+    return f"{_url(db)}/{res.json()['id']}"
+
+
+def test_sow_a_tray(client, school_op_token, seeded_db):
+    """A new tray has not been counted, and nothing has been planted out."""
+    res = client.post(_url(seeded_db), json={"crop_name": "lettuce", "seeds": 50},
+                      headers=auth(school_op_token))
+    tray = res.json()
+    assert res.status_code == 201
+    assert (tray["germinated"], tray["transplanted"], tray["seedlings_left"]) == (None, 0, 0)

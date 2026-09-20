@@ -1,0 +1,50 @@
+"""Seedling nursery: trays sown, seeds that came up, and seedlings planted out."""
+
+from datetime import datetime
+
+from fastapi import APIRouter, Depends
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..models import SeedTray, User
+from ..security import current_user
+from ..tenancy import get_site_or_404
+
+router = APIRouter(prefix="/api/v1/sites/{site_id}/trays", tags=["nursery"])
+
+
+class TrayIn(BaseModel):
+    """A tray of seeds."""
+    crop_name: str = Field(min_length=1, max_length=64)
+    seeds: int = Field(ge=1, le=100_000)
+    days_to_transplant: int = Field(14, ge=1, le=180)
+    notes: str | None = Field(None, max_length=500)
+    # Sent when the entry was made offline and uploaded later.
+    sown_on: AwareDatetime | None = None
+
+
+class TrayOut(BaseModel):
+    """A tray and how its seedlings are doing."""
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    crop_name: str
+    seeds: int
+    sown_on: datetime
+    ready_on: datetime
+    germinated: int | None
+    transplanted: int
+    seedlings_left: int
+    closed_at: datetime | None
+    notes: str | None
+
+
+@router.post("", response_model=TrayOut, status_code=201)
+def sow_tray(site_id: str, body: TrayIn, db: Session = Depends(get_db),
+             user: User = Depends(current_user)):
+    """Record a tray of seeds sown in the nursery."""
+    site = get_site_or_404(db, site_id, user)
+    tray = SeedTray(site_id=site.id, sown_by=user.id, **body.model_dump(exclude_none=True))
+    db.add(tray)
+    db.commit()
+    return tray

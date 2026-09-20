@@ -49,6 +49,7 @@ from .routers import (
     sites,
     stock,
     tasks,
+    trays,
     ussd,
     water,
 )
@@ -111,6 +112,7 @@ app.include_router(reports.org_router)
 app.include_router(water.router)
 app.include_router(notes.router)
 app.include_router(issues.router)
+app.include_router(trays.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
