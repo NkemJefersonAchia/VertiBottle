@@ -118,6 +118,8 @@ def transplant(site_id: str, tray_id: str, body: TransplantIn, db: Session = Dep
                user: User = Depends(current_user)):
     """Plant seedlings out. They start a new batch, so losses and harvests follow from here."""
     tray = _tray_or_404(db, site_id, tray_id, user)
+    if tray.germinated is None:
+        raise HTTPException(409, "Count the seedlings in this tray first")
     if body.plants > tray.seedlings_left:
         raise HTTPException(409, f"Only {tray.seedlings_left} seedlings are left in this tray")
     batch = Batch(site_id=site_id, crop_name=tray.crop_name, **body.model_dump())

@@ -143,3 +143,10 @@ def test_cannot_transplant_more_than_are_left(client, school_op_token, seeded_db
     assert _transplant(client, tray, h, 15).status_code == 201
     assert _transplant(client, tray, h, 6).status_code == 409
     assert client.get(_url(seeded_db), headers=h).json()[0]["transplanted"] == 15
+
+
+def test_transplant_needs_a_count(client, school_op_token, seeded_db):
+    """A tray nobody has counted says so, rather than that it is empty."""
+    h = auth(school_op_token)
+    res = _transplant(client, _sow(client, seeded_db, h), h, 1)
+    assert res.status_code == 409 and "Count" in res.text
