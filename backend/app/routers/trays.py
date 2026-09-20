@@ -4,6 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -37,6 +38,15 @@ class TrayOut(BaseModel):
     seedlings_left: int
     closed_at: datetime | None
     notes: str | None
+
+
+@router.get("", response_model=list[TrayOut])
+def list_trays(site_id: str, db: Session = Depends(get_db),
+               user: User = Depends(current_user)):
+    """The site's trays, most recently sown first."""
+    get_site_or_404(db, site_id, user)
+    return db.scalars(select(SeedTray).where(SeedTray.site_id == site_id)
+                      .order_by(SeedTray.sown_on.desc(), SeedTray.id)).all()
 
 
 @router.post("", response_model=TrayOut, status_code=201)
