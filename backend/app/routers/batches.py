@@ -97,6 +97,7 @@ def _batch_or_404(db: Session, site_id: str, batch_id: str) -> Batch:
 @router.get("", response_model=list[BatchOut])
 def list_batches(site_id: str, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
+    """The site's batches, most recently planted first."""
     get_site_or_404(db, site_id, user)
     rows = db.scalars(select(Batch).where(Batch.site_id == site_id)
                       .order_by(Batch.planted_on.desc())).all()
@@ -106,6 +107,7 @@ def list_batches(site_id: str, db: Session = Depends(get_db),
 @router.post("", response_model=BatchOut, status_code=201)
 def create_batch(site_id: str, body: BatchIn, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
+    """Record a new planting."""
     site = get_site_or_404(db, site_id, user)
     batch = Batch(site_id=site.id, **body.model_dump(exclude={"planted_on"}),
                   planted_on=body.planted_on or utcnow())
@@ -119,6 +121,7 @@ def create_batch(site_id: str, body: BatchIn, db: Session = Depends(get_db),
 @router.patch("/{batch_id}", response_model=BatchOut)
 def update_batch(site_id: str, batch_id: str, body: BatchUpdate,
                  db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Change a batch's status, timing or notes."""
     get_site_or_404(db, site_id, user)
     batch = _batch_or_404(db, site_id, batch_id)
     for field, value in body.model_dump(exclude_none=True).items():
