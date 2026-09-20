@@ -395,6 +395,24 @@ class PlantLoss(Base):
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
+class SeedTray(Base):
+    """Seeds sown in the nursery, followed until the seedlings are planted out."""
+
+    __tablename__ = "seed_trays"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    crop_name: Mapped[str] = mapped_column(String(64))
+    seeds: Mapped[int] = mapped_column(Integer)
+    sown_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    days_to_transplant: Mapped[int] = mapped_column(Integer, default=14)
+    germinated: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = not counted
+    transplanted: Mapped[int] = mapped_column(Integer, default=0)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    sown_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Task(Base):
     """A recurring chore at a site: clean the reservoir every 14 days,
     calibrate the pH probe monthly..."""
