@@ -159,3 +159,12 @@ def test_empty_tray_closes(client, school_op_token, seeded_db):
     _count(client, tray, h, 20)
     assert _transplant(client, tray, h, 19).json()["tray"]["closed_at"] is None
     assert _transplant(client, tray, h, 1).json()["tray"]["closed_at"]
+
+
+def test_planting_out_is_audited(client, school_op_token, admin_token, seeded_db):
+    """Planting out leaves an audit entry."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 20)
+    _transplant(client, tray, h, 12)
+    assert _audited(client, admin_token, "tray_transplanted") == ["lettuce: 12 planted out"]

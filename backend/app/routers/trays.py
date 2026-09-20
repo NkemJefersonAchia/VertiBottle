@@ -124,6 +124,8 @@ def transplant(site_id: str, tray_id: str, body: TransplantIn, db: Session = Dep
         raise HTTPException(409, f"Only {tray.seedlings_left} seedlings are left in this tray")
     batch = Batch(site_id=site_id, crop_name=tray.crop_name, **body.model_dump())
     db.add(batch)
+    audit.log(db, user.username, "tray_transplanted",
+              f"{tray.crop_name}: {body.plants} planted out", site_id)
     tray.transplanted += body.plants
     if tray.seedlings_left == 0:
         tray.closed_at = utcnow()
