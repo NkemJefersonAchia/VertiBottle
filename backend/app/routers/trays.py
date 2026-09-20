@@ -125,5 +125,7 @@ def transplant(site_id: str, tray_id: str, body: TransplantIn, db: Session = Dep
     batch = Batch(site_id=site_id, crop_name=tray.crop_name, **body.model_dump())
     db.add(batch)
     tray.transplanted += body.plants
+    if tray.seedlings_left == 0:
+        tray.closed_at = utcnow()
     db.commit()
     return {"tray": tray, "batch_id": batch.id}

@@ -150,3 +150,12 @@ def test_transplant_needs_a_count(client, school_op_token, seeded_db):
     h = auth(school_op_token)
     res = _transplant(client, _sow(client, seeded_db, h), h, 1)
     assert res.status_code == 409 and "Count" in res.text
+
+
+def test_empty_tray_closes(client, school_op_token, seeded_db):
+    """Planting out the last seedling finishes the tray."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 20)
+    assert _transplant(client, tray, h, 19).json()["tray"]["closed_at"] is None
+    assert _transplant(client, tray, h, 1).json()["tray"]["closed_at"]
