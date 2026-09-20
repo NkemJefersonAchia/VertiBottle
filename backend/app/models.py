@@ -413,6 +413,11 @@ class SeedTray(Base):
     sown_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
     @property
+    def ready_on(self) -> datetime:
+        """The day the seedlings should be big enough to plant out."""
+        return ensure_utc(self.sown_on) + timedelta(days=self.days_to_transplant)
+
+    @property
     def seedlings_left(self) -> int:
         """Seedlings that came up and have not been planted out; 0 once the tray is closed."""
         return 0 if self.closed_at else (self.germinated or 0) - self.transplanted

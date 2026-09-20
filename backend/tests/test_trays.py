@@ -9,3 +9,10 @@ def test_seedlings_left():
     assert SeedTray(seeds=50, germinated=40, transplanted=15).seedlings_left == 25
     closed = SeedTray(seeds=50, germinated=40, transplanted=15, closed_at=utcnow())
     assert closed.seedlings_left == 0
+
+
+def test_ready_on_counts_from_sowing():
+    """A tray is ready its days_to_transplant after sowing."""
+    now = utcnow()
+    tray = SeedTray(sown_on=now, days_to_transplant=10)
+    assert (tray.ready_on - now).days == 10
