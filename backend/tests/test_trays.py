@@ -99,3 +99,12 @@ def test_cannot_count_more_than_were_sown(client, school_op_token, seeded_db):
     tray = _sow(client, seeded_db, h)
     assert _count(client, tray, h, 50).status_code == 200
     assert _count(client, tray, h, 51).status_code == 409
+
+
+def test_germination_rate(client, school_op_token, seeded_db):
+    """40 of 50 is 80%; a tray where nothing came up is 0%, not unknown."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    assert client.get(_url(seeded_db), headers=h).json()[0]["germination_percent"] is None
+    assert _count(client, tray, h, 40).json()["germination_percent"] == 80.0
+    assert _count(client, tray, h, 0).json()["germination_percent"] == 0

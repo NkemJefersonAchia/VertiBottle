@@ -44,6 +44,7 @@ class TrayOut(BaseModel):
     sown_on: datetime
     ready_on: datetime
     germinated: int | None
+    germination_percent: float | None
     transplanted: int
     seedlings_left: int
     closed_at: datetime | None

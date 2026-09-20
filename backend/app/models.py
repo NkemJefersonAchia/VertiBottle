@@ -418,6 +418,11 @@ class SeedTray(Base):
         return ensure_utc(self.sown_on) + timedelta(days=self.days_to_transplant)
 
     @property
+    def germination_percent(self) -> float | None:
+        """The share of seeds that came up, or None before they are counted."""
+        return None if self.germinated is None else round(self.germinated * 100 / self.seeds, 1)
+
+    @property
     def seedlings_left(self) -> int:
         """Seedlings that came up and have not been planted out; 0 once the tray is closed."""
         return 0 if self.closed_at else (self.germinated or 0) - self.transplanted
