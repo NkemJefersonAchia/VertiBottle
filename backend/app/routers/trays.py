@@ -1,14 +1,14 @@
 """Seedling nursery: trays sown, seeds that came up, and seedlings planted out."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import SeedTray, User
+from ..models import SeedTray, User, utcnow
 from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
@@ -24,6 +24,14 @@ class TrayIn(BaseModel):
     notes: str | None = Field(None, max_length=500)
     # Sent when the entry was made offline and uploaded later.
     sown_on: AwareDatetime | None = None
+
+    @field_validator("sown_on")
+    @classmethod
+    def _not_in_the_future(cls, value: datetime | None) -> datetime | None:
+        """Allow a little clock drift on the phone, but no more."""
+        if value is not None and value > utcnow() + timedelta(minutes=5):
+            raise ValueError("sown_on is in the future")
+        return value
 
 
 class TrayOut(BaseModel):

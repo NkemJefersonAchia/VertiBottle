@@ -58,3 +58,10 @@ def test_tray_list_is_paged(client, school_op_token, seeded_db):
     first = client.get(f"{_url(seeded_db)}?limit=2", headers=h).json()
     rest = client.get(f"{_url(seeded_db)}?limit=2&offset=2", headers=h).json()
     assert [x["crop_name"] for x in first + rest] == ["day 3", "day 2", "day 1"]
+
+
+def test_cannot_sow_in_the_future(client, school_op_token, seeded_db):
+    """A sowing date that has not come yet is a 422."""
+    res = client.post(_url(seeded_db), headers=auth(school_op_token),
+                      json={"crop_name": "lettuce", "seeds": 5, "sown_on": "2999-01-01T07:00:00Z"})
+    assert res.status_code == 422
