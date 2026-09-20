@@ -91,6 +91,8 @@ def count_germination(site_id: str, tray_id: str, body: GerminationIn,
                       db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Record how many seeds came up. Counting again replaces the last count."""
     tray = _tray_or_404(db, site_id, tray_id, user)
+    if body.germinated > tray.seeds:
+        raise HTTPException(409, f"Only {tray.seeds} seeds were sown in this tray")
     tray.germinated = body.germinated
     db.commit()
     return tray

@@ -91,3 +91,11 @@ def test_recount_replaces_the_count(client, school_op_token, seeded_db):
     tray = _sow(client, seeded_db, h)
     _count(client, tray, h, 30)
     assert _count(client, tray, h, 40).json()["seedlings_left"] == 40
+
+
+def test_cannot_count_more_than_were_sown(client, school_op_token, seeded_db):
+    """50 seeds cannot give 51 seedlings."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    assert _count(client, tray, h, 50).status_code == 200
+    assert _count(client, tray, h, 51).status_code == 409
