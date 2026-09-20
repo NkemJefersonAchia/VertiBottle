@@ -115,3 +115,31 @@ def test_counting_is_audited(client, school_op_token, admin_token, seeded_db):
     h = auth(school_op_token)
     _count(client, _sow(client, seeded_db, h), h, 40)
     assert _audited(client, admin_token, "tray_counted") == ["lettuce: 40 of 50 came up"]
+
+
+def _transplant(client, tray, headers, n, **extra):
+    """Plant n seedlings out."""
+    return client.post(f"{tray}/transplant", json={"plants": n, **extra}, headers=headers)
+
+
+def test_transplant_starts_a_batch(client, school_op_token, seeded_db):
+    """The seedlings leave the tray and show up as a growing batch."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 40)
+    out = _transplant(client, tray, h, 30, days_to_harvest=35).json()
+    assert (out["tray"]["transplanted"], out["tray"]["seedlings_left"]) == (30, 10)
+    batches = client.get(_url(seeded_db).replace("/trays", "/batches"), headers=h).json()
+    batch = next(b for b in batches if b["id"] == out["batch_id"])
+    assert (batch["crop_name"], batch["plants"], batch["days_to_harvest"], batch["status"]) == (
+        "lettuce", 30, 35, "growing")
+
+
+def test_cannot_transplant_more_than_are_left(client, school_op_token, seeded_db):
+    """Too many seedlings is a 409 and plants nothing."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 20)
+    assert _transplant(client, tray, h, 15).status_code == 201
+    assert _transplant(client, tray, h, 6).status_code == 409
+    assert client.get(_url(seeded_db), headers=h).json()[0]["transplanted"] == 15

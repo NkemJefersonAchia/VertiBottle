@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import SeedTray, User, utcnow
+from ..models import Batch, SeedTray, User, utcnow
 from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
@@ -99,3 +99,29 @@ def count_germination(site_id: str, tray_id: str, body: GerminationIn,
               f"{tray.crop_name}: {body.germinated} of {tray.seeds} came up", site_id)
     db.commit()
     return tray
+
+
+class TransplantIn(BaseModel):
+    """Seedlings to move from the tray to the bottles."""
+    plants: int = Field(ge=1, le=100_000)
+    days_to_harvest: int = Field(45, ge=1, le=730)
+
+
+class TransplantOut(BaseModel):
+    """The tray after planting out, and the batch it started."""
+    tray: TrayOut
+    batch_id: str
+
+
+@router.post("/{tray_id}/transplant", response_model=TransplantOut, status_code=201)
+def transplant(site_id: str, tray_id: str, body: TransplantIn, db: Session = Depends(get_db),
+               user: User = Depends(current_user)):
+    """Plant seedlings out. They start a new batch, so losses and harvests follow from here."""
+    tray = _tray_or_404(db, site_id, tray_id, user)
+    if body.plants > tray.seedlings_left:
+        raise HTTPException(409, f"Only {tray.seedlings_left} seedlings are left in this tray")
+    batch = Batch(site_id=site_id, crop_name=tray.crop_name, **body.model_dump())
+    db.add(batch)
+    tray.transplanted += body.plants
+    db.commit()
+    return {"tray": tray, "batch_id": batch.id}
