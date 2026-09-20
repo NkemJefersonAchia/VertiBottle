@@ -158,6 +158,12 @@ Pests, disease and deficiencies seen on the round, which no sensor can see.
 
 Open issues are counted in the daily digest.
 
+## Plant losses
+
+`GET · POST /sites/{id}/batches/{batch_id}/losses` (`{"plants": 4, "reason":
+"root rot"}`). A batch can only lose plants while it is growing, and never more
+than it has left. Batches report `plants_lost` and `survival_percent`.
+
 ## Handover notes
 
 `GET · POST /sites/{id}/notes` (`{"body": "…", "pinned": false}`), pinned

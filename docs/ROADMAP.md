@@ -160,3 +160,4 @@ Items are ticked as they land on `main`.
 ## Phase 20 — Plant health
 - [x] Pest and disease log per site, with treatments
 - [x] Open plant issues in the daily digest
+- [x] Plant losses and survival rate per batch
