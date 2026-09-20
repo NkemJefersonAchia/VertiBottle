@@ -412,6 +412,11 @@ class SeedTray(Base):
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     sown_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
+    @property
+    def seedlings_left(self) -> int:
+        """Seedlings that came up and have not been planted out; 0 once the tray is closed."""
+        return 0 if self.closed_at else (self.germinated or 0) - self.transplanted
+
 
 class Task(Base):
     """A recurring chore at a site: clean the reservoir every 14 days,
