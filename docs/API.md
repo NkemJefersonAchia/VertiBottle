@@ -158,6 +158,23 @@ Pests, disease and deficiencies seen on the round, which no sensor can see.
 
 Open issues are counted in the daily digest.
 
+## Nursery
+
+Trays of seeds, followed from sowing until the seedlings are planted out.
+
+- `GET /sites/{id}/trays`: most recently sown first; `active=true` leaves out closed ones
+- `POST /sites/{id}/trays`: `{"crop_name": "lettuce", "seeds": 50}`.
+  `days_to_transplant` (default 14), `notes` and `sown_on` are optional
+- `POST /sites/{id}/trays/{tray_id}/germination`: `{"germinated": 40}`, counting every
+  seed that came up, including seedlings already planted out
+- `POST /sites/{id}/trays/{tray_id}/transplant`: `{"plants": 30, "days_to_harvest": 45}`.
+  Starts a growing batch and returns the tray and the `batch_id`. The tray closes
+  when its last seedling is planted out
+- `POST /sites/{id}/trays/{tray_id}/discard`: closes a failed tray, keeping its counts
+- `GET /sites/{id}/trays/germination`: germination rate per crop, worst first
+
+Trays past their planting-out date are counted in the daily digest.
+
 ## Plant losses
 
 `GET · POST /sites/{id}/batches/{batch_id}/losses` (`{"plants": 4, "reason":
