@@ -6,12 +6,23 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import providers
-from .models import Alert, Channel, Harvest, PlantIssue, Role, Site, User, utcnow
+from .models import (
+    Alert,
+    Channel,
+    Harvest,
+    PlantIssue,
+    Role,
+    SeedTray,
+    Site,
+    User,
+    utcnow,
+)
 
 
 def build_digest(db: Session, organisation_id: str) -> str:
     """The daily summary text for an organisation: per active site, the last day's alerts, those
-    still open, kg harvested, and any open plant issues.
+    still open, kg harvested, any open plant issues and
+    any seed trays due for planting out.
     """
     since = utcnow() - timedelta(days=1)
     sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
@@ -30,6 +41,11 @@ def build_digest(db: Session, organisation_id: str) -> str:
             PlantIssue.site_id == site.id, PlantIssue.resolved_at.is_(None)))
         if issues:
             line += f", {issues} plant issue(s) open"
+        trays = db.scalars(select(SeedTray).where(SeedTray.site_id == site.id,
+                                                  SeedTray.closed_at.is_(None))).all()
+        due = sum(1 for tray in trays if tray.ready_on <= utcnow())
+        if due:
+            line += f", {due} seed tray(s) ready to plant out"
         lines.append(line)
     return "\n".join(lines)
 

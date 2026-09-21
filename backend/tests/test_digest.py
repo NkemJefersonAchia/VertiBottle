@@ -81,3 +81,18 @@ def test_digest_mentions_open_plant_issues(seeded_db):
     lines = digest.build_digest(seeded_db, sick.organisation_id).splitlines()
     assert next(x for x in lines if sick.name in x).endswith("1 plant issue(s) open")
     assert "plant issue" not in next(x for x in lines if well.name in x)
+
+
+def test_digest_mentions_trays_due_for_planting_out(seeded_db):
+    """A tray counts once its days are up, unless it has been closed."""
+    from datetime import timedelta
+
+    from app.models import SeedTray, utcnow
+    from tests.conftest import get_site
+    site, now = get_site(seeded_db, "GSS Maroua"), utcnow()
+    for age, closed in ((20, None), (3, None), (20, now)):
+        seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=10, closed_at=closed,
+                               days_to_transplant=14, sown_on=now - timedelta(days=age)))
+    seeded_db.commit()
+    lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
+    assert next(x for x in lines if site.name in x).endswith("1 seed tray(s) ready to plant out")
