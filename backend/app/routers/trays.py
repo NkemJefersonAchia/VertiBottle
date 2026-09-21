@@ -133,3 +133,13 @@ def transplant(site_id: str, tray_id: str, body: TransplantIn, db: Session = Dep
         tray.closed_at = utcnow()
     db.commit()
     return {"tray": tray, "batch_id": batch.id}
+
+
+@router.post("/{tray_id}/discard", response_model=TrayOut)
+def discard_tray(site_id: str, tray_id: str, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """Close a tray that failed or is no longer needed. Its counts are kept."""
+    tray = _tray_or_404(db, site_id, tray_id, user)
+    tray.closed_at = utcnow()
+    db.commit()
+    return tray

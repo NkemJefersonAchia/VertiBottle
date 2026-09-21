@@ -178,3 +178,13 @@ def test_recount_cannot_go_below_planted_out(client, school_op_token, seeded_db)
     _transplant(client, tray, h, 20)
     assert _count(client, tray, h, 19).status_code == 409
     assert _count(client, tray, h, 25).json()["seedlings_left"] == 5
+
+
+def test_discard_keeps_the_counts(client, school_op_token, seeded_db):
+    """A discarded tray has nothing left to plant, but its germination rate stays."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 10)
+    out = client.post(f"{tray}/discard", headers=h).json()
+    assert out["closed_at"]
+    assert (out["seedlings_left"], out["germination_percent"]) == (0, 20.0)
