@@ -63,3 +63,13 @@ def test_picked_produce_is_not_forecast_again(seeded_db):
     _batch(seeded_db, site, plants=100, kg=4, status="growing", age=20)
     _batch(seeded_db, site, plants=100, kg=12, status="growing", age=10)
     assert [f.expected_kg for f in yields.forecast(seeded_db, site)] == [6.0, 0]
+
+
+def test_forecast_falls_back_to_other_sites(seeded_db):
+    """A crop new to the site uses the network's yield until the site has its own."""
+    site, other = get_site(seeded_db, "GSS Maroua"), get_site(seeded_db, "Makabay")
+    _batch(seeded_db, other, plants=100, kg=5)
+    _batch(seeded_db, site, plants=100, status="growing")
+    assert yields.forecast(seeded_db, site)[0].expected_kg == 5.0
+    _batch(seeded_db, site, plants=100, kg=10)
+    assert yields.forecast(seeded_db, site)[0].expected_kg == 10.0

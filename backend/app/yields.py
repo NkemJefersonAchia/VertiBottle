@@ -47,15 +47,21 @@ class Forecast:
 
 
 def forecast(db: Session, site: Site) -> list[Forecast]:
-    """The site's growing batches, soonest harvest first, at the crop's usual yield here."""
-    here = grams_per_plant(db, [site.id])
+    """The site's growing batches, soonest harvest first, at the crop's usual yield.
+
+    The yield comes from this site when it has grown the crop before, otherwise from the
+    organisation's other sites.
+    """
+    network = db.scalars(select(Site.id).where(
+        Site.organisation_id == site.organisation_id)).all()
+    usual = grams_per_plant(db, list(network)) | grams_per_plant(db, [site.id])
     batches = db.scalars(select(Batch).where(Batch.site_id == site.id,
                                              Batch.status == "growing")).all()
     out = []
     for b in batches:
         alive = b.plants - (db.scalar(select(func.sum(PlantLoss.plants))
                                       .where(PlantLoss.batch_id == b.id)) or 0)
-        grams = here.get(crop_key(b.crop_name))
+        grams = usual.get(crop_key(b.crop_name))
         picked = db.scalar(select(func.sum(Harvest.quantity_kg))
                            .where(Harvest.batch_id == b.id)) or 0
         out.append(Forecast(
