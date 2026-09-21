@@ -207,3 +207,13 @@ def test_discarding_is_audited(client, school_op_token, admin_token, seeded_db):
     _count(client, tray, h, 10)
     client.post(f"{tray}/discard", headers=h)
     assert _audited(client, admin_token, "tray_discarded") == ["lettuce: 10 seedlings left"]
+
+
+def test_active_filter_leaves_out_closed_trays(client, school_op_token, seeded_db):
+    """active=true lists only the trays still in the nursery."""
+    h = auth(school_op_token)
+    client.post(f"{_sow(client, seeded_db, h)}/discard", headers=h)
+    _sow(client, seeded_db, h, crop_name="basil")
+    active = client.get(f"{_url(seeded_db)}?active=true", headers=h).json()
+    assert [x["crop_name"] for x in active] == ["basil"]
+    assert len(client.get(_url(seeded_db), headers=h).json()) == 2

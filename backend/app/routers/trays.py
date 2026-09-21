@@ -52,11 +52,13 @@ class TrayOut(BaseModel):
 
 
 @router.get("", response_model=list[TrayOut])
-def list_trays(site_id: str, page: Page = Depends(paginate(100)),
+def list_trays(site_id: str, active: bool = False, page: Page = Depends(paginate(100)),
                db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """The site's trays, most recently sown first."""
+    """The site's trays, most recently sown first. `active=true` leaves out closed ones."""
     get_site_or_404(db, site_id, user)
     q = select(SeedTray).where(SeedTray.site_id == site_id)
+    if active:
+        q = q.where(SeedTray.closed_at.is_(None))
     return db.scalars(page.apply(q.order_by(SeedTray.sown_on.desc(), SeedTray.id))).all()
 
 
