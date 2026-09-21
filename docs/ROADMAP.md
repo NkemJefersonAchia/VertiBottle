@@ -161,3 +161,10 @@ Items are ticked as they land on `main`.
 - [x] Pest and disease log per site, with treatments
 - [x] Open plant issues in the daily digest
 - [x] Plant losses and survival rate per batch
+
+
+## Phase 21 — Nursery
+- [x] Seed trays with germination counts
+- [x] Planting out seedlings into a batch
+- [x] Germination rate per crop
+- [x] Trays due for planting out in the daily digest
