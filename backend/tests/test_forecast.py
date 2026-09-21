@@ -54,3 +54,12 @@ def test_forecast_uses_the_plants_still_alive(seeded_db):
     growing = _batch(seeded_db, site, plants=100, lost=10, status="growing")
     (f,) = yields.forecast(seeded_db, site)
     assert (f.batch_id, f.plants_alive, f.expected_kg) == (growing.id, 90, 9.0)
+
+
+def test_picked_produce_is_not_forecast_again(seeded_db):
+    """A batch half picked has the rest to come; one that beat its forecast has nothing."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _batch(seeded_db, site, plants=100, kg=10)
+    _batch(seeded_db, site, plants=100, kg=4, status="growing", age=20)
+    _batch(seeded_db, site, plants=100, kg=12, status="growing", age=10)
+    assert [f.expected_kg for f in yields.forecast(seeded_db, site)] == [6.0, 0]

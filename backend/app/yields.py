@@ -56,8 +56,10 @@ def forecast(db: Session, site: Site) -> list[Forecast]:
         alive = b.plants - (db.scalar(select(func.sum(PlantLoss.plants))
                                       .where(PlantLoss.batch_id == b.id)) or 0)
         grams = here.get(crop_key(b.crop_name))
+        picked = db.scalar(select(func.sum(Harvest.quantity_kg))
+                           .where(Harvest.batch_id == b.id)) or 0
         out.append(Forecast(
             batch_id=b.id, crop_name=b.crop_name, expected_on=b.expected_harvest,
             plants_alive=alive, grams_per_plant=None if grams is None else round(grams, 1),
-            expected_kg=None if grams is None else round(alive * grams / 1000, 2)))
+            expected_kg=None if grams is None else round(max(alive * grams / 1000 - picked, 0), 2)))
     return sorted(out, key=lambda f: f.expected_on)
