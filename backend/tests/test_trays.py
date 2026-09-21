@@ -198,3 +198,12 @@ def test_closed_tray_is_final(client, school_op_token, seeded_db):
     assert _count(client, tray, h, 10).status_code == 409
     assert _transplant(client, tray, h, 1).status_code == 409
     assert client.post(f"{tray}/discard", headers=h).status_code == 409
+
+
+def test_discarding_is_audited(client, school_op_token, admin_token, seeded_db):
+    """The audit entry says how many seedlings were thrown away."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 10)
+    client.post(f"{tray}/discard", headers=h)
+    assert _audited(client, admin_token, "tray_discarded") == ["lettuce: 10 seedlings left"]

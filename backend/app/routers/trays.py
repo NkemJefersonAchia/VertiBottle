@@ -142,6 +142,8 @@ def discard_tray(site_id: str, tray_id: str, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
     """Close a tray that failed or is no longer needed. Its counts are kept."""
     tray = _open_tray(db, site_id, tray_id, user)
+    audit.log(db, user.username, "tray_discarded",
+              f"{tray.crop_name}: {tray.seedlings_left} seedlings left", site_id)
     tray.closed_at = utcnow()
     db.commit()
     return tray
