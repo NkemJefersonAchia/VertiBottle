@@ -1116,6 +1116,7 @@ async function renderFarmLog(el, siteId, cropName) {
         <form id="harvest-form" class="log-form">
           <label>${t("log_crop")} <input name="crop_name" required value="${escapeHtml(cropName)}"></label>
           <label>${t("log_kg")} <input name="quantity_kg" type="number" step="0.1" min="0.1" required></label>
+          ${growing.length ? `<select name="batch_id" aria-label="${t("hv_batch")}"><option value="">${t("hv_none")}</option>${growing.map((b) => `<option value="${b.id}">${escapeHtml(t("hv_opt").replace("{c}", () => b.crop_name).replace("{n}", b.plants).replace("{d}", fmtDateTime(b.planted_on)))}</option>`).join("")}</select>` : ""}
           <button type="submit">${t("log_add")}</button>
         </form>
         ${list(harvests, (h) => `<li>${fmtDateTime(h.harvested_on)} · ${escapeHtml(h.crop_name)} · <b>${h.quantity_kg} kg</b></li>`)}
@@ -1160,6 +1161,7 @@ async function renderFarmLog(el, siteId, cropName) {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.target));
       body[numeric] = Number(body[numeric]);
+      if (!body.batch_id) delete body.batch_id;
       try {
         await api(`/sites/${siteId}/${path}`, { method: "POST", body: JSON.stringify(body) });
         renderFarmLog(el, siteId, cropName);
