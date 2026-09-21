@@ -45,3 +45,12 @@ def test_only_weighed_finished_batches_count(seeded_db):
     _batch(seeded_db, site)
     _batch(seeded_db, site, kg=1, status="growing")
     assert yields.grams_per_plant(seeded_db, [site.id]) == {}
+
+
+def test_forecast_uses_the_plants_still_alive(seeded_db):
+    """90 living plants at 100 g each should give 9 kg."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _batch(seeded_db, site, plants=100, kg=10)
+    growing = _batch(seeded_db, site, plants=100, lost=10, status="growing")
+    (f,) = yields.forecast(seeded_db, site)
+    assert (f.batch_id, f.plants_alive, f.expected_kg) == (growing.id, 90, 9.0)

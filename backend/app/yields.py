@@ -1,9 +1,12 @@
 """Expected yields, from what finished batches actually gave."""
 
+from dataclasses import dataclass
+from datetime import datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Batch, Harvest, PlantLoss
+from .models import Batch, Harvest, PlantLoss, Site
 
 
 def crop_key(name: str) -> str:
@@ -30,3 +33,31 @@ def grams_per_plant(db: Session, site_ids: list[str]) -> dict[str, float]:
         grams, alive = totals.get(crop_key(crop), (0.0, 0))
         totals[crop_key(crop)] = (grams + weight * 1000, alive + plants - (dead or 0))
     return {crop: grams / alive for crop, (grams, alive) in totals.items() if alive}
+
+
+@dataclass
+class Forecast:
+    """What a growing batch should still give, and when."""
+    batch_id: str
+    crop_name: str
+    expected_on: datetime
+    plants_alive: int
+    grams_per_plant: float | None  # None when no batch of this crop has been weighed yet
+    expected_kg: float | None
+
+
+def forecast(db: Session, site: Site) -> list[Forecast]:
+    """The site's growing batches, soonest harvest first, at the crop's usual yield here."""
+    here = grams_per_plant(db, [site.id])
+    batches = db.scalars(select(Batch).where(Batch.site_id == site.id,
+                                             Batch.status == "growing")).all()
+    out = []
+    for b in batches:
+        alive = b.plants - (db.scalar(select(func.sum(PlantLoss.plants))
+                                      .where(PlantLoss.batch_id == b.id)) or 0)
+        grams = here.get(crop_key(b.crop_name))
+        out.append(Forecast(
+            batch_id=b.id, crop_name=b.crop_name, expected_on=b.expected_harvest,
+            plants_alive=alive, grams_per_plant=None if grams is None else round(grams, 1),
+            expected_kg=None if grams is None else round(alive * grams / 1000, 2)))
+    return sorted(out, key=lambda f: f.expected_on)
