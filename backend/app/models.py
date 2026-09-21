@@ -573,6 +573,11 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
+    @property
+    def overdue(self) -> bool:
+        """Still open after the day it was due."""
+        return self.status == "open" and self.due_on < utcnow().date()
+
 
 class Cost(Base):
     """Money spent on a site (XAF)."""
