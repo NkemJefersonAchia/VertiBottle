@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
@@ -73,6 +73,31 @@ def sow_tray(site_id: str, body: TrayIn, db: Session = Depends(get_db),
               site.id)
     db.commit()
     return tray
+
+
+class CropGermination(BaseModel):
+    """How well one crop's seeds come up at the site."""
+    crop_name: str
+    trays: int
+    seeds: int
+    germinated: int
+    germination_percent: float
+
+
+@router.get("/germination", response_model=list[CropGermination])
+def germination_by_crop(site_id: str, db: Session = Depends(get_db),
+                        user: User = Depends(current_user)):
+    """Germination per crop over every counted tray, worst first, to spot bad seed."""
+    get_site_or_404(db, site_id, user)
+    rows = db.execute(
+        select(SeedTray.crop_name, func.count(SeedTray.id), func.sum(SeedTray.seeds),
+               func.sum(SeedTray.germinated))
+        .where(SeedTray.site_id == site_id, SeedTray.germinated.is_not(None))
+        .group_by(SeedTray.crop_name)).all()
+    out = [CropGermination(crop_name=crop, trays=trays, seeds=seeds, germinated=up,
+                           germination_percent=round(up * 100 / seeds, 1))
+           for crop, trays, seeds, up in rows]
+    return sorted(out, key=lambda c: (c.germination_percent, c.crop_name))
 
 
 class GerminationIn(BaseModel):

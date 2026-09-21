@@ -217,3 +217,14 @@ def test_active_filter_leaves_out_closed_trays(client, school_op_token, seeded_d
     active = client.get(f"{_url(seeded_db)}?active=true", headers=h).json()
     assert [x["crop_name"] for x in active] == ["basil"]
     assert len(client.get(_url(seeded_db), headers=h).json()) == 2
+
+
+def test_germination_by_crop(client, school_op_token, seeded_db):
+    """Trays of a crop are added together, uncounted trays are left out, worst crop first."""
+    h = auth(school_op_token)
+    for crop, seeds, up in (("basil", 10, 9), ("okra", 100, 40), ("okra", 100, 60)):
+        _count(client, _sow(client, seeded_db, h, crop_name=crop, seeds=seeds), h, up)
+    _sow(client, seeded_db, h, crop_name="okra")
+    rows = client.get(f"{_url(seeded_db)}/germination", headers=h).json()
+    assert [(r["crop_name"], r["trays"], r["germination_percent"]) for r in rows] == [
+        ("okra", 2, 50.0), ("basil", 1, 90.0)]
