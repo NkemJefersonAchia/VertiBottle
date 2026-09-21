@@ -1019,7 +1019,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1029,6 +1029,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/water`),
     api(`/sites/${siteId}/water/summary?days=30`),
     api(`/sites/${siteId}/issues?active=true`),
+    api(`/sites/${siteId}/trays?active=true`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1049,6 +1050,17 @@ async function renderFarmLog(el, siteId, cropName) {
         ${list(tasks, (k) => `<li class="${k.overdue ? "task-overdue" : ""}"><b>${escapeHtml(k.title)}</b>
           · <span class="muted">${k.overdue ? t("log_overdue") : t("log_due_on").replace("{d}", fmtDateTime(k.due_on))}</span>
           <button class="btn-secondary task-done" data-id="${k.id}">${t("log_done")}</button></li>`)}
+      </div>
+      <div class="log-card">
+        <h3>${t("nur_title")}</h3>
+        <form id="tray-form" class="log-form">
+          <label>${t("log_crop")} <input name="crop_name" required maxlength="64" value="${escapeHtml(cropName)}"></label>
+          <label>${t("nur_seeds")} <input name="seeds" type="number" min="1" required></label>
+          <label>${t("nur_days")} <input name="days_to_transplant" type="number" min="1" max="180" value="14" required></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(trays, (s) => `<li><b>${escapeHtml(s.crop_name)}</b> · ${t("nur_n").replace("{n}", s.seeds)}${s.germinated == null ? "" : ` · ${t("nur_up").replace("{p}", s.germination_percent)} · ${t("nur_left").replace("{n}", s.seedlings_left)}`}
+          <span class="muted">${new Date(s.ready_on) <= new Date() ? `<b>${t("nur_ready")}</b>` : t("nur_due").replace("{d}", fmtDateTime(s.ready_on))}</span></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_batches")}</h3>
@@ -1171,6 +1183,7 @@ async function renderFarmLog(el, siteId, cropName) {
   });
   money2("#sale-form", "sales", ["quantity_kg", "amount"]);
   money2("#cost-form", "costs", ["amount"]);
+  money2("#tray-form", "trays", ["seeds", "days_to_transplant"]);
   money2("#issue-form", "issues", ["severity", "plants_affected"]);
   el.querySelector("#stock-form").addEventListener("submit", async (e) => {
     e.preventDefault();
