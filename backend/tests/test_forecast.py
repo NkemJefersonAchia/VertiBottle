@@ -29,3 +29,11 @@ def test_yield_is_per_surviving_plant(seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     _batch(seeded_db, site, plants=100, lost=20, kg=8)
     assert yields.grams_per_plant(seeded_db, [site.id]) == {"lettuce": pytest.approx(100)}
+
+
+def test_yield_is_weighted_by_plants(seeded_db):
+    """Two batches are added up, not averaged; the crop's spelling does not split them."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _batch(seeded_db, site, crop="Lettuce ", plants=300, kg=30)
+    _batch(seeded_db, site, crop="lettuce", plants=100, kg=2)
+    assert yields.grams_per_plant(seeded_db, [site.id]) == {"lettuce": pytest.approx(80)}
