@@ -6,7 +6,7 @@ import pytest
 
 from app import yields
 from app.models import Batch, Harvest, PlantLoss, utcnow
-from tests.conftest import get_site
+from tests.conftest import auth, get_site
 
 
 def _batch(db, site, crop="lettuce", plants=100, kg=None, lost=0, age=10, days=45,
@@ -73,3 +73,14 @@ def test_forecast_falls_back_to_other_sites(seeded_db):
     assert yields.forecast(seeded_db, site)[0].expected_kg == 5.0
     _batch(seeded_db, site, plants=100, kg=10)
     assert yields.forecast(seeded_db, site)[0].expected_kg == 10.0
+
+
+def test_forecast_endpoint(client, school_op_token, seeded_db):
+    """Batches come soonest first, with no weight for a crop nobody has weighed."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _batch(seeded_db, site, plants=100, kg=10)
+    _batch(seeded_db, site, plants=50, status="growing", age=5)
+    _batch(seeded_db, site, crop="okra", plants=50, status="growing", age=30)
+    rows = client.get(f"/api/v1/sites/{site.id}/batches/forecast",
+                      headers=auth(school_op_token)).json()
+    assert [(r["crop_name"], r["expected_kg"]) for r in rows] == [("okra", None), ("lettuce", 5.0)]

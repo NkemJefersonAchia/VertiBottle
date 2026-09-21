@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import audit
+from .. import audit, yields
 from ..database import get_db
 from ..models import Batch, Harvest, PlantLoss, User, ensure_utc, utcnow
 from ..security import current_user
@@ -102,6 +102,24 @@ def list_batches(site_id: str, db: Session = Depends(get_db),
     rows = db.scalars(select(Batch).where(Batch.site_id == site_id)
                       .order_by(Batch.planted_on.desc())).all()
     return [_out(db, b) for b in rows]
+
+
+class ForecastOut(BaseModel):
+    """What a growing batch should still give. Null when the crop has no weighed harvest yet."""
+    model_config = ConfigDict(from_attributes=True)
+    batch_id: str
+    crop_name: str
+    expected_on: datetime
+    plants_alive: int
+    grams_per_plant: float | None
+    expected_kg: float | None
+
+
+@router.get("/forecast", response_model=list[ForecastOut])
+def harvest_forecast(site_id: str, db: Session = Depends(get_db),
+                     user: User = Depends(current_user)):
+    """What the growing batches should give, soonest first."""
+    return yields.forecast(db, get_site_or_404(db, site_id, user))
 
 
 @router.post("", response_model=BatchOut, status_code=201)
