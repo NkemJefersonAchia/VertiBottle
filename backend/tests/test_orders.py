@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from app.models import Order, utcnow
+from tests.conftest import auth, get_site
 
 
 def test_overdue_starts_the_day_after():
@@ -11,3 +12,27 @@ def test_overdue_starts_the_day_after():
     assert not Order(status="open", due_on=today).overdue
     assert Order(status="open", due_on=today - timedelta(days=1)).overdue
     assert not Order(status="delivered", due_on=today - timedelta(days=1)).overdue
+
+
+def _url(db, site="GSS Maroua"):
+    """The site's orders address."""
+    return f"/api/v1/sites/{get_site(db, site).id}/orders"
+
+
+def _order(client, db, headers, days=7, **extra):
+    """Order 5 kg of lettuce due in some days; returns the order's address."""
+    body = {"buyer": "Hotel Sahel", "crop_name": "lettuce", "quantity_kg": 5, "amount": 10000,
+            "due_on": str(utcnow().date() + timedelta(days=days)), **extra}
+    res = client.post(_url(db), json=body, headers=headers)
+    assert res.status_code == 201, res.text
+    return f"{_url(db)}/{res.json()['id']}"
+
+
+def test_take_an_order(client, school_op_token, seeded_db):
+    """A new order is open."""
+    body = {"buyer": "Hotel Sahel", "crop_name": "lettuce", "quantity_kg": 5, "amount": 10000,
+            "due_on": "2099-01-31"}
+    res = client.post(_url(seeded_db), json=body, headers=auth(school_op_token))
+    assert res.status_code == 201
+    order = res.json()
+    assert (order["status"], order["due_on"], order["overdue"]) == ("open", "2099-01-31", False)
