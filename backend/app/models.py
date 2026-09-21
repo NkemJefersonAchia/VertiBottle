@@ -10,10 +10,11 @@ for nothing. docs/ARCHITECTURE.md records this and the other divergences.
 
 import enum
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -551,6 +552,25 @@ class Sale(Base):
     amount: Mapped[int] = mapped_column(Integer)
     buyer: Mapped[str | None] = mapped_column(String(120), nullable=True)
     sold_on: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
+class Order(Base):
+    """Produce a customer has asked for by a date. Delivering it records a sale."""
+
+    __tablename__ = "orders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    buyer: Mapped[str] = mapped_column(String(120))
+    crop_name: Mapped[str] = mapped_column(String(64))
+    quantity_kg: Mapped[float] = mapped_column(Float)
+    amount: Mapped[int] = mapped_column(Integer)  # agreed price for the whole order, XAF
+    due_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open|delivered|cancelled
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
