@@ -158,6 +158,14 @@ Pests, disease and deficiencies seen on the round, which no sensor can see.
 
 Open issues are counted in the daily digest.
 
+## Harvest forecast
+
+`GET /sites/{id}/batches/forecast`: what each growing batch should still give,
+soonest first. It multiplies the plants still alive by the crop's usual yield and
+takes off what has been picked. The usual yield comes from harvested batches at
+the site, or from the organisation's other sites if the crop is new there.
+`expected_kg` is null until a harvest of that crop has been logged against a batch.
+
 ## Nursery
 
 Trays of seeds, followed from sowing until the seedlings are planted out.
