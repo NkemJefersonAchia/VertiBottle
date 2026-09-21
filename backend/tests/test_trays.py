@@ -228,3 +228,12 @@ def test_germination_by_crop(client, school_op_token, seeded_db):
     rows = client.get(f"{_url(seeded_db)}/germination", headers=h).json()
     assert [(r["crop_name"], r["trays"], r["germination_percent"]) for r in rows] == [
         ("okra", 2, 50.0), ("basil", 1, 90.0)]
+
+
+def test_other_organisation_sees_no_trays(client, school_op_token, other_org, seeded_db):
+    """Another organisation's staff get a 404 for reading and for changing a tray."""
+    from tests.conftest import login
+    tray = _sow(client, seeded_db, auth(school_op_token))
+    other = auth(login(client, "other_admin"))
+    assert client.get(_url(seeded_db), headers=other).status_code == 404
+    assert _count(client, tray, other, 10).status_code == 404
