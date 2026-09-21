@@ -297,12 +297,12 @@ function errorText(detail) {
    time it was made, so a harvest logged at 7:00 is not dated 16:00. */
 
 const OUTBOX_KEY = "vb_outbox";
-const QUEUEABLE = { harvests: "harvested_on", dosings: "dosed_at", water: "topped_on", issues: "found_at", notes: null };
+const QUEUEABLE = { harvests: "harvested_on", dosings: "dosed_at", water: "topped_on", issues: "found_at", trays: "sown_on", notes: null };
 
 /** Entries waiting to be sent, oldest first. */
 function outbox() { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); }
 
-/** The farm-log kind a request belongs to if it may be saved offline (a POST to harvests, dosings, water, issues or notes), else null. */
+/** The farm-log kind a request belongs to if it may be saved offline (a POST to harvests, dosings, water, issues, trays or notes), else null. */
 function queueable(path, options) {
   if ((options.method || "GET") !== "POST") return null;
   const m = path.match(/^\/sites\/[^/]+\/(\w+)$/);
