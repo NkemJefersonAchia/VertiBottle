@@ -37,3 +37,11 @@ def test_yield_is_weighted_by_plants(seeded_db):
     _batch(seeded_db, site, crop="Lettuce ", plants=300, kg=30)
     _batch(seeded_db, site, crop="lettuce", plants=100, kg=2)
     assert yields.grams_per_plant(seeded_db, [site.id]) == {"lettuce": pytest.approx(80)}
+
+
+def test_only_weighed_finished_batches_count(seeded_db):
+    """A batch still being picked, or never weighed, says nothing about the final yield."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _batch(seeded_db, site)
+    _batch(seeded_db, site, kg=1, status="growing")
+    assert yields.grams_per_plant(seeded_db, [site.id]) == {}
