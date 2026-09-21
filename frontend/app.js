@@ -1060,7 +1060,8 @@ async function renderFarmLog(el, siteId, cropName) {
           <button type="submit">${t("log_add")}</button>
         </form>
         ${list(trays, (s) => `<li><b>${escapeHtml(s.crop_name)}</b> · ${t("nur_n").replace("{n}", s.seeds)}${s.germinated == null ? "" : ` · ${t("nur_up").replace("{p}", s.germination_percent)} · ${t("nur_left").replace("{n}", s.seedlings_left)}`}
-          <span class="muted">${new Date(s.ready_on) <= new Date() ? `<b>${t("nur_ready")}</b>` : t("nur_due").replace("{d}", fmtDateTime(s.ready_on))}</span></li>`)}
+          <span class="muted">${new Date(s.ready_on) <= new Date() ? `<b>${t("nur_ready")}</b>` : t("nur_due").replace("{d}", fmtDateTime(s.ready_on))}</span>
+          <button class="btn-secondary tray-count" data-id="${s.id}">${t("nur_count")}</button></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_batches")}</h3>
@@ -1199,6 +1200,16 @@ async function renderFarmLog(el, siteId, cropName) {
     if (!delta) return;
     await api(`/sites/${siteId}/stock/${b.dataset.id}/adjust`, { method: "POST", body: JSON.stringify({ delta }) });
     renderFarmLog(el, siteId, cropName);
+  }));
+  const trayAction = async (id, action, body) => {
+    try {
+      await api(`/sites/${siteId}/trays/${id}/${action}`, { method: "POST", body: JSON.stringify(body || {}) });
+    } catch (err) { alert(err.message); }
+    renderFarmLog(el, siteId, cropName);
+  };
+  el.querySelectorAll(".tray-count").forEach((b) => b.addEventListener("click", () => {
+    const answer = (prompt(t("nur_count_q")) || "").trim();  // 0 is a real answer: nothing came up
+    if (/^\d+$/.test(answer)) trayAction(b.dataset.id, "germination", { germinated: Number(answer) });
   }));
   el.querySelectorAll(".issue-treat").forEach((b) => b.addEventListener("click", async () => {
     const treatment = (prompt(t("iss_treat_q")) || "").trim();
