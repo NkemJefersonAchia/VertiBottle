@@ -78,12 +78,14 @@ class GerminationIn(BaseModel):
     germinated: int = Field(ge=0, le=100_000)
 
 
-def _tray_or_404(db: Session, site_id: str, tray_id: str, user: User) -> SeedTray:
-    """A tray sown at the site, or 404."""
+def _open_tray(db: Session, site_id: str, tray_id: str, user: User) -> SeedTray:
+    """A tray still in the nursery: 404 if it is not at the site, 409 if it is closed."""
     get_site_or_404(db, site_id, user)
     tray = db.get(SeedTray, tray_id)
     if tray is None or tray.site_id != site_id:
         raise HTTPException(404, "Tray not found")
+    if tray.closed_at is not None:
+        raise HTTPException(409, "This tray is closed")
     return tray
 
 
@@ -91,7 +93,7 @@ def _tray_or_404(db: Session, site_id: str, tray_id: str, user: User) -> SeedTra
 def count_germination(site_id: str, tray_id: str, body: GerminationIn,
                       db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Record how many seeds came up. Counting again replaces the last count."""
-    tray = _tray_or_404(db, site_id, tray_id, user)
+    tray = _open_tray(db, site_id, tray_id, user)
     if body.germinated > tray.seeds:
         raise HTTPException(409, f"Only {tray.seeds} seeds were sown in this tray")
     if body.germinated < tray.transplanted:
@@ -119,7 +121,7 @@ class TransplantOut(BaseModel):
 def transplant(site_id: str, tray_id: str, body: TransplantIn, db: Session = Depends(get_db),
                user: User = Depends(current_user)):
     """Plant seedlings out. They start a new batch, so losses and harvests follow from here."""
-    tray = _tray_or_404(db, site_id, tray_id, user)
+    tray = _open_tray(db, site_id, tray_id, user)
     if tray.germinated is None:
         raise HTTPException(409, "Count the seedlings in this tray first")
     if body.plants > tray.seedlings_left:
@@ -139,7 +141,7 @@ def transplant(site_id: str, tray_id: str, body: TransplantIn, db: Session = Dep
 def discard_tray(site_id: str, tray_id: str, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
     """Close a tray that failed or is no longer needed. Its counts are kept."""
-    tray = _tray_or_404(db, site_id, tray_id, user)
+    tray = _open_tray(db, site_id, tray_id, user)
     tray.closed_at = utcnow()
     db.commit()
     return tray

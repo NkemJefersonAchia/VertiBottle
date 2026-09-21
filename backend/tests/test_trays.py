@@ -188,3 +188,13 @@ def test_discard_keeps_the_counts(client, school_op_token, seeded_db):
     out = client.post(f"{tray}/discard", headers=h).json()
     assert out["closed_at"]
     assert (out["seedlings_left"], out["germination_percent"]) == (0, 20.0)
+
+
+def test_closed_tray_is_final(client, school_op_token, seeded_db):
+    """A closed tray cannot be counted, planted out or discarded again."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    client.post(f"{tray}/discard", headers=h)
+    assert _count(client, tray, h, 10).status_code == 409
+    assert _transplant(client, tray, h, 1).status_code == 409
+    assert client.post(f"{tray}/discard", headers=h).status_code == 409
