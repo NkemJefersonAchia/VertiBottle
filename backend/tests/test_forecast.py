@@ -1,0 +1,31 @@
+"""Tests for expected yields and the harvest forecast."""
+
+from datetime import timedelta
+
+import pytest
+
+from app import yields
+from app.models import Batch, Harvest, PlantLoss, utcnow
+from tests.conftest import get_site
+
+
+def _batch(db, site, crop="lettuce", plants=100, kg=None, lost=0, age=10, days=45,
+           status="harvested"):
+    """A batch at the site, with its harvest and losses when given."""
+    batch = Batch(site_id=site.id, crop_name=crop, plants=plants, status=status,
+                  planted_on=utcnow() - timedelta(days=age), days_to_harvest=days)
+    db.add(batch)
+    db.flush()
+    if kg is not None:
+        db.add(Harvest(site_id=site.id, crop_name=crop, quantity_kg=kg, batch_id=batch.id))
+    if lost:
+        db.add(PlantLoss(batch_id=batch.id, plants=lost))
+    db.commit()
+    return batch
+
+
+def test_yield_is_per_surviving_plant(seeded_db):
+    """Lost plants gave nothing, so they do not drag the yield of the others down."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _batch(seeded_db, site, plants=100, lost=20, kg=8)
+    assert yields.grams_per_plant(seeded_db, [site.id]) == {"lettuce": pytest.approx(100)}
