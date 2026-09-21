@@ -168,3 +168,13 @@ def test_planting_out_is_audited(client, school_op_token, admin_token, seeded_db
     _count(client, tray, h, 20)
     _transplant(client, tray, h, 12)
     assert _audited(client, admin_token, "tray_transplanted") == ["lettuce: 12 planted out"]
+
+
+def test_recount_cannot_go_below_planted_out(client, school_op_token, seeded_db):
+    """The count covers every seed that came up, including those already planted out."""
+    h = auth(school_op_token)
+    tray = _sow(client, seeded_db, h)
+    _count(client, tray, h, 30)
+    _transplant(client, tray, h, 20)
+    assert _count(client, tray, h, 19).status_code == 409
+    assert _count(client, tray, h, 25).json()["seedlings_left"] == 5
