@@ -102,6 +102,7 @@ const STR = {
     log_water: "Water", log_litres: "Litres added", log_lpk: "{v} L per kg harvested (30 days)",
     log_past: "Past batches", log_gpp: "{g} g per plant",
     loss_btn: "Plants lost", loss_n: "How many plants were lost?", loss_why: "Why? (optional)", loss_alive: "{p}% alive",
+    fc_kg: "about {kg} kg to come",
     hv_batch: "From batch", hv_none: "No batch", hv_opt: "{c}, {n} plants, {d}",
     nur_title: "Nursery", nur_seeds: "Seeds", nur_days: "Days to plant out", nur_n: "{n} seeds", nur_up: "{p}% came up", nur_left: "{n} seedlings left",
     nur_ready: "Ready to plant out", nur_due: "Plant out {d}", nur_count: "Count", nur_count_q: "How many seeds have come up?",
@@ -231,6 +232,7 @@ const STR = {
     log_water: "Eau", log_litres: "Litres ajoutés", log_lpk: "{v} L par kg récolté (30 jours)",
     log_past: "Lots précédents", log_gpp: "{g} g par plant",
     loss_btn: "Plants perdus", loss_n: "Combien de plants ont été perdus ?", loss_why: "Pourquoi ? (facultatif)", loss_alive: "{p} % en vie",
+    fc_kg: "environ {kg} kg à venir",
     hv_batch: "Issu du lot", hv_none: "Aucun lot", hv_opt: "{c}, {n} plants, {d}",
     nur_title: "Pépinière", nur_seeds: "Graines", nur_days: "Jours avant repiquage", nur_n: "{n} graines", nur_up: "{p} % levées", nur_left: "{n} plantules restantes",
     nur_ready: "Prêt à repiquer", nur_due: "À repiquer le {d}", nur_count: "Compter", nur_count_q: "Combien de graines ont levé ?",
@@ -1021,7 +1023,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1032,9 +1034,11 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/water/summary?days=30`),
     api(`/sites/${siteId}/issues?active=true`),
     api(`/sites/${siteId}/trays?active=true`),
+    api(`/sites/${siteId}/batches/forecast`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
+  const expectedKg = Object.fromEntries(forecast.map((f) => [f.batch_id, f.expected_kg]));
   const done = batches.filter((b) => b.status === "harvested").slice(0, 5);
   const list = (rows, fmt) => rows.length
     ? `<ul class="log-list">${rows.slice(0, 10).map(fmt).join("")}</ul>`
@@ -1076,7 +1080,7 @@ async function renderFarmLog(el, siteId, cropName) {
           <button type="submit">${t("log_add")}</button>
         </form>
         ${list(growing, (b) => `<li><b>${escapeHtml(b.crop_name)}</b> × ${b.plants} · ${t("stage")[b.stage] || b.stage}
-          · <span class="muted">${t("log_left").replace("{n}", b.days_left)}${b.plants_lost ? ` · ${t("loss_alive").replace("{p}", b.survival_percent)}` : ""}</span>
+          · <span class="muted">${t("log_left").replace("{n}", b.days_left)}${b.plants_lost ? ` · ${t("loss_alive").replace("{p}", b.survival_percent)}` : ""}${expectedKg[b.id] == null ? "" : ` · ${t("fc_kg").replace("{kg}", expectedKg[b.id])}`}</span>
           <button class="btn-secondary batch-loss" data-id="${b.id}">${t("loss_btn")}</button>
           <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
         ${done.length ? `<h4>${t("log_past")}</h4>${list(done, (b) => `<li>${escapeHtml(b.crop_name)} × ${b.plants}
