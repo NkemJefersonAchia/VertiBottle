@@ -1062,7 +1062,8 @@ async function renderFarmLog(el, siteId, cropName) {
         ${list(trays, (s) => `<li><b>${escapeHtml(s.crop_name)}</b> · ${t("nur_n").replace("{n}", s.seeds)}${s.germinated == null ? "" : ` · ${t("nur_up").replace("{p}", s.germination_percent)} · ${t("nur_left").replace("{n}", s.seedlings_left)}`}
           <span class="muted">${new Date(s.ready_on) <= new Date() ? `<b>${t("nur_ready")}</b>` : t("nur_due").replace("{d}", fmtDateTime(s.ready_on))}</span>
           <button class="btn-secondary tray-count" data-id="${s.id}">${t("nur_count")}</button>
-          ${s.seedlings_left ? `<button class="btn-secondary tray-plant" data-id="${s.id}" data-left="${s.seedlings_left}">${t("nur_plant")}</button>` : ""}</li>`)}
+          ${s.seedlings_left ? `<button class="btn-secondary tray-plant" data-id="${s.id}" data-left="${s.seedlings_left}">${t("nur_plant")}</button>` : ""}
+          <button class="btn-secondary tray-discard" data-id="${s.id}">${t("nur_discard")}</button></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_batches")}</h3>
@@ -1217,6 +1218,9 @@ async function renderFarmLog(el, siteId, cropName) {
     if (!(plants > 0)) return;
     const days = Math.round(Number(prompt(t("nur_harvest_q"), "45")));
     if (days > 0) trayAction(b.dataset.id, "transplant", { plants, days_to_harvest: days });
+  }));
+  el.querySelectorAll(".tray-discard").forEach((b) => b.addEventListener("click", () => {
+    if (confirm(t("nur_discard_q"))) trayAction(b.dataset.id, "discard");
   }));
   el.querySelectorAll(".issue-treat").forEach((b) => b.addEventListener("click", async () => {
     const treatment = (prompt(t("iss_treat_q")) || "").trim();
