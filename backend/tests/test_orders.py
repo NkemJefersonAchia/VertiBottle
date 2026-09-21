@@ -36,3 +36,12 @@ def test_take_an_order(client, school_op_token, seeded_db):
     assert res.status_code == 201
     order = res.json()
     assert (order["status"], order["due_on"], order["overdue"]) == ("open", "2099-01-31", False)
+
+
+def test_orders_are_listed_soonest_first(client, school_op_token, seeded_db):
+    """What has to leave first is at the top."""
+    h = auth(school_op_token)
+    for days in (9, 2, 5):
+        _order(client, seeded_db, h, days=days, buyer=f"in {days}")
+    buyers = [x["buyer"] for x in client.get(_url(seeded_db), headers=h).json()]
+    assert buyers == ["in 2", "in 5", "in 9"]

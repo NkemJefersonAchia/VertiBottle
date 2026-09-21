@@ -4,10 +4,12 @@ from datetime import date, datetime
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Order, User
+from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -32,6 +34,15 @@ class OrderOut(OrderIn):
     overdue: bool
     closed_at: datetime | None
     created_at: datetime
+
+
+@router.get("", response_model=list[OrderOut])
+def list_orders(site_id: str, page: Page = Depends(paginate(100)),
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """The site's orders, soonest due first."""
+    get_site_or_404(db, site_id, user)
+    q = select(Order).where(Order.site_id == site_id)
+    return db.scalars(page.apply(q.order_by(Order.due_on, Order.id))).all()
 
 
 @router.post("", response_model=OrderOut, status_code=201)
