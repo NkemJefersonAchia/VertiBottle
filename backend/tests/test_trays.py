@@ -237,3 +237,10 @@ def test_other_organisation_sees_no_trays(client, school_op_token, other_org, se
     other = auth(login(client, "other_admin"))
     assert client.get(_url(seeded_db), headers=other).status_code == 404
     assert _count(client, tray, other, 10).status_code == 404
+
+
+def test_tray_belongs_to_its_site(client, school_op_token, admin_token, seeded_db):
+    """The right tray under the wrong site is a 404."""
+    tray = _sow(client, seeded_db, auth(school_op_token))
+    wrong = f"{_url(seeded_db, 'Makabay')}/{tray.rsplit('/', 1)[1]}"
+    assert _count(client, wrong, auth(admin_token), 10).status_code == 404
