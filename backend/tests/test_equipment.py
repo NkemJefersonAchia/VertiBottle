@@ -80,3 +80,17 @@ def test_adding_is_audited(client, school_op_token, admin_token, seeded_db):
     _add(client, seeded_db, auth(school_op_token))
     assert _audited(client, admin_token, "equipment_added") == [
         "GSS Maroua Bottle Farm: Main pump"]
+
+
+def _service(client, item, headers, **body):
+    """Record a service on the item."""
+    return client.post(f"{item}/services", json={"work": "cleaned", **body}, headers=headers)
+
+
+def test_service_resets_the_clock(client, school_op_token, seeded_db):
+    """An overdue pump is no longer due once serviced."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h, serviced_on=_days_ago(90))
+    assert client.get(_url(seeded_db), headers=h).json()[0]["service_due"]
+    out = _service(client, item, h).json()
+    assert not out["service_due"] and out["serviced_on"] == _days_ago(0)

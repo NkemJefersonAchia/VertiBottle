@@ -3,14 +3,14 @@
 from datetime import date, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Equipment, User, utcnow
+from ..models import Equipment, ServiceRecord, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -73,5 +73,36 @@ def add_equipment(site_id: str, body: EquipmentIn, db: Session = Depends(get_db)
                      serviced_on=body.serviced_on or utcnow().date())
     db.add(item)
     audit.log(db, user.username, "equipment_added", f"{site.name}: {body.name}", site.id)
+    db.commit()
+    return item
+
+
+class ServiceIn(BaseModel):
+    """Work done on a piece of equipment."""
+    work: str = Field(min_length=1, max_length=200)
+    cost: int | None = Field(None, ge=0, le=10**9)
+    done_on: date | None = None
+
+    _done_in_the_past = field_validator("done_on")(_past)
+
+
+def _equipment_or_404(db: Session, site_id: str, item_id: str, user: User) -> Equipment:
+    """A piece of equipment at the site, or 404."""
+    get_site_or_404(db, site_id, user)
+    item = db.get(Equipment, item_id)
+    if item is None or item.site_id != site_id:
+        raise HTTPException(404, "Equipment not found")
+    return item
+
+
+@router.post("/{item_id}/services", response_model=EquipmentOut, status_code=201)
+def record_service(site_id: str, item_id: str, body: ServiceIn, db: Session = Depends(get_db),
+                   user: User = Depends(current_user)):
+    """Record a service or repair. The next service counts from here."""
+    item = _equipment_or_404(db, site_id, item_id, user)
+    done_on = body.done_on or utcnow().date()
+    db.add(ServiceRecord(equipment_id=item.id, work=body.work, cost=body.cost, done_on=done_on,
+                         recorded_by=user.id))
+    item.serviced_on = done_on
     db.commit()
     return item
