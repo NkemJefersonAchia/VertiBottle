@@ -58,3 +58,16 @@ def test_taking_an_order_is_audited(client, school_op_token, admin_token, seeded
     _order(client, seeded_db, auth(school_op_token))
     assert _audited(client, admin_token, "order_taken") == [
         "GSS Maroua Bottle Farm: 5 kg lettuce for Hotel Sahel"]
+
+
+def test_delivery_records_the_sale(client, school_op_token, seeded_db):
+    """Delivering closes the order and logs one sale with its buyer, weight and price."""
+    h = auth(school_op_token)
+    sales_url = _url(seeded_db).replace("/orders", "/sales")
+    before = len(client.get(sales_url, headers=h).json())
+    out = client.post(f"{_order(client, seeded_db, h)}/deliver", headers=h).json()
+    assert out["status"] == "delivered" and out["closed_at"]
+    sales = client.get(sales_url, headers=h).json()
+    assert len(sales) == before + 1
+    assert (sales[0]["buyer"], sales[0]["quantity_kg"], sales[0]["amount"]) == (
+        "Hotel Sahel", 5, 10000)

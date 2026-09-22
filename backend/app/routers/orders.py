@@ -2,14 +2,14 @@
 
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Order, User
+from ..models import Order, Sale, User, utcnow
 from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
@@ -55,5 +55,28 @@ def take_order(site_id: str, body: OrderIn, db: Session = Depends(get_db),
     db.add(order)
     audit.log(db, user.username, "order_taken",
               f"{site.name}: {body.quantity_kg:g} kg {body.crop_name} for {body.buyer}", site.id)
+    db.commit()
+    return order
+
+
+def _open_order(db: Session, site_id: str, order_id: str, user: User) -> Order:
+    """An order still waiting: 404 if it is not at the site, 409 if it is already closed."""
+    get_site_or_404(db, site_id, user)
+    order = db.get(Order, order_id)
+    if order is None or order.site_id != site_id:
+        raise HTTPException(404, "Order not found")
+    if order.status != "open":
+        raise HTTPException(409, f"This order is already {order.status}")
+    return order
+
+
+@router.post("/{order_id}/deliver", response_model=OrderOut)
+def deliver_order(site_id: str, order_id: str, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """The customer has the produce. Records the sale, so do not log it again."""
+    order = _open_order(db, site_id, order_id, user)
+    order.status, order.closed_at = "delivered", utcnow()
+    db.add(Sale(site_id=site_id, recorded_by=user.id, buyer=order.buyer,
+                crop_name=order.crop_name, quantity_kg=order.quantity_kg, amount=order.amount))
     db.commit()
     return order
