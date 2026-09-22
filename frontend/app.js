@@ -630,6 +630,12 @@ function fmtTime(iso) {
     { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+/** A calendar day ("2026-09-21") in the user's language, without shifting it to another time zone. */
+function fmtDay(day) {
+  return new Date(`${day}T00:00:00`).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB",
+    { day: "2-digit", month: "short" });
+}
+
 /** A short date and time in the user's language, or a dash when missing. */
 function fmtDateTime(iso) {
   if (!iso) return "—";
@@ -1029,7 +1035,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1041,10 +1047,13 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/issues?active=true`),
     api(`/sites/${siteId}/trays?active=true`),
     api(`/sites/${siteId}/batches/forecast`),
+    api(`/sites/${siteId}/orders?active=true`),
+    api(`/sites/${siteId}/orders/shortfall`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
   const expectedKg = Object.fromEntries(forecast.map((f) => [f.batch_id, f.expected_kg]));
+  const shortKg = Object.fromEntries(shortfall.map((s) => [s.order_id, s.short_kg]));
   const done = batches.filter((b) => b.status === "harvested").slice(0, 5);
   const list = (rows, fmt) => rows.length
     ? `<ul class="log-list">${rows.slice(0, 10).map(fmt).join("")}</ul>`
@@ -1091,6 +1100,19 @@ async function renderFarmLog(el, siteId, cropName) {
           <button class="btn-secondary batch-done" data-id="${b.id}">${t("log_mark_done")}</button></li>`)}
         ${done.length ? `<h4>${t("log_past")}</h4>${list(done, (b) => `<li>${escapeHtml(b.crop_name)} × ${b.plants}
           · ${b.harvested_kg} kg${b.grams_per_plant ? ` · <b>${t("log_gpp").replace("{g}", b.grams_per_plant)}</b>` : ""}</li>`)}` : ""}
+      </div>
+      <div class="log-card">
+        <h3>${t("ord_title")}</h3>
+        <form id="order-form" class="log-form">
+          <label>${t("fin_buyer")} <input name="buyer" required maxlength="120"></label>
+          <label>${t("log_crop")} <input name="crop_name" required maxlength="64" value="${escapeHtml(cropName)}"></label>
+          <label>${t("log_kg")} <input name="quantity_kg" type="number" step="0.1" min="0.1" required></label>
+          <label>${t("fin_amount")} <input name="amount" type="number" min="0" required></label>
+          <label>${t("ord_due")} <input name="due_on" type="date" required></label>
+          <button type="submit">${t("ord_take")}</button>
+        </form>
+        ${list(orders, (o) => `<li class="${o.overdue ? "task-overdue" : ""}"><b>${escapeHtml(o.buyer)}</b> · ${o.quantity_kg} kg ${escapeHtml(o.crop_name)} · ${xaf(o.amount)}
+          <span class="muted">${t(o.overdue ? "ord_late" : "ord_by").replace("{d}", fmtDay(o.due_on))}${shortKg[o.id] == null ? "" : ` · ${shortKg[o.id] ? t("ord_short").replace("{kg}", shortKg[o.id]) : t("ord_ok")}`}</span></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("fin_title")}</h3>
@@ -1200,6 +1222,7 @@ async function renderFarmLog(el, siteId, cropName) {
   });
   money2("#sale-form", "sales", ["quantity_kg", "amount"]);
   money2("#cost-form", "costs", ["amount"]);
+  money2("#order-form", "orders", ["quantity_kg", "amount"]);
   money2("#tray-form", "trays", ["seeds", "days_to_transplant"]);
   money2("#issue-form", "issues", ["severity", "plants_affected"]);
   el.querySelector("#stock-form").addEventListener("submit", async (e) => {
