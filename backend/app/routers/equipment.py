@@ -5,6 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -37,6 +38,20 @@ class EquipmentOut(BaseModel):
     next_service_on: date | None
     service_due: bool
     notes: str | None
+
+
+def _urgency(item: Equipment) -> tuple:
+    """Broken things first, then by service date, then what needs no service."""
+    return (item.status != "broken", item.next_service_on or date.max, item.name)
+
+
+@router.get("", response_model=list[EquipmentOut])
+def list_equipment(site_id: str, db: Session = Depends(get_db),
+                   user: User = Depends(current_user)):
+    """The site's equipment, what needs attention first."""
+    get_site_or_404(db, site_id, user)
+    items = db.scalars(select(Equipment).where(Equipment.site_id == site_id)).all()
+    return sorted(items, key=_urgency)
 
 
 @router.post("", response_model=EquipmentOut, status_code=201)

@@ -49,3 +49,14 @@ def test_add_equipment(client, school_op_token, seeded_db):
     assert res.status_code == 201
     assert (item["status"], item["service_due"]) == ("working", False)
     assert item["next_service_on"] == str(utcnow().date() + timedelta(days=30))
+
+
+def test_most_urgent_comes_first(client, school_op_token, seeded_db):
+    """The longest overdue service is on top; things without a service are at the bottom."""
+    h = auth(school_op_token)
+    _add(client, seeded_db, h, name="spade", kind="tool", service_every_days=None)
+    _add(client, seeded_db, h, name="new")
+    _add(client, seeded_db, h, name="old", serviced_on=_days_ago(90))
+    items = client.get(_url(seeded_db), headers=h).json()
+    assert [(i["name"], i["service_due"]) for i in items] == [
+        ("old", True), ("new", False), ("spade", False)]
