@@ -1112,7 +1112,9 @@ async function renderFarmLog(el, siteId, cropName) {
           <button type="submit">${t("ord_take")}</button>
         </form>
         ${list(orders, (o) => `<li class="${o.overdue ? "task-overdue" : ""}"><b>${escapeHtml(o.buyer)}</b> · ${o.quantity_kg} kg ${escapeHtml(o.crop_name)} · ${xaf(o.amount)}
-          <span class="muted">${t(o.overdue ? "ord_late" : "ord_by").replace("{d}", fmtDay(o.due_on))}${shortKg[o.id] == null ? "" : ` · ${shortKg[o.id] ? t("ord_short").replace("{kg}", shortKg[o.id]) : t("ord_ok")}`}</span></li>`)}
+          <span class="muted">${t(o.overdue ? "ord_late" : "ord_by").replace("{d}", fmtDay(o.due_on))}${shortKg[o.id] == null ? "" : ` · ${shortKg[o.id] ? t("ord_short").replace("{kg}", shortKg[o.id]) : t("ord_ok")}`}</span>
+          <button class="btn-secondary order-act" data-id="${o.id}" data-act="deliver" data-ask="ord_done_q">${t("ord_done")}</button>
+          <button class="btn-secondary order-act" data-id="${o.id}" data-act="cancel" data-ask="ord_cancel_q">${t("ord_cancel")}</button></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("fin_title")}</h3>
@@ -1238,6 +1240,13 @@ async function renderFarmLog(el, siteId, cropName) {
     const delta = Number(prompt(t("log_restock_q")));
     if (!delta) return;
     await api(`/sites/${siteId}/stock/${b.dataset.id}/adjust`, { method: "POST", body: JSON.stringify({ delta }) });
+    renderFarmLog(el, siteId, cropName);
+  }));
+  el.querySelectorAll(".order-act").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm(t(b.dataset.ask))) return;
+    try {
+      await api(`/sites/${siteId}/orders/${b.dataset.id}/${b.dataset.act}`, { method: "POST" });
+    } catch (err) { alert(err.message); }
     renderFarmLog(el, siteId, cropName);
   }));
   const trayAction = async (id, action, body) => {
