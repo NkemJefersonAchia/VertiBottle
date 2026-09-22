@@ -103,3 +103,10 @@ def test_earlier_orders_are_filled_first():
     """10 kg covers the first 6 kg order and leaves 4 for the second."""
     orders = [_order("late", 6, 9), _order("early", 6, 5)]
     assert yields.shortfall(orders, [_coming(10, 3)]) == {"early": 0, "late": 2}
+
+
+def test_crop_must_be_ready_by_the_due_date():
+    """A batch due after the order cannot fill it, and other crops never count."""
+    crops = [_coming(10, 8), _coming(10, 1, crop="okra")]
+    assert yields.shortfall([_order("a", 4, 5)], crops) == {"a": 4}
+    assert yields.shortfall([_order("a", 4, 8)], crops) == {"a": 0}
