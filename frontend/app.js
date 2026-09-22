@@ -110,7 +110,7 @@ const STR = {
     nur_title: "Nursery", nur_seeds: "Seeds", nur_days: "Days to plant out", nur_n: "{n} seeds", nur_up: "{p}% came up", nur_left: "{n} seedlings left",
     nur_ready: "Ready to plant out", nur_due: "Plant out {d}", nur_count: "Count", nur_count_q: "How many seeds have come up?",
     nur_plant: "Plant out", nur_plant_q: "How many seedlings are you planting out?", nur_harvest_q: "Days until harvest?",
-    nur_discard: "Throw away", nur_discard_q: "Throw away this tray?",
+    nur_rates: "Germination by crop", nur_discard: "Throw away", nur_discard_q: "Throw away this tray?",
     iss_title: "Pests and disease", iss_name: "Problem", iss_plants: "Plants affected", iss_n: "{n} plant(s)",
     iss_kind: { pest: "Pest", disease: "Disease", deficiency: "Deficiency", damage: "Damage", other: "Other" },
     iss_kind_l: "Type", iss_sev_l: "Severity", iss_sev: { 1: "Mild", 2: "Moderate", 3: "Severe" },
@@ -243,7 +243,7 @@ const STR = {
     nur_title: "Pépinière", nur_seeds: "Graines", nur_days: "Jours avant repiquage", nur_n: "{n} graines", nur_up: "{p} % levées", nur_left: "{n} plantules restantes",
     nur_ready: "Prêt à repiquer", nur_due: "À repiquer le {d}", nur_count: "Compter", nur_count_q: "Combien de graines ont levé ?",
     nur_plant: "Repiquer", nur_plant_q: "Combien de plantules repiquez-vous ?", nur_harvest_q: "Jours avant la récolte ?",
-    nur_discard: "Jeter", nur_discard_q: "Jeter ce plateau ?",
+    nur_rates: "Germination par culture", nur_discard: "Jeter", nur_discard_q: "Jeter ce plateau ?",
     iss_title: "Ravageurs et maladies", iss_name: "Problème", iss_plants: "Plants touchés", iss_n: "{n} plant(s)",
     iss_kind: { pest: "Ravageur", disease: "Maladie", deficiency: "Carence", damage: "Dégât", other: "Autre" },
     iss_kind_l: "Type", iss_sev_l: "Gravité", iss_sev: { 1: "Légère", 2: "Modérée", 3: "Grave" },
@@ -1035,7 +1035,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1049,6 +1049,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/batches/forecast`),
     api(`/sites/${siteId}/orders?active=true`),
     api(`/sites/${siteId}/orders/shortfall`),
+    api(`/sites/${siteId}/trays/germination`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1085,6 +1086,8 @@ async function renderFarmLog(el, siteId, cropName) {
           <button class="btn-secondary tray-count" data-id="${s.id}">${t("nur_count")}</button>
           ${s.seedlings_left ? `<button class="btn-secondary tray-plant" data-id="${s.id}" data-left="${s.seedlings_left}">${t("nur_plant")}</button>` : ""}
           <button class="btn-secondary tray-discard" data-id="${s.id}">${t("nur_discard")}</button></li>`)}
+        ${germination.length ? `<h4>${t("nur_rates")}</h4>${list(germination, (g) => `<li>${escapeHtml(g.crop_name)} · <b>${t("nur_up").replace("{p}", g.germination_percent)}</b>
+          <span class="muted">${t("nur_n").replace("{n}", g.seeds)}</span></li>`)}` : ""}
       </div>
       <div class="log-card">
         <h3>${t("log_batches")}</h3>
