@@ -158,6 +158,23 @@ Pests, disease and deficiencies seen on the round, which no sensor can see.
 
 Open issues are counted in the daily digest.
 
+## Orders
+
+What customers have asked for, and whether the crops will cover it.
+
+- `GET /sites/{id}/orders`: soonest due first; `active=true` lists only open ones
+- `POST /sites/{id}/orders`: `{"buyer": "Hotel Sahel", "crop_name": "lettuce",
+  "quantity_kg": 5, "amount": 10000, "due_on": "2026-10-03"}`. `amount` is the price
+  of the whole order in XAF
+- `POST /sites/{id}/orders/{order_id}/deliver`: closes the order and records the
+  sale. Send `quantity_kg` or `amount` if they differ from what was ordered
+- `POST /sites/{id}/orders/{order_id}/cancel`: closes it without a sale
+- `GET /sites/{id}/orders/shortfall`: `short_kg` per open order, from the harvest
+  forecast. Earlier orders are filled first. It is null when the yield is unknown,
+  and produce already picked is not counted
+
+Orders due within two days, or overdue, are counted in the daily digest.
+
 ## Harvest forecast
 
 `GET /sites/{id}/batches/forecast`: what each growing batch should still give,
