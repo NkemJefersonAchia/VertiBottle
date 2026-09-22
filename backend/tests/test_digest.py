@@ -96,3 +96,18 @@ def test_digest_mentions_trays_due_for_planting_out(seeded_db):
     seeded_db.commit()
     lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
     assert next(x for x in lines if site.name in x).endswith("1 seed tray(s) ready to plant out")
+
+
+def test_digest_mentions_orders_due_soon(seeded_db):
+    """Overdue orders and those due within two days count; later and delivered ones do not."""
+    from datetime import timedelta
+
+    from app.models import Order, utcnow
+    from tests.conftest import get_site
+    site, today = get_site(seeded_db, "GSS Maroua"), utcnow().date()
+    for days, status in ((-1, "open"), (2, "open"), (3, "open"), (0, "delivered")):
+        seeded_db.add(Order(site_id=site.id, buyer="Hotel", crop_name="okra", quantity_kg=1,
+                            amount=500, due_on=today + timedelta(days=days), status=status))
+    seeded_db.commit()
+    lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
+    assert next(x for x in lines if site.name in x).endswith("2 order(s) due")

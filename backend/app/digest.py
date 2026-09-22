@@ -10,6 +10,7 @@ from .models import (
     Alert,
     Channel,
     Harvest,
+    Order,
     PlantIssue,
     Role,
     SeedTray,
@@ -21,8 +22,8 @@ from .models import (
 
 def build_digest(db: Session, organisation_id: str) -> str:
     """The daily summary text for an organisation: per active site, the last day's alerts, those
-    still open, kg harvested, any open plant issues and
-    any seed trays due for planting out.
+    still open and kg harvested, then any open plant issues, seed trays due for planting out
+    and orders due within two days.
     """
     since = utcnow() - timedelta(days=1)
     sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
@@ -46,6 +47,11 @@ def build_digest(db: Session, organisation_id: str) -> str:
         due = sum(1 for tray in trays if tray.ready_on <= utcnow())
         if due:
             line += f", {due} seed tray(s) ready to plant out"
+        orders = db.scalar(select(func.count(Order.id)).where(
+            Order.site_id == site.id, Order.status == "open",
+            Order.due_on <= utcnow().date() + timedelta(days=2)))
+        if orders:
+            line += f", {orders} order(s) due"
         lines.append(line)
     return "\n".join(lines)
 
