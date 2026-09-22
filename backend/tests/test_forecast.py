@@ -115,3 +115,9 @@ def test_crop_must_be_ready_by_the_due_date():
 def test_unknown_yield_gives_no_answer():
     """Saying nothing is better than a false alarm or a false promise."""
     assert yields.shortfall([_order("a", 4, 5)], [_coming(None, 1)]) == {"a": None}
+
+
+def test_shortfall_is_capped_at_the_order():
+    """With nothing growing, each order is short by its own weight, not by the total."""
+    orders = [_order("a", 4, 5), _order("b", 3, 6)]
+    assert yields.shortfall(orders, []) == {"a": 4, "b": 3}
