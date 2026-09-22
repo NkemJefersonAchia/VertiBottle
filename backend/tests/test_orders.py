@@ -91,3 +91,11 @@ def test_short_delivery(client, school_op_token, seeded_db):
     sale = client.get(_url(seeded_db).replace("/orders", "/sales"), headers=h).json()[0]
     assert (out["quantity_kg"], out["amount"]) == (4, 8000)
     assert (sale["quantity_kg"], sale["amount"]) == (4, 8000)
+
+
+def test_delivery_is_audited(client, school_op_token, admin_token, seeded_db):
+    """The audit entry has the buyer, the weight and the price."""
+    h = auth(school_op_token)
+    client.post(f"{_order(client, seeded_db, h)}/deliver", headers=h)
+    assert _audited(client, admin_token, "order_delivered") == [
+        "5 kg lettuce to Hotel Sahel for 10000 XAF"]

@@ -84,6 +84,9 @@ def deliver_order(site_id: str, order_id: str, body: DeliveryIn | None = None,
     for field, value in (body.model_dump(exclude_none=True) if body else {}).items():
         setattr(order, field, value)
     order.status, order.closed_at = "delivered", utcnow()
+    audit.log(db, user.username, "order_delivered",
+              f"{order.quantity_kg:g} kg {order.crop_name} to {order.buyer} "
+              f"for {order.amount} XAF", site_id)
     db.add(Sale(site_id=site_id, recorded_by=user.id, buyer=order.buyer,
                 crop_name=order.crop_name, quantity_kg=order.quantity_kg, amount=order.amount))
     db.commit()
