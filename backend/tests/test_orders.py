@@ -129,3 +129,15 @@ def test_shortfall_lists_open_orders(client, school_op_token, seeded_db):
     order = _order(client, seeded_db, h, crop_name="okra", quantity_kg=3)
     rows = client.get(f"{_url(seeded_db)}/shortfall", headers=h).json()
     assert rows == [{"order_id": order.rsplit("/", 1)[1], "short_kg": 3}]
+
+
+def test_orders_are_private_to_the_organisation(client, school_op_token, admin_token, other_org,
+                                                seeded_db):
+    """Other organisations get a 404, and so does the right order under the wrong site."""
+    from tests.conftest import login
+    order = _order(client, seeded_db, auth(school_op_token))
+    other = auth(login(client, "other_admin"))
+    assert client.get(_url(seeded_db), headers=other).status_code == 404
+    assert client.post(f"{order}/deliver", headers=other).status_code == 404
+    wrong = f"{_url(seeded_db, 'Makabay')}/{order.rsplit('/', 1)[1]}"
+    assert client.post(f"{wrong}/cancel", headers=auth(admin_token)).status_code == 404
