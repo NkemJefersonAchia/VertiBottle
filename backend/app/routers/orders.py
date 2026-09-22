@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import audit
+from .. import audit, yields
 from ..database import get_db
 from ..models import Order, Sale, User, utcnow
 from ..pagination import Page, paginate
@@ -59,6 +59,23 @@ def take_order(site_id: str, body: OrderIn, db: Session = Depends(get_db),
               f"{site.name}: {body.quantity_kg:g} kg {body.crop_name} for {body.buyer}", site.id)
     db.commit()
     return order
+
+
+class ShortfallOut(BaseModel):
+    """How far the growing crops fall short of an open order; null when it cannot be told."""
+    order_id: str
+    short_kg: float | None
+
+
+@router.get("/shortfall", response_model=list[ShortfallOut])
+def order_shortfall(site_id: str, db: Session = Depends(get_db),
+                    user: User = Depends(current_user)):
+    """Whether the growing crops will cover each open order, soonest due first."""
+    site = get_site_or_404(db, site_id, user)
+    orders = db.scalars(select(Order).where(Order.site_id == site.id,
+                                            Order.status == "open")).all()
+    short = yields.shortfall(list(orders), yields.forecast(db, site))
+    return [ShortfallOut(order_id=k, short_kg=v) for k, v in short.items()]
 
 
 def _open_order(db: Session, site_id: str, order_id: str, user: User) -> Order:

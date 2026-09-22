@@ -120,3 +120,12 @@ def test_active_filter_lists_open_orders(client, school_op_token, seeded_db):
     active = client.get(f"{_url(seeded_db)}?active=true", headers=h).json()
     assert [x["buyer"] for x in active] == ["Mme Aissatou"]
     assert len(client.get(_url(seeded_db), headers=h).json()) == 2
+
+
+def test_shortfall_lists_open_orders(client, school_op_token, seeded_db):
+    """With no okra growing, an okra order is short by all of it; delivered orders are left out."""
+    h = auth(school_op_token)
+    client.post(f"{_order(client, seeded_db, h)}/deliver", headers=h)
+    order = _order(client, seeded_db, h, crop_name="okra", quantity_kg=3)
+    rows = client.get(f"{_url(seeded_db)}/shortfall", headers=h).json()
+    assert rows == [{"order_id": order.rsplit("/", 1)[1], "short_kg": 3}]
