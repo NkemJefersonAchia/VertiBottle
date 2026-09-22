@@ -110,3 +110,8 @@ def test_crop_must_be_ready_by_the_due_date():
     crops = [_coming(10, 8), _coming(10, 1, crop="okra")]
     assert yields.shortfall([_order("a", 4, 5)], crops) == {"a": 4}
     assert yields.shortfall([_order("a", 4, 8)], crops) == {"a": 0}
+
+
+def test_unknown_yield_gives_no_answer():
+    """Saying nothing is better than a false alarm or a false promise."""
+    assert yields.shortfall([_order("a", 4, 5)], [_coming(None, 1)]) == {"a": None}
