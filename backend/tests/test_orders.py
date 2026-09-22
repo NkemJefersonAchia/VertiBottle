@@ -45,3 +45,16 @@ def test_orders_are_listed_soonest_first(client, school_op_token, seeded_db):
         _order(client, seeded_db, h, days=days, buyer=f"in {days}")
     buyers = [x["buyer"] for x in client.get(_url(seeded_db), headers=h).json()]
     assert buyers == ["in 2", "in 5", "in 9"]
+
+
+def _audited(client, token, action):
+    """The details logged for an action, newest first."""
+    res = client.get(f"/api/v1/admin/audit?action={action}", headers=auth(token))
+    return [e["detail"] for e in res.json()]
+
+
+def test_taking_an_order_is_audited(client, school_op_token, admin_token, seeded_db):
+    """The audit entry says what was ordered and by whom."""
+    _order(client, seeded_db, auth(school_op_token))
+    assert _audited(client, admin_token, "order_taken") == [
+        "GSS Maroua Bottle Farm: 5 kg lettuce for Hotel Sahel"]

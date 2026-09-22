@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..database import get_db
 from ..models import Order, User
 from ..pagination import Page, paginate
@@ -52,5 +53,7 @@ def take_order(site_id: str, body: OrderIn, db: Session = Depends(get_db),
     site = get_site_or_404(db, site_id, user)
     order = Order(site_id=site.id, recorded_by=user.id, **body.model_dump())
     db.add(order)
+    audit.log(db, user.username, "order_taken",
+              f"{site.name}: {body.quantity_kg:g} kg {body.crop_name} for {body.buyer}", site.id)
     db.commit()
     return order
