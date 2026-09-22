@@ -71,3 +71,13 @@ def test_delivery_records_the_sale(client, school_op_token, seeded_db):
     assert len(sales) == before + 1
     assert (sales[0]["buyer"], sales[0]["quantity_kg"], sales[0]["amount"]) == (
         "Hotel Sahel", 5, 10000)
+
+
+def test_delivering_twice_sells_once(client, school_op_token, seeded_db):
+    """A double tap on Delivered must not double the revenue."""
+    h = auth(school_op_token)
+    order = _order(client, seeded_db, h)
+    assert client.post(f"{order}/deliver", headers=h).status_code == 200
+    assert client.post(f"{order}/deliver", headers=h).status_code == 409
+    sales = client.get(_url(seeded_db).replace("/orders", "/sales"), headers=h).json()
+    assert len([x for x in sales if x["buyer"] == "Hotel Sahel"]) == 1
