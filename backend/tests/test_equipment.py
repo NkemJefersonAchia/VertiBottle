@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from app.models import Equipment, utcnow
+from tests.conftest import auth, get_site
 
 
 def test_service_is_due_on_the_day():
@@ -20,3 +21,31 @@ def test_no_interval_or_retired_is_never_due():
     long_ago = utcnow().date() - timedelta(days=900)
     assert not Equipment(status="working", serviced_on=long_ago).service_due
     assert not Equipment(status="retired", serviced_on=long_ago, service_every_days=30).service_due
+
+
+def _url(db, site="GSS Maroua"):
+    """The site's equipment address."""
+    return f"/api/v1/sites/{get_site(db, site).id}/equipment"
+
+
+def _add(client, db, headers, **extra):
+    """Register a pump serviced every 30 days; returns its address."""
+    body = {"name": "Main pump", "kind": "pump", "service_every_days": 30, **extra}
+    res = client.post(_url(db), json=body, headers=headers)
+    assert res.status_code == 201, res.text
+    return f"{_url(db)}/{res.json()['id']}"
+
+
+def _days_ago(n):
+    """The date n days ago, as the API takes it."""
+    return str(utcnow().date() - timedelta(days=n))
+
+
+def test_add_equipment(client, school_op_token, seeded_db):
+    """New equipment is working, and its first service counts from today."""
+    res = client.post(_url(seeded_db), headers=auth(school_op_token),
+                      json={"name": "Main pump", "kind": "pump", "service_every_days": 30})
+    item = res.json()
+    assert res.status_code == 201
+    assert (item["status"], item["service_due"]) == ("working", False)
+    assert item["next_service_on"] == str(utcnow().date() + timedelta(days=30))

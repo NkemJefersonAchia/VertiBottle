@@ -1,0 +1,51 @@
+"""Equipment register: what is installed at a site and when it needs attention."""
+
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..models import Equipment, User, utcnow
+from ..security import current_user
+from ..tenancy import get_site_or_404
+
+router = APIRouter(prefix="/api/v1/sites/{site_id}/equipment", tags=["equipment"])
+
+
+class EquipmentIn(BaseModel):
+    """A thing to look after. `serviced_on` is its last service, or the day it was installed."""
+    name: str = Field(min_length=1, max_length=120)
+    kind: Literal["pump", "filter", "probe", "solar", "tank", "tool", "other"]
+    service_every_days: int | None = Field(None, ge=1, le=3650)
+    serviced_on: date | None = None
+    notes: str | None = Field(None, max_length=500)
+
+
+class EquipmentOut(BaseModel):
+    """A piece of equipment and whether it needs attention."""
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    name: str
+    kind: str
+    status: str
+    fault: str | None
+    service_every_days: int | None
+    serviced_on: date
+    next_service_on: date | None
+    service_due: bool
+    notes: str | None
+
+
+@router.post("", response_model=EquipmentOut, status_code=201)
+def add_equipment(site_id: str, body: EquipmentIn, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """Add a piece of equipment to the site's register."""
+    site = get_site_or_404(db, site_id, user)
+    item = Equipment(site_id=site.id, **body.model_dump(exclude={"serviced_on"}),
+                     serviced_on=body.serviced_on or utcnow().date())
+    db.add(item)
+    db.commit()
+    return item

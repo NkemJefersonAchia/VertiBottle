@@ -38,6 +38,7 @@ from .routers import (
     callbacks,
     crops,
     dosings,
+    equipment,
     finance,
     harvests,
     ingest,
@@ -115,6 +116,7 @@ app.include_router(notes.router)
 app.include_router(issues.router)
 app.include_router(trays.router)
 app.include_router(orders.router)
+app.include_router(equipment.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
