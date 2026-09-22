@@ -579,6 +579,23 @@ class Order(Base):
         return self.status == "open" and self.due_on < utcnow().date()
 
 
+class Equipment(Base):
+    """A pump, filter, probe or other thing at a site that has to be looked after."""
+
+    __tablename__ = "equipment"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(16))  # pump|filter|probe|solar|tank|tool|other
+    status: Mapped[str] = mapped_column(String(16), default="working")  # working|broken|retired
+    fault: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    service_every_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    serviced_on: Mapped[date] = mapped_column(Date)  # last service, or the day it was installed
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Cost(Base):
     """Money spent on a site (XAF)."""
 
