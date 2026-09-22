@@ -608,6 +608,19 @@ class Equipment(Base):
         return self.next_service_on is not None and self.next_service_on <= utcnow().date()
 
 
+class ServiceRecord(Base):
+    """One service or repair done on a piece of equipment."""
+
+    __tablename__ = "service_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    equipment_id: Mapped[str] = mapped_column(ForeignKey("equipment.id"), index=True)
+    work: Mapped[str] = mapped_column(String(200))
+    cost: Mapped[int | None] = mapped_column(Integer, nullable=True)  # XAF
+    done_on: Mapped[date] = mapped_column(Date)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Cost(Base):
     """Money spent on a site (XAF)."""
 
