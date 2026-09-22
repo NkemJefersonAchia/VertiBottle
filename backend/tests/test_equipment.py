@@ -60,3 +60,10 @@ def test_most_urgent_comes_first(client, school_op_token, seeded_db):
     items = client.get(_url(seeded_db), headers=h).json()
     assert [(i["name"], i["service_due"]) for i in items] == [
         ("old", True), ("new", False), ("spade", False)]
+
+
+def test_last_service_cannot_be_in_the_future(client, school_op_token, seeded_db):
+    """A mistyped year would otherwise hide the pump for a long time."""
+    res = client.post(_url(seeded_db), headers=auth(school_op_token),
+                      json={"name": "Pump", "kind": "pump", "serviced_on": "2999-01-01"})
+    assert res.status_code == 422

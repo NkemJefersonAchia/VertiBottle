@@ -1,10 +1,10 @@
 """Equipment register: what is installed at a site and when it needs attention."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,13 @@ from ..tenancy import get_site_or_404
 router = APIRouter(prefix="/api/v1/sites/{site_id}/equipment", tags=["equipment"])
 
 
+def _past(value: date | None) -> date | None:
+    """Work that was done cannot have a date to come. One day is allowed for time zones."""
+    if value is not None and value > utcnow().date() + timedelta(days=1):
+        raise ValueError("the date is in the future")
+    return value
+
+
 class EquipmentIn(BaseModel):
     """A thing to look after. `serviced_on` is its last service, or the day it was installed."""
     name: str = Field(min_length=1, max_length=120)
@@ -23,6 +30,8 @@ class EquipmentIn(BaseModel):
     service_every_days: int | None = Field(None, ge=1, le=3650)
     serviced_on: date | None = None
     notes: str | None = Field(None, max_length=500)
+
+    _serviced_in_the_past = field_validator("serviced_on")(_past)
 
 
 class EquipmentOut(BaseModel):
