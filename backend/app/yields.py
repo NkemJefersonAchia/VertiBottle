@@ -1,12 +1,12 @@
 """Expected yields, from what finished batches actually gave."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Batch, Harvest, PlantLoss, Site
+from .models import Batch, Harvest, Order, PlantLoss, Site
 
 
 def crop_key(name: str) -> str:
@@ -69,3 +69,29 @@ def forecast(db: Session, site: Site) -> list[Forecast]:
             plants_alive=alive, grams_per_plant=None if grams is None else round(grams, 1),
             expected_kg=None if grams is None else round(max(alive * grams / 1000 - picked, 0), 2)))
     return sorted(out, key=lambda f: f.expected_on)
+
+
+def shortfall(orders: list[Order], crops: list[Forecast]) -> dict[str, float | None]:
+    """How many kg short the growing crops will be for each order, by order id.
+
+    Orders are filled in the order they are due, so an earlier order can use up the crop a
+    later one needed. Only batches due by the order's date count. None means a batch that
+    counts has no known yield. Produce already picked is not counted: the farm log does not
+    say how much of it is still there.
+    """
+    promised: dict[str, float] = {}
+    short: dict[str, float | None] = {}
+    for order in sorted(orders, key=lambda o: (o.due_on, o.id)):
+        crop = crop_key(order.crop_name)
+        promised[crop] = promised.get(crop, 0) + order.quantity_kg
+        coming = _coming(crops, crop, order.due_on)
+        short[order.id] = None if coming is None else round(
+            min(max(promised[crop] - coming, 0), order.quantity_kg), 2)
+    return short
+
+
+def _coming(crops: list[Forecast], crop: str, by: date) -> float | None:
+    """Kilograms of a crop expected by a date, or None if a batch's yield is unknown."""
+    kg = [f.expected_kg for f in crops
+          if crop_key(f.crop_name) == crop and f.expected_on.date() <= by]
+    return None if None in kg else sum(kg)

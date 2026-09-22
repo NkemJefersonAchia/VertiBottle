@@ -84,3 +84,22 @@ def test_forecast_endpoint(client, school_op_token, seeded_db):
     rows = client.get(f"/api/v1/sites/{site.id}/batches/forecast",
                       headers=auth(school_op_token)).json()
     assert [(r["crop_name"], r["expected_kg"]) for r in rows] == [("okra", None), ("lettuce", 5.0)]
+
+
+def _order(order_id, kg, days, crop="lettuce"):
+    """An open order due in some days."""
+    from app.models import Order
+    return Order(id=order_id, crop_name=crop, quantity_kg=kg,
+                 due_on=utcnow().date() + timedelta(days=days))
+
+
+def _coming(kg, days, crop="lettuce"):
+    """A batch expected to give kg in some days."""
+    return yields.Forecast(batch_id="b", crop_name=crop, plants_alive=1, grams_per_plant=None,
+                           expected_on=utcnow() + timedelta(days=days), expected_kg=kg)
+
+
+def test_earlier_orders_are_filled_first():
+    """10 kg covers the first 6 kg order and leaves 4 for the second."""
+    orders = [_order("late", 6, 9), _order("early", 6, 5)]
+    assert yields.shortfall(orders, [_coming(10, 3)]) == {"early": 0, "late": 2}
