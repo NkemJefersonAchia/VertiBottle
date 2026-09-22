@@ -595,6 +595,18 @@ class Equipment(Base):
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
+    @property
+    def next_service_on(self) -> date | None:
+        """The day the next service is due, or None if it needs no regular service."""
+        if self.service_every_days is None or self.status == "retired":
+            return None
+        return self.serviced_on + timedelta(days=self.service_every_days)
+
+    @property
+    def service_due(self) -> bool:
+        """Whether the service day has come."""
+        return self.next_service_on is not None and self.next_service_on <= utcnow().date()
+
 
 class Cost(Base):
     """Money spent on a site (XAF)."""
