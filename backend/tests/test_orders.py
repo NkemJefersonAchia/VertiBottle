@@ -81,3 +81,13 @@ def test_delivering_twice_sells_once(client, school_op_token, seeded_db):
     assert client.post(f"{order}/deliver", headers=h).status_code == 409
     sales = client.get(_url(seeded_db).replace("/orders", "/sales"), headers=h).json()
     assert len([x for x in sales if x["buyer"] == "Hotel Sahel"]) == 1
+
+
+def test_short_delivery(client, school_op_token, seeded_db):
+    """The order and the sale both show what was handed over, not what was asked for."""
+    h = auth(school_op_token)
+    out = client.post(f"{_order(client, seeded_db, h)}/deliver",
+                      json={"quantity_kg": 4, "amount": 8000}, headers=h).json()
+    sale = client.get(_url(seeded_db).replace("/orders", "/sales"), headers=h).json()[0]
+    assert (out["quantity_kg"], out["amount"]) == (4, 8000)
+    assert (sale["quantity_kg"], sale["amount"]) == (4, 8000)

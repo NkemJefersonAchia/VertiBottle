@@ -70,11 +70,19 @@ def _open_order(db: Session, site_id: str, order_id: str, user: User) -> Order:
     return order
 
 
+class DeliveryIn(BaseModel):
+    """What was really handed over, when it differs from the order."""
+    quantity_kg: float | None = Field(None, gt=0, le=100_000)
+    amount: int | None = Field(None, ge=0, le=10**9)
+
+
 @router.post("/{order_id}/deliver", response_model=OrderOut)
-def deliver_order(site_id: str, order_id: str, db: Session = Depends(get_db),
-                  user: User = Depends(current_user)):
+def deliver_order(site_id: str, order_id: str, body: DeliveryIn | None = None,
+                  db: Session = Depends(get_db), user: User = Depends(current_user)):
     """The customer has the produce. Records the sale, so do not log it again."""
     order = _open_order(db, site_id, order_id, user)
+    for field, value in (body.model_dump(exclude_none=True) if body else {}).items():
+        setattr(order, field, value)
     order.status, order.closed_at = "delivered", utcnow()
     db.add(Sale(site_id=site_id, recorded_by=user.id, buyer=order.buyer,
                 crop_name=order.crop_name, quantity_kg=order.quantity_kg, amount=order.amount))
