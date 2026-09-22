@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..database import get_db
 from ..models import Equipment, User, utcnow
 from ..security import current_user
@@ -71,5 +72,6 @@ def add_equipment(site_id: str, body: EquipmentIn, db: Session = Depends(get_db)
     item = Equipment(site_id=site.id, **body.model_dump(exclude={"serviced_on"}),
                      serviced_on=body.serviced_on or utcnow().date())
     db.add(item)
+    audit.log(db, user.username, "equipment_added", f"{site.name}: {body.name}", site.id)
     db.commit()
     return item

@@ -67,3 +67,16 @@ def test_last_service_cannot_be_in_the_future(client, school_op_token, seeded_db
     res = client.post(_url(seeded_db), headers=auth(school_op_token),
                       json={"name": "Pump", "kind": "pump", "serviced_on": "2999-01-01"})
     assert res.status_code == 422
+
+
+def _audited(client, token, action):
+    """The details logged for an action, newest first."""
+    res = client.get(f"/api/v1/admin/audit?action={action}", headers=auth(token))
+    return [e["detail"] for e in res.json()]
+
+
+def test_adding_is_audited(client, school_op_token, admin_token, seeded_db):
+    """Adding equipment leaves an audit entry."""
+    _add(client, seeded_db, auth(school_op_token))
+    assert _audited(client, admin_token, "equipment_added") == [
+        "GSS Maroua Bottle Farm: Main pump"]
