@@ -110,3 +110,13 @@ def test_cancelled_order_is_not_sold(client, school_op_token, admin_token, seede
     sales = client.get(_url(seeded_db).replace("/orders", "/sales"), headers=h).json()
     assert not [x for x in sales if x["buyer"] == "Hotel Sahel"]
     assert len(_audited(client, admin_token, "order_cancelled")) == 1
+
+
+def test_active_filter_lists_open_orders(client, school_op_token, seeded_db):
+    """Delivered orders drop off the active list but stay in the full one."""
+    h = auth(school_op_token)
+    client.post(f"{_order(client, seeded_db, h)}/deliver", headers=h)
+    _order(client, seeded_db, h, buyer="Mme Aissatou")
+    active = client.get(f"{_url(seeded_db)}?active=true", headers=h).json()
+    assert [x["buyer"] for x in active] == ["Mme Aissatou"]
+    assert len(client.get(_url(seeded_db), headers=h).json()) == 2

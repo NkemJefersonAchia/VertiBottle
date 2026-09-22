@@ -38,11 +38,13 @@ class OrderOut(OrderIn):
 
 
 @router.get("", response_model=list[OrderOut])
-def list_orders(site_id: str, page: Page = Depends(paginate(100)),
+def list_orders(site_id: str, active: bool = False, page: Page = Depends(paginate(100)),
                 db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """The site's orders, soonest due first."""
+    """The site's orders, soonest due first. `active=true` lists only open ones."""
     get_site_or_404(db, site_id, user)
     q = select(Order).where(Order.site_id == site_id)
+    if active:
+        q = q.where(Order.status == "open")
     return db.scalars(page.apply(q.order_by(Order.due_on, Order.id))).all()
 
 
