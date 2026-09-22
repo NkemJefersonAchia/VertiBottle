@@ -99,3 +99,14 @@ def test_delivery_is_audited(client, school_op_token, admin_token, seeded_db):
     client.post(f"{_order(client, seeded_db, h)}/deliver", headers=h)
     assert _audited(client, admin_token, "order_delivered") == [
         "5 kg lettuce to Hotel Sahel for 10000 XAF"]
+
+
+def test_cancelled_order_is_not_sold(client, school_op_token, admin_token, seeded_db):
+    """Cancelling closes the order for good, without a sale."""
+    h = auth(school_op_token)
+    order = _order(client, seeded_db, h)
+    assert client.post(f"{order}/cancel", headers=h).json()["status"] == "cancelled"
+    assert client.post(f"{order}/deliver", headers=h).status_code == 409
+    sales = client.get(_url(seeded_db).replace("/orders", "/sales"), headers=h).json()
+    assert not [x for x in sales if x["buyer"] == "Hotel Sahel"]
+    assert len(_audited(client, admin_token, "order_cancelled")) == 1

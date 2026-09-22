@@ -91,3 +91,15 @@ def deliver_order(site_id: str, order_id: str, body: DeliveryIn | None = None,
                 crop_name=order.crop_name, quantity_kg=order.quantity_kg, amount=order.amount))
     db.commit()
     return order
+
+
+@router.post("/{order_id}/cancel", response_model=OrderOut)
+def cancel_order(site_id: str, order_id: str, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """The customer no longer wants it, or it cannot be filled. No sale is recorded."""
+    order = _open_order(db, site_id, order_id, user)
+    order.status, order.closed_at = "cancelled", utcnow()
+    audit.log(db, user.username, "order_cancelled",
+              f"{order.quantity_kg:g} kg {order.crop_name} for {order.buyer}", site_id)
+    db.commit()
+    return order
