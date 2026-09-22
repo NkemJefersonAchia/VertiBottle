@@ -593,6 +593,7 @@ html, body { overflow-x: hidden; }
 }
 .log-list { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 .log-list li { padding: 6px 0; border-top: 1px solid var(--line); }
+.log-list .btn-secondary { padding: 5px 12px; margin: 3px 2px 0 0; font-size: 13px; }
 
 .trend-note { color: #b26a00; font-weight: 600; margin-left: 6px; }
 .data-table { width: 100%; border-collapse: collapse; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
