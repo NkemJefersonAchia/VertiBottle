@@ -182,3 +182,14 @@ def test_retired_equipment_takes_no_work(client, school_op_token, seeded_db):
     assert _service(client, item, h).status_code == 409
     assert _break(client, item, h).status_code == 409
     assert client.post(f"{item}/retire", headers=h).status_code == 409
+
+
+def test_change_the_service_interval(client, school_op_token, seeded_db):
+    """The due date moves with the interval; null stops it; other fields are untouched."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h, serviced_on=_days_ago(20))
+    out = client.patch(item, json={"service_every_days": 10}, headers=h).json()
+    assert out["service_due"] and out["name"] == "Main pump"
+    out = client.patch(item, json={"service_every_days": None}, headers=h).json()
+    assert out["next_service_on"] is None
+    assert client.patch(item, json={"name": None}, headers=h).status_code == 422

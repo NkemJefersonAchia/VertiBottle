@@ -172,3 +172,24 @@ def retire_equipment(site_id: str, item_id: str, db: Session = Depends(get_db),
     audit.log(db, user.username, "equipment_retired", item.name, site_id)
     db.commit()
     return item
+
+
+class EquipmentUpdate(BaseModel):
+    """Changes to a register entry. Send `service_every_days: null` to stop regular service."""
+    name: str | None = Field(None, min_length=1, max_length=120)
+    service_every_days: int | None = Field(None, ge=1, le=3650)
+    notes: str | None = Field(None, max_length=500)
+
+
+@router.patch("/{item_id}", response_model=EquipmentOut)
+def update_equipment(site_id: str, item_id: str, body: EquipmentUpdate,
+                     db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Change the name, service interval or notes. Fields left out stay as they are."""
+    item = _in_use(db, site_id, item_id, user)
+    changes = body.model_dump(exclude_unset=True)
+    if changes.get("name", item.name) is None:
+        raise HTTPException(422, "name cannot be empty")
+    for field, value in changes.items():
+        setattr(item, field, value)
+    db.commit()
+    return item
