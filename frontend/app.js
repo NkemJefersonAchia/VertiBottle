@@ -1201,7 +1201,8 @@ async function renderFarmLog(el, siteId, cropName) {
           <button type="submit">${t("log_add")}</button>
         </form>
         ${list(kit, (k) => `<li class="${k.status === "broken" || k.service_due ? "task-overdue" : ""}"><b>${escapeHtml(k.name)}</b> · ${t("upk_kind")[k.kind] || k.kind}
-          <span class="muted">${k.status === "broken" ? escapeHtml(t("upk_broken").replace("{f}", () => k.fault)) : k.next_service_on ? t(k.service_due ? "upk_due" : "upk_next").replace("{d}", fmtDay(k.next_service_on)) : ""}</span></li>`)}
+          <span class="muted">${k.status === "broken" ? escapeHtml(t("upk_broken").replace("{f}", () => k.fault)) : k.next_service_on ? t(k.service_due ? "upk_due" : "upk_next").replace("{d}", fmtDay(k.next_service_on)) : ""}</span>
+          <button class="btn-secondary kit-service" data-id="${k.id}">${t("upk_service")}</button></li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_water")}</h3>
@@ -1280,6 +1281,18 @@ async function renderFarmLog(el, siteId, cropName) {
       await api(`/sites/${siteId}/orders/${b.dataset.id}/${b.dataset.act}`, { method: "POST" });
     } catch (err) { alert(err.message); }
     renderFarmLog(el, siteId, cropName);
+  }));
+  const kitAction = async (id, action, body) => {
+    try {
+      await api(`/sites/${siteId}/equipment/${id}/${action}`, { method: "POST", body: JSON.stringify(body || {}) });
+    } catch (err) { alert(err.message); }
+    renderFarmLog(el, siteId, cropName);
+  };
+  el.querySelectorAll(".kit-service").forEach((b) => b.addEventListener("click", () => {
+    const work = (prompt(t("upk_service_q")) || "").trim();
+    if (!work) return;
+    const cost = Math.round(Number(prompt(t("upk_cost_q")))) || null;
+    kitAction(b.dataset.id, "services", { work, cost });
   }));
   const trayAction = async (id, action, body) => {
     try {
