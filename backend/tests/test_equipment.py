@@ -112,3 +112,14 @@ def test_service_history_is_newest_first(client, school_op_token, seeded_db):
     _service(client, item, h, work="first clean", done_on=_days_ago(40))
     rows = client.get(f"{item}/services", headers=h).json()
     assert [r["work"] for r in rows] == ["new seal", "first clean"]
+
+
+def test_service_cost_reaches_the_accounts(client, school_op_token, seeded_db):
+    """A paid repair shows under equipment costs; a free one adds nothing."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h)
+    _service(client, item, h, work="new seal", cost=3500)
+    _service(client, item, h)
+    costs = client.get(_url(seeded_db).replace("/equipment", "/costs"), headers=h).json()
+    assert [(c["category"], c["amount"], c["note"]) for c in costs] == [
+        ("equipment", 3500, "Main pump: new seal")]

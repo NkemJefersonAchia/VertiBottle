@@ -1,6 +1,6 @@
 """Equipment register: what is installed at a site and when it needs attention."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Equipment, ServiceRecord, User, utcnow
+from ..models import Cost, Equipment, ServiceRecord, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -98,11 +98,18 @@ def _equipment_or_404(db: Session, site_id: str, item_id: str, user: User) -> Eq
 @router.post("/{item_id}/services", response_model=EquipmentOut, status_code=201)
 def record_service(site_id: str, item_id: str, body: ServiceIn, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
-    """Record a service or repair. The next service counts from here."""
+    """Record a service or repair. The next service counts from here.
+
+    A cost is also logged under the site's equipment costs, so do not enter it twice.
+    """
     item = _equipment_or_404(db, site_id, item_id, user)
     done_on = body.done_on or utcnow().date()
     db.add(ServiceRecord(equipment_id=item.id, work=body.work, cost=body.cost, done_on=done_on,
                          recorded_by=user.id))
+    if body.cost:
+        db.add(Cost(site_id=site_id, category="equipment", amount=body.cost,
+                    note=f"{item.name}: {body.work}"[:200], recorded_by=user.id,
+                    spent_on=datetime.combine(done_on, time(12), UTC)))
     item.serviced_on = max(item.serviced_on, done_on)
     db.commit()
     return item
