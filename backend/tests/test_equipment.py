@@ -161,3 +161,14 @@ def test_old_paperwork_does_not_mend_a_broken_pump(client, school_op_token, seed
     item = _add(client, seeded_db, h, serviced_on=_days_ago(5))
     _break(client, item, h)
     assert _service(client, item, h, done_on=_days_ago(60)).json()["status"] == "broken"
+
+
+def test_retired_equipment_is_hidden_but_kept(client, school_op_token, seeded_db):
+    """A retired pump leaves the list, and is still there for anyone who asks."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h)
+    _service(client, item, h)
+    assert client.post(f"{item}/retire", headers=h).json()["next_service_on"] is None
+    assert client.get(_url(seeded_db), headers=h).json() == []
+    assert len(client.get(f"{_url(seeded_db)}?include_retired=true", headers=h).json()) == 1
+    assert len(client.get(f"{item}/services", headers=h).json()) == 1

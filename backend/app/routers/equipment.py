@@ -56,11 +56,14 @@ def _urgency(item: Equipment) -> tuple:
 
 
 @router.get("", response_model=list[EquipmentOut])
-def list_equipment(site_id: str, db: Session = Depends(get_db),
+def list_equipment(site_id: str, include_retired: bool = False, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
     """The site's equipment, what needs attention first."""
     get_site_or_404(db, site_id, user)
-    items = db.scalars(select(Equipment).where(Equipment.site_id == site_id)).all()
+    q = select(Equipment).where(Equipment.site_id == site_id)
+    if not include_retired:
+        q = q.where(Equipment.status != "retired")
+    items = db.scalars(q).all()
     return sorted(items, key=_urgency)
 
 
@@ -148,5 +151,16 @@ def report_broken(site_id: str, item_id: str, body: FaultIn, db: Session = Depen
     item = _equipment_or_404(db, site_id, item_id, user)
     item.status, item.fault = "broken", body.fault
     audit.log(db, user.username, "equipment_broken", f"{item.name}: {body.fault}", site_id)
+    db.commit()
+    return item
+
+
+@router.post("/{item_id}/retire", response_model=EquipmentOut)
+def retire_equipment(site_id: str, item_id: str, db: Session = Depends(get_db),
+                     user: User = Depends(current_user)):
+    """Take equipment out of use. Its service history is kept."""
+    item = _equipment_or_404(db, site_id, item_id, user)
+    item.status = "retired"
+    audit.log(db, user.username, "equipment_retired", item.name, site_id)
     db.commit()
     return item
