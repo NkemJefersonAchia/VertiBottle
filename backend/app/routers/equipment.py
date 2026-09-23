@@ -89,6 +89,14 @@ class ServiceIn(BaseModel):
     _done_in_the_past = field_validator("done_on")(_past)
 
 
+def _in_use(db: Session, site_id: str, item_id: str, user: User) -> Equipment:
+    """Equipment that can still be worked on: 409 once it is retired."""
+    item = _equipment_or_404(db, site_id, item_id, user)
+    if item.status == "retired":
+        raise HTTPException(409, "This equipment is retired")
+    return item
+
+
 def _equipment_or_404(db: Session, site_id: str, item_id: str, user: User) -> Equipment:
     """A piece of equipment at the site, or 404."""
     get_site_or_404(db, site_id, user)
@@ -105,7 +113,7 @@ def record_service(site_id: str, item_id: str, body: ServiceIn, db: Session = De
 
     A cost is also logged under the site's equipment costs, so do not enter it twice.
     """
-    item = _equipment_or_404(db, site_id, item_id, user)
+    item = _in_use(db, site_id, item_id, user)
     done_on = body.done_on or utcnow().date()
     db.add(ServiceRecord(equipment_id=item.id, work=body.work, cost=body.cost, done_on=done_on,
                          recorded_by=user.id))
@@ -148,7 +156,7 @@ class FaultIn(BaseModel):
 def report_broken(site_id: str, item_id: str, body: FaultIn, db: Session = Depends(get_db),
                   user: User = Depends(current_user)):
     """Mark equipment as broken. Recording the repair as a service marks it working again."""
-    item = _equipment_or_404(db, site_id, item_id, user)
+    item = _in_use(db, site_id, item_id, user)
     item.status, item.fault = "broken", body.fault
     audit.log(db, user.username, "equipment_broken", f"{item.name}: {body.fault}", site_id)
     db.commit()
@@ -159,7 +167,7 @@ def report_broken(site_id: str, item_id: str, body: FaultIn, db: Session = Depen
 def retire_equipment(site_id: str, item_id: str, db: Session = Depends(get_db),
                      user: User = Depends(current_user)):
     """Take equipment out of use. Its service history is kept."""
-    item = _equipment_or_404(db, site_id, item_id, user)
+    item = _in_use(db, site_id, item_id, user)
     item.status = "retired"
     audit.log(db, user.username, "equipment_retired", item.name, site_id)
     db.commit()

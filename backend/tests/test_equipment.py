@@ -172,3 +172,13 @@ def test_retired_equipment_is_hidden_but_kept(client, school_op_token, seeded_db
     assert client.get(_url(seeded_db), headers=h).json() == []
     assert len(client.get(f"{_url(seeded_db)}?include_retired=true", headers=h).json()) == 1
     assert len(client.get(f"{item}/services", headers=h).json()) == 1
+
+
+def test_retired_equipment_takes_no_work(client, school_op_token, seeded_db):
+    """Retiring is final: no service, fault or second retirement."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h)
+    client.post(f"{item}/retire", headers=h)
+    assert _service(client, item, h).status_code == 409
+    assert _break(client, item, h).status_code == 409
+    assert client.post(f"{item}/retire", headers=h).status_code == 409
