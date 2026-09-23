@@ -9,6 +9,7 @@ from . import providers
 from .models import (
     Alert,
     Channel,
+    Equipment,
     Harvest,
     Order,
     PlantIssue,
@@ -22,8 +23,8 @@ from .models import (
 
 def build_digest(db: Session, organisation_id: str) -> str:
     """The daily summary text for an organisation: per active site, the last day's alerts, those
-    still open and kg harvested, then any open plant issues, seed trays due for planting out
-    and orders due within two days.
+    still open and kg harvested, then any open plant issues, seed trays due for planting out,
+    orders due within two days and equipment that is broken or due for service.
     """
     since = utcnow() - timedelta(days=1)
     sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
@@ -52,6 +53,10 @@ def build_digest(db: Session, organisation_id: str) -> str:
             Order.due_on <= utcnow().date() + timedelta(days=2)))
         if orders:
             line += f", {orders} order(s) due"
+        items = db.scalars(select(Equipment).where(Equipment.site_id == site.id)).all()
+        attention = sum(1 for i in items if i.status == "broken" or i.service_due)
+        if attention:
+            line += f", {attention} equipment item(s) need attention"
         lines.append(line)
     return "\n".join(lines)
 

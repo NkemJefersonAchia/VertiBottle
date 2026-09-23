@@ -111,3 +111,19 @@ def test_digest_mentions_orders_due_soon(seeded_db):
     seeded_db.commit()
     lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
     assert next(x for x in lines if site.name in x).endswith("2 order(s) due")
+
+
+def test_digest_mentions_equipment_needing_attention(seeded_db):
+    """Broken and overdue equipment count; working and retired equipment do not."""
+    from datetime import timedelta
+
+    from app.models import Equipment, utcnow
+    from tests.conftest import get_site
+    site, today = get_site(seeded_db, "GSS Maroua"), utcnow().date()
+    for status, age in (("broken", 1), ("working", 40), ("working", 1), ("retired", 40)):
+        seeded_db.add(Equipment(site_id=site.id, name="Pump", kind="pump", status=status,
+                                service_every_days=30, serviced_on=today - timedelta(days=age)))
+    seeded_db.commit()
+    lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
+    line = next(x for x in lines if site.name in x)
+    assert line.endswith("2 equipment item(s) need attention")
