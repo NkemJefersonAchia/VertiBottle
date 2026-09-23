@@ -5,10 +5,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import User, WorkEntry, utcnow
+from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -28,6 +30,15 @@ class WorkOut(WorkIn):
     model_config = ConfigDict(from_attributes=True)
     id: str
     worked_on: date
+
+
+@router.get("", response_model=list[WorkOut])
+def list_work(site_id: str, page: Page = Depends(paginate(100)), db: Session = Depends(get_db),
+              user: User = Depends(current_user)):
+    """Work at the site, most recent day first."""
+    get_site_or_404(db, site_id, user)
+    q = select(WorkEntry).where(WorkEntry.site_id == site_id)
+    return db.scalars(page.apply(q.order_by(WorkEntry.worked_on.desc(), WorkEntry.id))).all()
 
 
 @router.post("", response_model=WorkOut, status_code=201)

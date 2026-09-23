@@ -31,3 +31,12 @@ def test_a_day_has_24_hours(client, school_op_token, seeded_db):
     h = auth(school_op_token)
     assert _log(client, seeded_db, h, hours=0).status_code == 422
     assert _log(client, seeded_db, h, hours=25).status_code == 422
+
+
+def test_work_is_listed_newest_first(client, school_op_token, seeded_db):
+    """Entries are ordered by the day worked."""
+    h = auth(school_op_token)
+    for days in (5, 1, 3):
+        _log(client, seeded_db, h, days_ago=days, worker=f"{days} ago")
+    rows = client.get(_url(seeded_db), headers=h).json()
+    assert [r["worker"] for r in rows] == ["1 ago", "3 ago", "5 ago"]
