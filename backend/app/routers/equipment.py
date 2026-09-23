@@ -110,6 +110,7 @@ def record_service(site_id: str, item_id: str, body: ServiceIn, db: Session = De
         db.add(Cost(site_id=site_id, category="equipment", amount=body.cost,
                     note=f"{item.name}: {body.work}"[:200], recorded_by=user.id,
                     spent_on=datetime.combine(done_on, time(12), UTC)))
+    audit.log(db, user.username, "equipment_serviced", f"{item.name}: {body.work}", site_id)
     item.serviced_on = max(item.serviced_on, done_on)
     db.commit()
     return item

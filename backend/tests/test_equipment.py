@@ -123,3 +123,10 @@ def test_service_cost_reaches_the_accounts(client, school_op_token, seeded_db):
     costs = client.get(_url(seeded_db).replace("/equipment", "/costs"), headers=h).json()
     assert [(c["category"], c["amount"], c["note"]) for c in costs] == [
         ("equipment", 3500, "Main pump: new seal")]
+
+
+def test_service_is_audited(client, school_op_token, admin_token, seeded_db):
+    """The audit entry says what was done to what."""
+    h = auth(school_op_token)
+    _service(client, _add(client, seeded_db, h), h)
+    assert _audited(client, admin_token, "equipment_serviced") == ["Main pump: cleaned"]
