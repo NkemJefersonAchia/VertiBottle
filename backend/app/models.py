@@ -621,6 +621,20 @@ class ServiceRecord(Base):
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
+class WorkEntry(Base):
+    """Hours someone worked at a site, and what they were paid."""
+
+    __tablename__ = "work_entries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    worker: Mapped[str] = mapped_column(String(120))
+    job: Mapped[str] = mapped_column(String(16))  # planting|harvest|upkeep|selling|other
+    hours: Mapped[float] = mapped_column(Float)
+    worked_on: Mapped[date] = mapped_column(Date)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Cost(Base):
     """Money spent on a site (XAF)."""
 
