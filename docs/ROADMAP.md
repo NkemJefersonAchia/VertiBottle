@@ -174,3 +174,9 @@ Items are ticked as they land on `main`.
 - [x] Harvest forecast from past yields
 - [x] Customer orders that become sales on delivery
 - [x] Warning when the growing crops will not cover an order
+
+
+## Phase 23 — Upkeep
+- [x] Equipment register with service intervals
+- [x] Service history, with costs in the accounts
+- [x] Broken and overdue equipment in the daily digest
