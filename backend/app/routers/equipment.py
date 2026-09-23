@@ -132,3 +132,19 @@ def list_services(site_id: str, item_id: str, db: Session = Depends(get_db),
     item = _equipment_or_404(db, site_id, item_id, user)
     return db.scalars(select(ServiceRecord).where(ServiceRecord.equipment_id == item.id)
                       .order_by(ServiceRecord.done_on.desc(), ServiceRecord.id)).all()
+
+
+class FaultIn(BaseModel):
+    """What is wrong."""
+    fault: str = Field(min_length=1, max_length=200)
+
+
+@router.post("/{item_id}/broken", response_model=EquipmentOut)
+def report_broken(site_id: str, item_id: str, body: FaultIn, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """Mark equipment as broken. Recording the repair as a service marks it working again."""
+    item = _equipment_or_404(db, site_id, item_id, user)
+    item.status, item.fault = "broken", body.fault
+    audit.log(db, user.username, "equipment_broken", f"{item.name}: {body.fault}", site_id)
+    db.commit()
+    return item

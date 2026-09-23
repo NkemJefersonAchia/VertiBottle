@@ -130,3 +130,17 @@ def test_service_is_audited(client, school_op_token, admin_token, seeded_db):
     h = auth(school_op_token)
     _service(client, _add(client, seeded_db, h), h)
     assert _audited(client, admin_token, "equipment_serviced") == ["Main pump: cleaned"]
+
+
+def _break(client, item, headers):
+    """Report the item as leaking."""
+    return client.post(f"{item}/broken", json={"fault": "leaking"}, headers=headers)
+
+
+def test_broken_goes_to_the_top(client, school_op_token, seeded_db):
+    """A broken pump matters more than an overdue service."""
+    h = auth(school_op_token)
+    _add(client, seeded_db, h, name="overdue", serviced_on=_days_ago(90))
+    out = _break(client, _add(client, seeded_db, h, name="broken"), h).json()
+    assert (out["status"], out["fault"]) == ("broken", "leaking")
+    assert client.get(_url(seeded_db), headers=h).json()[0]["name"] == "broken"
