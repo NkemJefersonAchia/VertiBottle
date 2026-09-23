@@ -1,0 +1,33 @@
+"""Tests for the work log."""
+
+from datetime import timedelta
+
+from app.models import utcnow
+from tests.conftest import auth, get_site
+
+
+def _url(db, site="GSS Maroua"):
+    """The site's work log address."""
+    return f"/api/v1/sites/{get_site(db, site).id}/work"
+
+
+def _log(client, db, headers, days_ago=0, **extra):
+    """Log three hours of harvesting by Awa."""
+    body = {"worker": "Awa", "job": "harvest", "hours": 3,
+            "worked_on": str(utcnow().date() - timedelta(days=days_ago)), **extra}
+    return client.post(_url(db), json=body, headers=headers)
+
+
+def test_log_work(client, school_op_token, seeded_db):
+    """The day defaults to today."""
+    res = client.post(_url(seeded_db), json={"worker": "Awa", "job": "planting", "hours": 2.5},
+                      headers=auth(school_op_token))
+    assert res.status_code == 201
+    assert (res.json()["hours"], res.json()["worked_on"]) == (2.5, str(utcnow().date()))
+
+
+def test_a_day_has_24_hours(client, school_op_token, seeded_db):
+    """Zero hours and more than a day are typing mistakes."""
+    h = auth(school_op_token)
+    assert _log(client, seeded_db, h, hours=0).status_code == 422
+    assert _log(client, seeded_db, h, hours=25).status_code == 422
