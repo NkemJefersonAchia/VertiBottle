@@ -193,3 +193,15 @@ def test_change_the_service_interval(client, school_op_token, seeded_db):
     out = client.patch(item, json={"service_every_days": None}, headers=h).json()
     assert out["next_service_on"] is None
     assert client.patch(item, json={"name": None}, headers=h).status_code == 422
+
+
+def test_equipment_is_private_to_the_site(client, school_op_token, admin_token, other_org,
+                                          seeded_db):
+    """Other organisations get a 404, and so does the right item under the wrong site."""
+    from tests.conftest import login
+    item = _add(client, seeded_db, auth(school_op_token))
+    other = auth(login(client, "other_admin"))
+    assert client.get(_url(seeded_db), headers=other).status_code == 404
+    assert _service(client, item, other).status_code == 404
+    wrong = f"{_url(seeded_db, 'Makabay')}/{item.rsplit('/', 1)[1]}"
+    assert _service(client, wrong, auth(admin_token)).status_code == 404
