@@ -40,3 +40,8 @@ def test_work_is_listed_newest_first(client, school_op_token, seeded_db):
         _log(client, seeded_db, h, days_ago=days, worker=f"{days} ago")
     rows = client.get(_url(seeded_db), headers=h).json()
     assert [r["worker"] for r in rows] == ["1 ago", "3 ago", "5 ago"]
+
+
+def test_cannot_log_future_work(client, school_op_token, seeded_db):
+    """Hours are logged after they are worked."""
+    assert _log(client, seeded_db, auth(school_op_token), days_ago=-5).status_code == 422

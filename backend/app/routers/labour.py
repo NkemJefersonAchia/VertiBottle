@@ -1,10 +1,10 @@
 """Work log: who worked at a site, on what, and for how long."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,14 @@ class WorkIn(BaseModel):
     job: Literal["planting", "harvest", "upkeep", "selling", "other"]
     hours: float = Field(gt=0, le=24)
     worked_on: date | None = None
+
+    @field_validator("worked_on")
+    @classmethod
+    def _not_in_the_future(cls, value: date | None) -> date | None:
+        """One day is allowed, for phones ahead of UTC."""
+        if value is not None and value > utcnow().date() + timedelta(days=1):
+            raise ValueError("worked_on is in the future")
+        return value
 
 
 class WorkOut(WorkIn):
