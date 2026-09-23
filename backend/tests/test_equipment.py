@@ -94,3 +94,11 @@ def test_service_resets_the_clock(client, school_op_token, seeded_db):
     assert client.get(_url(seeded_db), headers=h).json()[0]["service_due"]
     out = _service(client, item, h).json()
     assert not out["service_due"] and out["serviced_on"] == _days_ago(0)
+
+
+def test_old_service_does_not_turn_the_clock_back(client, school_op_token, seeded_db):
+    """Filling in last year's paperwork must not make the pump overdue."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h, serviced_on=_days_ago(5))
+    out = _service(client, item, h, done_on=_days_ago(200)).json()
+    assert out["serviced_on"] == _days_ago(5) and not out["service_due"]

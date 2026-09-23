@@ -103,6 +103,6 @@ def record_service(site_id: str, item_id: str, body: ServiceIn, db: Session = De
     done_on = body.done_on or utcnow().date()
     db.add(ServiceRecord(equipment_id=item.id, work=body.work, cost=body.cost, done_on=done_on,
                          recorded_by=user.id))
-    item.serviced_on = done_on
+    item.serviced_on = max(item.serviced_on, done_on)
     db.commit()
     return item
