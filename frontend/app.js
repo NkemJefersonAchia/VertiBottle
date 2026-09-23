@@ -1202,7 +1202,8 @@ async function renderFarmLog(el, siteId, cropName) {
         </form>
         ${list(kit, (k) => `<li class="${k.status === "broken" || k.service_due ? "task-overdue" : ""}"><b>${escapeHtml(k.name)}</b> · ${t("upk_kind")[k.kind] || k.kind}
           <span class="muted">${k.status === "broken" ? escapeHtml(t("upk_broken").replace("{f}", () => k.fault)) : k.next_service_on ? t(k.service_due ? "upk_due" : "upk_next").replace("{d}", fmtDay(k.next_service_on)) : ""}</span>
-          <button class="btn-secondary kit-service" data-id="${k.id}">${t("upk_service")}</button></li>`)}
+          <button class="btn-secondary kit-service" data-id="${k.id}">${t("upk_service")}</button>
+          ${k.status === "broken" ? "" : `<button class="btn-secondary kit-break" data-id="${k.id}">${t("upk_break")}</button>`}</li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_water")}</h3>
@@ -1293,6 +1294,10 @@ async function renderFarmLog(el, siteId, cropName) {
     if (!work) return;
     const cost = Math.round(Number(prompt(t("upk_cost_q")))) || null;
     kitAction(b.dataset.id, "services", { work, cost });
+  }));
+  el.querySelectorAll(".kit-break").forEach((b) => b.addEventListener("click", () => {
+    const fault = (prompt(t("upk_break_q")) || "").trim();
+    if (fault) kitAction(b.dataset.id, "broken", { fault });
   }));
   const trayAction = async (id, action, body) => {
     try {
