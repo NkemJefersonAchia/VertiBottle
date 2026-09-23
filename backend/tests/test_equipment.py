@@ -102,3 +102,13 @@ def test_old_service_does_not_turn_the_clock_back(client, school_op_token, seede
     item = _add(client, seeded_db, h, serviced_on=_days_ago(5))
     out = _service(client, item, h, done_on=_days_ago(200)).json()
     assert out["serviced_on"] == _days_ago(5) and not out["service_due"]
+
+
+def test_service_history_is_newest_first(client, school_op_token, seeded_db):
+    """The history is ordered by the day of the work, not the day it was typed in."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h)
+    _service(client, item, h, work="new seal", done_on=_days_ago(1))
+    _service(client, item, h, work="first clean", done_on=_days_ago(40))
+    rows = client.get(f"{item}/services", headers=h).json()
+    assert [r["work"] for r in rows] == ["new seal", "first clean"]

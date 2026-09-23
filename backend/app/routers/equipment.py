@@ -106,3 +106,21 @@ def record_service(site_id: str, item_id: str, body: ServiceIn, db: Session = De
     item.serviced_on = max(item.serviced_on, done_on)
     db.commit()
     return item
+
+
+class ServiceOut(BaseModel):
+    """One entry in the service history."""
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    work: str
+    cost: int | None
+    done_on: date
+
+
+@router.get("/{item_id}/services", response_model=list[ServiceOut])
+def list_services(site_id: str, item_id: str, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """Everything done on this equipment, newest first."""
+    item = _equipment_or_404(db, site_id, item_id, user)
+    return db.scalars(select(ServiceRecord).where(ServiceRecord.equipment_id == item.id)
+                      .order_by(ServiceRecord.done_on.desc(), ServiceRecord.id)).all()
