@@ -158,6 +158,24 @@ Pests, disease and deficiencies seen on the round, which no sensor can see.
 
 Open issues are counted in the daily digest.
 
+## Equipment
+
+What is installed at a site and when it needs attention.
+
+- `GET /sites/{id}/equipment`: broken first, then by service date;
+  `include_retired=true` adds what is out of use
+- `POST /sites/{id}/equipment`: `{"name": "Main pump", "kind": "pump",
+  "service_every_days": 30}`. `kind` is `pump`, `filter`, `probe`, `solar`, `tank`,
+  `tool` or `other`. `serviced_on` defaults to today
+- `PATCH /sites/{id}/equipment/{item_id}`: name, `service_every_days` or notes
+- `GET · POST /sites/{id}/equipment/{item_id}/services`: `{"work": "new seal",
+  "cost": 3500}`. Restarts the service clock, marks a broken item working again and
+  logs the cost under the site's equipment costs
+- `POST /sites/{id}/equipment/{item_id}/broken`: `{"fault": "leaking"}`
+- `POST /sites/{id}/equipment/{item_id}/retire`
+
+Equipment that is broken or due for service is counted in the daily digest.
+
 ## Orders
 
 What customers have asked for, and whether the crops will cover it.
