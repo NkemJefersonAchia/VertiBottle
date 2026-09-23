@@ -1043,7 +1043,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1058,6 +1058,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/orders?active=true`),
     api(`/sites/${siteId}/orders/shortfall`),
     api(`/sites/${siteId}/trays/germination`),
+    api(`/sites/${siteId}/equipment`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1192,6 +1193,17 @@ async function renderFarmLog(el, siteId, cropName) {
           <button class="btn-secondary issue-resolve" data-id="${i.id}">${t("iss_resolve")}</button></li>`)}
       </div>
       <div class="log-card">
+        <h3>${t("upk_title")}</h3>
+        <form id="kit-form" class="log-form">
+          <label>${t("upk_name")} <input name="name" required maxlength="120"></label>
+          <select name="kind" aria-label="${t("upk_kind_l")}">${Object.entries(t("upk_kind")).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+          <label>${t("upk_every")} <input name="service_every_days" type="number" min="1" max="3650"></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(kit, (k) => `<li class="${k.status === "broken" || k.service_due ? "task-overdue" : ""}"><b>${escapeHtml(k.name)}</b> · ${t("upk_kind")[k.kind] || k.kind}
+          <span class="muted">${k.status === "broken" ? escapeHtml(t("upk_broken").replace("{f}", () => k.fault)) : k.next_service_on ? t(k.service_due ? "upk_due" : "upk_next").replace("{d}", fmtDay(k.next_service_on)) : ""}</span></li>`)}
+      </div>
+      <div class="log-card">
         <h3>${t("log_water")}</h3>
         ${waterSum.litres_per_kg != null ? `<p class="muted">${t("log_lpk").replace("{v}", waterSum.litres_per_kg)}</p>` : ""}
         <form id="water-form" class="log-form">
@@ -1235,6 +1247,15 @@ async function renderFarmLog(el, siteId, cropName) {
   });
   money2("#sale-form", "sales", ["quantity_kg", "amount"]);
   money2("#cost-form", "costs", ["amount"]);
+  el.querySelector("#kit-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(e.target));
+    body.service_every_days = body.service_every_days ? Number(body.service_every_days) : null;
+    try {
+      await api(`/sites/${siteId}/equipment`, { method: "POST", body: JSON.stringify(body) });
+      renderFarmLog(el, siteId, cropName);
+    } catch (err) { alert(err.message); }
+  });
   money2("#order-form", "orders", ["quantity_kg", "amount"]);
   money2("#tray-form", "trays", ["seeds", "days_to_transplant"]);
   money2("#issue-form", "issues", ["severity", "plants_affected"]);
