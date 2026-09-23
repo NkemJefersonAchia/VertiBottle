@@ -111,6 +111,8 @@ def record_service(site_id: str, item_id: str, body: ServiceIn, db: Session = De
                     note=f"{item.name}: {body.work}"[:200], recorded_by=user.id,
                     spent_on=datetime.combine(done_on, time(12), UTC)))
     audit.log(db, user.username, "equipment_serviced", f"{item.name}: {body.work}", site_id)
+    if item.status == "broken" and done_on >= item.serviced_on:
+        item.status, item.fault = "working", None
     item.serviced_on = max(item.serviced_on, done_on)
     db.commit()
     return item

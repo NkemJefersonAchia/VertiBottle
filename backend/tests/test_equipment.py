@@ -144,3 +144,20 @@ def test_broken_goes_to_the_top(client, school_op_token, seeded_db):
     out = _break(client, _add(client, seeded_db, h, name="broken"), h).json()
     assert (out["status"], out["fault"]) == ("broken", "leaking")
     assert client.get(_url(seeded_db), headers=h).json()[0]["name"] == "broken"
+
+
+def test_repair_clears_the_fault(client, school_op_token, seeded_db):
+    """Recording the repair is enough; there is no second button to remember."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h)
+    _break(client, item, h)
+    out = _service(client, item, h, work="replaced hose").json()
+    assert (out["status"], out["fault"]) == ("working", None)
+
+
+def test_old_paperwork_does_not_mend_a_broken_pump(client, school_op_token, seeded_db):
+    """A service from before the last one cannot be the repair."""
+    h = auth(school_op_token)
+    item = _add(client, seeded_db, h, serviced_on=_days_ago(5))
+    _break(client, item, h)
+    assert _service(client, item, h, done_on=_days_ago(60)).json()["status"] == "broken"
