@@ -121,3 +121,15 @@ def test_nursery_seedlings_count(seeded_db):
     seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=20))
     seeded_db.commit()
     assert planner.sowing_plan(seeded_db, site) == []
+
+
+def test_plan_endpoint(client, school_op_token, other_org, seeded_db):
+    """The plan is served per site, and not to other organisations."""
+    from tests.conftest import auth, login
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    order = _order(seeded_db, site)
+    url = f"/api/v1/sites/{site.id}/trays/plan"
+    (row,) = client.get(url, headers=auth(school_op_token)).json()
+    assert (row["order_id"], row["seeds"], row["late"]) == (order.id, 50, False)
+    assert client.get(url, headers=auth(login(client, "other_admin"))).status_code == 404

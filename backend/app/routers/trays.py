@@ -1,13 +1,13 @@
 """Seedling nursery: trays sown, seeds that came up, and seedlings planted out."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import audit
+from .. import audit, planner
 from ..database import get_db
 from ..models import Batch, SeedTray, User, utcnow
 from ..pagination import Page, paginate
@@ -98,6 +98,27 @@ def germination_by_crop(site_id: str, db: Session = Depends(get_db),
                            germination_percent=round(up * 100 / seeds, 1))
            for crop, trays, seeds, up in rows]
     return sorted(out, key=lambda c: (c.germination_percent, c.crop_name))
+
+
+class SowingOut(BaseModel):
+    """Seeds to sow for an open order. `plants` and `seeds` are null when the yield is unknown."""
+    model_config = ConfigDict(from_attributes=True)
+    order_id: str
+    buyer: str
+    crop_name: str
+    short_kg: float
+    plants: int | None
+    seeds: int | None
+    sow_by: date
+    days_to_transplant: int
+    late: bool
+
+
+@router.get("/plan", response_model=list[SowingOut])
+def sowing_plan(site_id: str, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    """What to sow, how much and by when, to fill the orders the growing crops will not."""
+    return planner.sowing_plan(db, get_site_or_404(db, site_id, user))
 
 
 class GerminationIn(BaseModel):
