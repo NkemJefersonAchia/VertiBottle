@@ -226,6 +226,14 @@ Trays of seeds, followed from sowing until the seedlings are planted out.
 
 Trays past their planting-out date are counted in the daily digest.
 
+`GET /sites/{id}/trays/plan`: for each open order the growing crops will not
+cover, the seeds to sow and the date to sow by. It counts back from the due date
+by the days to harvest of the crop's latest batch (45 if none) and the days to
+transplant of its latest tray (14 if none). Seedlings already in the nursery go to
+the soonest orders. `seeds` allows for the crop's germination rate once trays of it
+have been counted. `plants` and `seeds` are null until the crop has a weighed
+harvest. Sowings due within a week are counted in the daily digest.
+
 ## Plant losses
 
 `GET · POST /sites/{id}/batches/{batch_id}/losses` (`{"plants": 4, "reason":
