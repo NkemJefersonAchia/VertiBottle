@@ -1109,7 +1109,8 @@ async function renderFarmLog(el, siteId, cropName) {
           ${s.seedlings_left ? `<button class="btn-secondary tray-plant" data-id="${s.id}" data-left="${s.seedlings_left}">${t("nur_plant")}</button>` : ""}
           <button class="btn-secondary tray-discard" data-id="${s.id}">${t("nur_discard")}</button></li>`)}
         ${plan.length ? `<h4>${t("nur_plan")}</h4>${list(plan, (p) => `<li class="${p.late ? "task-overdue" : ""}"><b>${escapeHtml(p.crop_name)}</b> · ${(p.seeds == null ? t("nur_sow_unknown") : t("nur_sow").replace("{n}", p.seeds)).replace("{d}", fmtDay(p.sow_by))}
-          <span class="muted">${escapeHtml(t("nur_for").replace("{b}", () => p.buyer))}${p.late ? ` · <b>${t("nur_late")}</b>` : ""}</span></li>`)}` : ""}
+          <span class="muted">${escapeHtml(t("nur_for").replace("{b}", () => p.buyer))}${p.late ? ` · <b>${t("nur_late")}</b>` : ""}</span>
+          ${p.seeds == null ? "" : `<button class="btn-secondary plan-sow" data-crop="${escapeHtml(p.crop_name)}" data-seeds="${p.seeds}" data-days="${p.days_to_transplant}">${t("nur_sow_now")}</button>`}</li>`)}` : ""}
         ${germination.length ? `<h4>${t("nur_rates")}</h4>${list(germination, (g) => `<li>${escapeHtml(g.crop_name)} · <b>${t("nur_up").replace("{p}", g.germination_percent)}</b>
           <span class="muted">${t("nur_n").replace("{n}", g.seeds)}</span></li>`)}` : ""}
       </div>
@@ -1330,6 +1331,13 @@ async function renderFarmLog(el, siteId, cropName) {
   }));
   el.querySelectorAll(".kit-retire").forEach((b) => b.addEventListener("click", () => {
     if (confirm(t("upk_retire_q"))) kitAction(b.dataset.id, "retire");
+  }));
+  el.querySelectorAll(".plan-sow").forEach((b) => b.addEventListener("click", async () => {
+    const body = { crop_name: b.dataset.crop, seeds: Number(b.dataset.seeds), days_to_transplant: Number(b.dataset.days) };
+    try {
+      await api(`/sites/${siteId}/trays`, { method: "POST", body: JSON.stringify(body) });
+    } catch (err) { alert(err.message); }
+    renderFarmLog(el, siteId, cropName);
   }));
   const trayAction = async (id, action, body) => {
     try {
