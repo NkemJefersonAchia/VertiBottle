@@ -35,6 +35,16 @@ def grams_per_plant(db: Session, site_ids: list[str]) -> dict[str, float]:
     return {crop: grams / alive for crop, (grams, alive) in totals.items() if alive}
 
 
+def network_ids(db: Session, site: Site) -> list[str]:
+    """Every site in the site's organisation, itself included."""
+    return list(db.scalars(select(Site.id).where(Site.organisation_id == site.organisation_id)))
+
+
+def usual_grams(db: Session, site: Site) -> dict[str, float]:
+    """Grams per plant by crop: the site's own figure, or the organisation's if it has none."""
+    return grams_per_plant(db, network_ids(db, site)) | grams_per_plant(db, [site.id])
+
+
 @dataclass
 class Forecast:
     """What a growing batch should still give, and when."""
@@ -52,9 +62,7 @@ def forecast(db: Session, site: Site) -> list[Forecast]:
     The yield comes from this site when it has grown the crop before, otherwise from the
     organisation's other sites.
     """
-    network = db.scalars(select(Site.id).where(
-        Site.organisation_id == site.organisation_id)).all()
-    usual = grams_per_plant(db, list(network)) | grams_per_plant(db, [site.id])
+    usual = usual_grams(db, site)
     batches = db.scalars(select(Batch).where(Batch.site_id == site.id,
                                              Batch.status == "growing")).all()
     out = []
