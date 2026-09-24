@@ -1047,7 +1047,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1063,6 +1063,8 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/orders/shortfall`),
     api(`/sites/${siteId}/trays/germination`),
     api(`/sites/${siteId}/equipment`),
+    api(`/sites/${siteId}/work`),
+    api(`/sites/${siteId}/work/summary?days=30`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1197,6 +1199,18 @@ async function renderFarmLog(el, siteId, cropName) {
           <button class="btn-secondary issue-resolve" data-id="${i.id}">${t("iss_resolve")}</button></li>`)}
       </div>
       <div class="log-card">
+        <h3>${t("wrk_title")}</h3>
+        ${workSum.hours ? `<p class="muted">${t("wrk_sum").replace("{h}", workSum.hours)}${workSum.hours_per_kg == null ? "" : ` · ${t("wrk_perkg").replace("{v}", workSum.hours_per_kg)}`}</p>` : ""}
+        <form id="work-form" class="log-form">
+          <label>${t("wrk_who")} <input name="worker" required maxlength="120"></label>
+          <select name="job" aria-label="${t("wrk_job_l")}">${Object.entries(t("wrk_job")).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+          <label>${t("wrk_hours")} <input name="hours" type="number" step="0.25" min="0.25" max="24" required></label>
+          <label>${t("wrk_pay")} <input name="pay" type="number" min="0"></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(work, (w) => `<li>${fmtDay(w.worked_on)} · <b>${escapeHtml(w.worker)}</b> · ${t("wrk_job")[w.job] || w.job} · ${w.hours} h</li>`)}
+      </div>
+      <div class="log-card">
         <h3>${t("upk_title")}</h3>
         <form id="kit-form" class="log-form">
           <label>${t("upk_name")} <input name="name" required maxlength="120"></label>
@@ -1263,6 +1277,7 @@ async function renderFarmLog(el, siteId, cropName) {
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
+  money2("#work-form", "work", ["hours", "pay"]);
   money2("#order-form", "orders", ["quantity_kg", "amount"]);
   money2("#tray-form", "trays", ["seeds", "days_to_transplant"]);
   money2("#issue-form", "issues", ["severity", "plants_affected"]);
