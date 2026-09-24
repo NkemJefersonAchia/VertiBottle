@@ -176,6 +176,14 @@ What is installed at a site and when it needs attention.
 
 Equipment that is broken or due for service is counted in the daily digest.
 
+## Work log
+
+- `GET · POST /sites/{id}/work`: `{"worker": "Awa", "job": "harvest", "hours": 3,
+  "pay": 1500}`. `job` is `planting`, `harvest`, `upkeep`, `selling` or `other`.
+  `worked_on` defaults to today, and `pay` is logged under the site's labour costs
+- `DELETE /sites/{id}/work/{entry_id}`: leaves any pay in the costs
+- `GET /sites/{id}/work/summary?days=30`: hours by job and worker, and per kg harvested
+
 ## Orders
 
 What customers have asked for, and whether the crops will cover it.
