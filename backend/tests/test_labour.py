@@ -100,3 +100,12 @@ def test_hours_per_kg(client, school_op_token, seeded_db):
     seeded_db.add(Harvest(site_id=site.id, crop_name="lettuce", quantity_kg=12))
     seeded_db.commit()
     assert client.get(f"{_url(seeded_db)}/summary", headers=h).json()["hours_per_kg"] == 0.5
+
+
+def test_other_organisation_sees_no_work(client, other_org, seeded_db):
+    """Names and hours of workers are not shown to other organisations."""
+    from tests.conftest import login
+    other = auth(login(client, "other_admin"))
+    for path in ("", "/summary"):
+        assert client.get(_url(seeded_db) + path, headers=other).status_code == 404
+    assert _log(client, seeded_db, other).status_code == 404
