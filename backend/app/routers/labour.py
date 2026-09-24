@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -74,3 +74,17 @@ def log_work(site_id: str, body: WorkIn, db: Session = Depends(get_db),
                     spent_on=datetime.combine(entry.worked_on, time(12), UTC)))
     db.commit()
     return entry
+
+
+@router.delete("/{entry_id}", status_code=204)
+def delete_work(site_id: str, entry_id: str, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    """Remove an entry logged by mistake. Any pay stays in the costs: remove it there."""
+    get_site_or_404(db, site_id, user)
+    entry = db.get(WorkEntry, entry_id)
+    if entry is None or entry.site_id != site_id:
+        raise HTTPException(404, "Entry not found")
+    audit.log(db, user.username, "work_deleted",
+              f"{entry.worker}, {entry.hours:g} h {entry.job}", site_id)
+    db.delete(entry)
+    db.commit()

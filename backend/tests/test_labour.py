@@ -63,3 +63,13 @@ def test_work_is_audited(client, school_op_token, admin_token, seeded_db):
     (entry,) = client.get("/api/v1/admin/audit?action=work_logged",
                           headers=auth(admin_token)).json()
     assert entry["detail"] == "GSS Maroua Bottle Farm: Awa, 3 h harvest"
+
+
+def test_delete_work(client, school_op_token, admin_token, seeded_db):
+    """An entry is deleted once, and only through its own site."""
+    h = auth(school_op_token)
+    entry = _log(client, seeded_db, h).json()["id"]
+    wrong = f"{_url(seeded_db, 'Makabay')}/{entry}"
+    assert client.delete(wrong, headers=auth(admin_token)).status_code == 404
+    assert client.delete(f"{_url(seeded_db)}/{entry}", headers=h).status_code == 204
+    assert client.delete(f"{_url(seeded_db)}/{entry}", headers=h).status_code == 404
