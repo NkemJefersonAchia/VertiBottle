@@ -6,7 +6,7 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Batch, Harvest, Order, PlantLoss, Site
+from .models import Batch, Harvest, Order, PlantLoss, SeedTray, Site
 
 
 def crop_key(name: str) -> str:
@@ -43,6 +43,19 @@ def network_ids(db: Session, site: Site) -> list[str]:
 def usual_grams(db: Session, site: Site) -> dict[str, float]:
     """Grams per plant by crop: the site's own figure, or the organisation's if it has none."""
     return grams_per_plant(db, network_ids(db, site)) | grams_per_plant(db, [site.id])
+
+
+def germination_rates(db: Session, site: Site) -> dict[str, float]:
+    """Share of seeds that come up, by crop, from counted trays: the site's, else the network's."""
+    def rates(site_ids: list[str]) -> dict[str, float]:
+        totals: dict[str, tuple[int, int]] = {}
+        for crop, seeds, up in db.execute(
+                select(SeedTray.crop_name, SeedTray.seeds, SeedTray.germinated)
+                .where(SeedTray.site_id.in_(site_ids), SeedTray.germinated.is_not(None))):
+            sown, came_up = totals.get(crop_key(crop), (0, 0))
+            totals[crop_key(crop)] = (sown + seeds, came_up + up)
+        return {crop: up / sown for crop, (sown, up) in totals.items() if sown}
+    return rates(network_ids(db, site)) | rates([site.id])
 
 
 @dataclass
