@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import yields
-from .models import Batch, Order, SeedTray, Site
+from .models import Batch, Order, SeedTray, Site, utcnow
 
 DEFAULT_DAYS_TO_HARVEST = 45
 DEFAULT_DAYS_TO_TRANSPLANT = 14
@@ -65,5 +65,5 @@ def sowing_plan(db: Session, site: Site) -> list[Sowing]:
         plan.append(Sowing(order_id=order.id, buyer=order.buyer, crop_name=order.crop_name,
                            short_kg=kg, plants=plants, seeds=seeds, sow_by=sow_by,
                            days_to_transplant=nursery,
-                           late=sow_by < date.today()))
+                           late=sow_by < utcnow().date()))
     return sorted(plan, key=lambda p: (p.sow_by, p.order_id))
