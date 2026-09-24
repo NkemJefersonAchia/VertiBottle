@@ -5,7 +5,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import providers
+from . import planner, providers
 from .models import (
     Alert,
     Channel,
@@ -24,7 +24,8 @@ from .models import (
 def build_digest(db: Session, organisation_id: str) -> str:
     """The daily summary text for an organisation: per active site, the last day's alerts, those
     still open and kg harvested, then any open plant issues, seed trays due for planting out,
-    orders due within two days and equipment that is broken or due for service.
+    orders due within two days and equipment that is broken or due for service,
+    and sowings due within a week.
     """
     since = utcnow() - timedelta(days=1)
     sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
@@ -57,6 +58,10 @@ def build_digest(db: Session, organisation_id: str) -> str:
         attention = sum(1 for i in items if i.status == "broken" or i.service_due)
         if attention:
             line += f", {attention} equipment item(s) need attention"
+        week = utcnow().date() + timedelta(days=7)
+        sowings = sum(1 for p in planner.sowing_plan(db, site) if p.sow_by <= week)
+        if sowings:
+            line += f", {sowings} sowing(s) due"
         lines.append(line)
     return "\n".join(lines)
 

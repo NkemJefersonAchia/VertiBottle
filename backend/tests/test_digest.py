@@ -110,7 +110,7 @@ def test_digest_mentions_orders_due_soon(seeded_db):
                             amount=500, due_on=today + timedelta(days=days), status=status))
     seeded_db.commit()
     lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
-    assert next(x for x in lines if site.name in x).endswith("2 order(s) due")
+    assert ", 2 order(s) due" in next(x for x in lines if site.name in x)
 
 
 def test_digest_mentions_equipment_needing_attention(seeded_db):
@@ -127,3 +127,18 @@ def test_digest_mentions_equipment_needing_attention(seeded_db):
     lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
     line = next(x for x in lines if site.name in x)
     assert line.endswith("2 equipment item(s) need attention")
+
+
+def test_digest_mentions_sowings_due(seeded_db):
+    """An order due soon enough that its seeds must go in this week is mentioned."""
+    from datetime import timedelta
+
+    from app.models import Order, utcnow
+    from tests.conftest import get_site
+    site, today = get_site(seeded_db, "GSS Maroua"), utcnow().date()
+    for days in (60, 200):
+        seeded_db.add(Order(site_id=site.id, buyer="Hotel", crop_name="mint", quantity_kg=1,
+                            amount=500, due_on=today + timedelta(days=days)))
+    seeded_db.commit()
+    lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
+    assert next(x for x in lines if site.name in x).endswith("1 sowing(s) due")
