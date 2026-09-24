@@ -174,6 +174,7 @@ Items are ticked as they land on `main`.
 - [x] Harvest forecast from past yields
 - [x] Customer orders that become sales on delivery
 - [x] Warning when the growing crops will not cover an order
+- [x] Sowing plan worked back from open orders
 
 
 ## Phase 23 — Upkeep
