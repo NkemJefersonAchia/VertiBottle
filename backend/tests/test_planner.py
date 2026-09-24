@@ -34,8 +34,8 @@ def _weighed(db, site, crop="okra", plants=100, kg=10):
 
 def _order(db, site, kg=5, days=90, crop="okra", **extra):
     """An open order due in some days."""
-    order = Order(site_id=site.id, buyer="Hotel", crop_name=crop, quantity_kg=kg, amount=1000,
-                  due_on=utcnow().date() + timedelta(days=days), **extra)
+    order = Order(site_id=site.id, crop_name=crop, quantity_kg=kg, amount=1000,
+                  due_on=utcnow().date() + timedelta(days=days), **{"buyer": "Hotel", **extra})
     db.add(order)
     db.commit()
     return order
@@ -97,3 +97,12 @@ def test_defaults_for_a_crop_never_grown_here(seeded_db):
     order = _order(seeded_db, site, crop="mint")
     (row,) = planner.sowing_plan(seeded_db, site)
     assert row.sow_by == order.due_on - timedelta(days=59)
+
+
+def test_late_sowing_is_flagged(seeded_db):
+    """An order due in 20 days cannot be grown in time from seed, which is worth knowing."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _order(seeded_db, site, days=20, buyer="soon")
+    _order(seeded_db, site, days=200, buyer="later")
+    rows = planner.sowing_plan(seeded_db, site)
+    assert [(r.buyer, r.late) for r in rows] == [("soon", True), ("later", False)]

@@ -29,6 +29,7 @@ class Sowing:
     seeds: int | None
     sow_by: date
     days_to_transplant: int
+    late: bool
 
 
 def _days(db: Session, site: Site, model: type[Batch] | type[SeedTray], column, crop: str,
@@ -63,5 +64,6 @@ def sowing_plan(db: Session, site: Site) -> list[Sowing]:
         sow_by = order.due_on - timedelta(days=grow + nursery)
         plan.append(Sowing(order_id=order.id, buyer=order.buyer, crop_name=order.crop_name,
                            short_kg=kg, plants=plants, seeds=seeds, sow_by=sow_by,
-                           days_to_transplant=nursery))
+                           days_to_transplant=nursery,
+                           late=sow_by < date.today()))
     return sorted(plan, key=lambda p: (p.sow_by, p.order_id))
