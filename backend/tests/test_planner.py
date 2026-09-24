@@ -59,3 +59,11 @@ def test_covered_orders_need_no_sowing(seeded_db):
     _order(seeded_db, site, status="delivered")
     seeded_db.commit()
     assert planner.sowing_plan(seeded_db, site) == []
+
+
+def test_unknown_yield_gives_a_date_but_no_count(seeded_db):
+    """With no weighed harvest of the crop the plan cannot count plants, but can still warn."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _order(seeded_db, site, crop="mint")
+    (row,) = planner.sowing_plan(seeded_db, site)
+    assert (row.plants, row.seeds) == (None, None) and row.sow_by
