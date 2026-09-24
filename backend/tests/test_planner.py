@@ -67,3 +67,13 @@ def test_unknown_yield_gives_a_date_but_no_count(seeded_db):
     _order(seeded_db, site, crop="mint")
     (row,) = planner.sowing_plan(seeded_db, site)
     assert (row.plants, row.seeds) == (None, None) and row.sow_by
+
+
+def test_seeds_allow_for_germination(seeded_db):
+    """50 plants at 80% germination is 63 seeds, rounded up."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=50, germinated=40))
+    _order(seeded_db, site)
+    (row,) = planner.sowing_plan(seeded_db, site)
+    assert (row.plants, row.seeds) == (50, 63)
