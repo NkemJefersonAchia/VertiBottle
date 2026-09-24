@@ -1,10 +1,12 @@
 """Tests for the sowing plan."""
 
 
+from datetime import timedelta
+
 import pytest
 
-from app import yields
-from app.models import SeedTray
+from app import planner, yields
+from app.models import Batch, Harvest, Order, SeedTray, utcnow
 from tests.conftest import get_site
 
 
@@ -18,3 +20,42 @@ def test_germination_rate_prefers_the_site(seeded_db):
     seeded_db.commit()
     assert yields.germination_rates(seeded_db, site) == {
         "okra": pytest.approx(0.6), "basil": pytest.approx(0.9)}
+
+
+def _weighed(db, site, crop="okra", plants=100, kg=10):
+    """A harvested batch that sets the crop's yield (100 g a plant by default)."""
+    batch = Batch(site_id=site.id, crop_name=crop, plants=plants, status="harvested",
+                  days_to_harvest=30, planted_on=utcnow() - timedelta(days=60))
+    db.add(batch)
+    db.flush()
+    db.add(Harvest(site_id=site.id, crop_name=crop, quantity_kg=kg, batch_id=batch.id))
+    db.commit()
+
+
+def _order(db, site, kg=5, days=90, crop="okra", **extra):
+    """An open order due in some days."""
+    order = Order(site_id=site.id, buyer="Hotel", crop_name=crop, quantity_kg=kg, amount=1000,
+                  due_on=utcnow().date() + timedelta(days=days), **extra)
+    db.add(order)
+    db.commit()
+    return order
+
+
+def test_plants_needed_for_the_shortfall(seeded_db):
+    """5 kg at 100 g a plant is 50 plants."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    order = _order(seeded_db, site)
+    (row,) = planner.sowing_plan(seeded_db, site)
+    assert (row.order_id, row.short_kg, row.plants) == (order.id, 5, 50)
+
+
+def test_covered_orders_need_no_sowing(seeded_db):
+    """Delivered orders and orders the growing crops cover are left out."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    seeded_db.add(Batch(site_id=site.id, crop_name="okra", plants=100, days_to_harvest=30))
+    _order(seeded_db, site, kg=8)
+    _order(seeded_db, site, status="delivered")
+    seeded_db.commit()
+    assert planner.sowing_plan(seeded_db, site) == []
