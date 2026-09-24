@@ -1,6 +1,6 @@
 """Work log: who worked at a site, on what, and for how long."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends
@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import User, WorkEntry, utcnow
+from ..models import Cost, User, WorkEntry, utcnow
 from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
@@ -23,6 +23,7 @@ class WorkIn(BaseModel):
     job: Literal["planting", "harvest", "upkeep", "selling", "other"]
     hours: float = Field(gt=0, le=24)
     worked_on: date | None = None
+    pay: int | None = Field(None, ge=0, le=10**9)  # XAF
 
     @field_validator("worked_on")
     @classmethod
@@ -33,10 +34,13 @@ class WorkIn(BaseModel):
         return value
 
 
-class WorkOut(WorkIn):
+class WorkOut(BaseModel):
     """A recorded work entry."""
     model_config = ConfigDict(from_attributes=True)
     id: str
+    worker: str
+    job: str
+    hours: float
     worked_on: date
 
 
@@ -52,11 +56,18 @@ def list_work(site_id: str, page: Page = Depends(paginate(100)), db: Session = D
 @router.post("", response_model=WorkOut, status_code=201)
 def log_work(site_id: str, body: WorkIn, db: Session = Depends(get_db),
              user: User = Depends(current_user)):
-    """Log hours worked; the day defaults to today."""
+    """Log hours worked; the day defaults to today.
+
+    Pay is also logged under the site's labour costs, so do not enter it twice.
+    """
     site = get_site_or_404(db, site_id, user)
     entry = WorkEntry(site_id=site.id, recorded_by=user.id,
-                      **body.model_dump(exclude={"worked_on"}),
+                      **body.model_dump(exclude={"worked_on", "pay"}),
                       worked_on=body.worked_on or utcnow().date())
     db.add(entry)
+    if body.pay:
+        db.add(Cost(site_id=site.id, category="labour", amount=body.pay, recorded_by=user.id,
+                    note=f"{body.worker}: {body.hours:g} h {body.job}",
+                    spent_on=datetime.combine(entry.worked_on, time(12), UTC)))
     db.commit()
     return entry

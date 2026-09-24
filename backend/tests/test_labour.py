@@ -45,3 +45,13 @@ def test_work_is_listed_newest_first(client, school_op_token, seeded_db):
 def test_cannot_log_future_work(client, school_op_token, seeded_db):
     """Hours are logged after they are worked."""
     assert _log(client, seeded_db, auth(school_op_token), days_ago=-5).status_code == 422
+
+
+def test_pay_reaches_the_accounts(client, school_op_token, seeded_db):
+    """Paid work shows under labour costs; family help adds none."""
+    h = auth(school_op_token)
+    _log(client, seeded_db, h, pay=1500)
+    _log(client, seeded_db, h)
+    costs = client.get(_url(seeded_db).replace("/work", "/costs"), headers=h).json()
+    assert [(c["category"], c["amount"], c["note"]) for c in costs] == [
+        ("labour", 1500, "Awa: 3 h harvest")]
