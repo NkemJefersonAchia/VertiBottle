@@ -77,3 +77,23 @@ def test_seeds_allow_for_germination(seeded_db):
     _order(seeded_db, site)
     (row,) = planner.sowing_plan(seeded_db, site)
     assert (row.plants, row.seeds) == (50, 63)
+
+
+def test_sow_by_counts_back_from_the_due_date(seeded_db):
+    """30 days to grow and 10 in the nursery: sow 40 days before the order is due."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=10, days_to_transplant=10,
+                           closed_at=utcnow()))
+    order = _order(seeded_db, site)
+    (row,) = planner.sowing_plan(seeded_db, site)
+    assert row.sow_by == order.due_on - timedelta(days=40)
+    assert row.days_to_transplant == 10
+
+
+def test_defaults_for_a_crop_never_grown_here(seeded_db):
+    """Without a batch or tray of the crop, 45 days to grow and 14 in the nursery are assumed."""
+    site = get_site(seeded_db, "GSS Maroua")
+    order = _order(seeded_db, site, crop="mint")
+    (row,) = planner.sowing_plan(seeded_db, site)
+    assert row.sow_by == order.due_on - timedelta(days=59)
