@@ -180,3 +180,9 @@ Items are ticked as they land on `main`.
 - [x] Equipment register with service intervals
 - [x] Service history, with costs in the accounts
 - [x] Broken and overdue equipment in the daily digest
+
+
+## Phase 24 — Labour
+- [x] Work log with hours per person and job
+- [x] Pay recorded as a labour cost
+- [x] Hours per kilogram harvested
