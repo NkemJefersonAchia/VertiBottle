@@ -86,3 +86,17 @@ def test_summary_adds_up_hours(client, school_op_token, seeded_db):
     assert out["hours"] == 6
     assert out["by_job"] == {"harvest": 4, "planting": 2}
     assert out["by_worker"] == {"Awa": 5, "Moussa": 1}
+
+
+def test_hours_per_kg(client, school_op_token, seeded_db):
+    """Six hours for 12 kg is half an hour per kg; with no harvest there is no figure."""
+    from app.models import Harvest
+    h = auth(school_op_token)
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.query(Harvest).filter_by(site_id=site.id).delete()
+    seeded_db.commit()
+    _log(client, seeded_db, h, hours=6)
+    assert client.get(f"{_url(seeded_db)}/summary", headers=h).json()["hours_per_kg"] is None
+    seeded_db.add(Harvest(site_id=site.id, crop_name="lettuce", quantity_kg=12))
+    seeded_db.commit()
+    assert client.get(f"{_url(seeded_db)}/summary", headers=h).json()["hours_per_kg"] == 0.5
