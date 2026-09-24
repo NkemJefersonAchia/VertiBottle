@@ -41,23 +41,46 @@ def _days(db: Session, site: Site, model: type[Batch] | type[SeedTray], column, 
     return latest[-1] if latest else default
 
 
+def _in_nursery(db: Session, site: Site, germination: dict[str, float]) -> dict[str, int]:
+    """Seedlings by crop in the site's open trays. Uncounted trays are expected to germinate at
+    the crop's usual rate, or fully when that is unknown."""
+    out: dict[str, int] = {}
+    for tray in db.scalars(select(SeedTray).where(SeedTray.site_id == site.id,
+                                                  SeedTray.closed_at.is_(None))):
+        crop = yields.crop_key(tray.crop_name)
+        coming = (tray.seedlings_left if tray.germinated is not None
+                  else int(tray.seeds * germination.get(crop, 1)))
+        out[crop] = out.get(crop, 0) + coming
+    return out
+
+
 def sowing_plan(db: Session, site: Site) -> list[Sowing]:
-    """One sowing per open order the growing crops fall short of, earliest sowing first."""
+    """One sowing per open order the growing crops fall short of, earliest sowing first.
+
+    Seedlings already in the nursery go to the soonest orders first.
+    """
     orders = list(db.scalars(select(Order).where(Order.site_id == site.id,
                                                  Order.status == "open")))
     short = yields.shortfall(orders, yields.forecast(db, site))
     grams = yields.usual_grams(db, site)
     germination = yields.germination_rates(db, site)
+    nursery = _in_nursery(db, site, germination)
     plan = []
-    for order in orders:
+    for order in sorted(orders, key=lambda o: (o.due_on, o.id)):
         kg = short.get(order.id)
         if not kg:  # covered, or no way to tell
             continue
-        g = grams.get(yields.crop_key(order.crop_name))
+        crop = yields.crop_key(order.crop_name)
+        g = grams.get(crop)
         plants = math.ceil(kg * 1000 / g) if g else None
+        if plants is not None:
+            used = min(plants, nursery.get(crop, 0))
+            nursery[crop] = nursery.get(crop, 0) - used
+            plants -= used
+            if not plants:
+                continue
         rate = germination.get(yields.crop_key(order.crop_name))
         seeds = None if plants is None else math.ceil(plants / rate) if rate else plants
-        crop = yields.crop_key(order.crop_name)
         grow = _days(db, site, Batch, Batch.days_to_harvest, crop, DEFAULT_DAYS_TO_HARVEST)
         nursery = _days(db, site, SeedTray, SeedTray.days_to_transplant, crop,
                         DEFAULT_DAYS_TO_TRANSPLANT)

@@ -73,7 +73,8 @@ def test_seeds_allow_for_germination(seeded_db):
     """50 plants at 80% germination is 63 seeds, rounded up."""
     site = get_site(seeded_db, "GSS Maroua")
     _weighed(seeded_db, site)
-    seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=50, germinated=40))
+    seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=50, germinated=40,
+                           closed_at=utcnow()))
     _order(seeded_db, site)
     (row,) = planner.sowing_plan(seeded_db, site)
     assert (row.plants, row.seeds) == (50, 63)
@@ -106,3 +107,17 @@ def test_late_sowing_is_flagged(seeded_db):
     _order(seeded_db, site, days=200, buyer="later")
     rows = planner.sowing_plan(seeded_db, site)
     assert [(r.buyer, r.late) for r in rows] == [("soon", True), ("later", False)]
+
+
+def test_nursery_seedlings_count(seeded_db):
+    """30 seedlings in a tray leave 20 plants to sow for a 50-plant order; 60 leave none."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    tray = SeedTray(site_id=site.id, crop_name="okra", seeds=40, germinated=30)
+    seeded_db.add(tray)
+    _order(seeded_db, site)
+    assert planner.sowing_plan(seeded_db, site)[0].plants == 20
+    tray.germinated = 40
+    seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=20))
+    seeded_db.commit()
+    assert planner.sowing_plan(seeded_db, site) == []
