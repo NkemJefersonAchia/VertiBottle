@@ -3,14 +3,14 @@
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Cost, User, WorkEntry, utcnow
+from ..models import Cost, Harvest, User, WorkEntry, utcnow
 from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
@@ -74,6 +74,35 @@ def log_work(site_id: str, body: WorkIn, db: Session = Depends(get_db),
                     spent_on=datetime.combine(entry.worked_on, time(12), UTC)))
     db.commit()
     return entry
+
+
+class WorkSummary(BaseModel):
+    """Hours over a period. `hours_per_kg` is null when nothing was harvested."""
+    days: int
+    hours: float
+    by_job: dict[str, float]
+    by_worker: dict[str, float]
+    hours_per_kg: float | None
+
+
+@router.get("/summary", response_model=WorkSummary)
+def work_summary(site_id: str, days: int = Query(30, ge=1, le=3660),
+                 db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Hours worked over the last `days` days, by job and by worker, and per kg harvested."""
+    get_site_or_404(db, site_id, user)
+    since = utcnow() - timedelta(days=days)
+    entries = db.scalars(select(WorkEntry).where(WorkEntry.site_id == site_id,
+                                                 WorkEntry.worked_on > since.date())).all()
+    by_job: dict[str, float] = {}
+    by_worker: dict[str, float] = {}
+    for e in entries:
+        by_job[e.job] = by_job.get(e.job, 0) + e.hours
+        by_worker[e.worker] = by_worker.get(e.worker, 0) + e.hours
+    hours = sum(by_job.values())
+    kg = db.scalar(select(func.sum(Harvest.quantity_kg)).where(
+        Harvest.site_id == site_id, Harvest.harvested_on >= since)) or 0
+    return WorkSummary(days=days, hours=hours, by_job=by_job, by_worker=by_worker,
+                       hours_per_kg=round(hours / kg, 2) if kg and hours else None)
 
 
 @router.delete("/{entry_id}", status_code=204)

@@ -73,3 +73,16 @@ def test_delete_work(client, school_op_token, admin_token, seeded_db):
     assert client.delete(wrong, headers=auth(admin_token)).status_code == 404
     assert client.delete(f"{_url(seeded_db)}/{entry}", headers=h).status_code == 204
     assert client.delete(f"{_url(seeded_db)}/{entry}", headers=h).status_code == 404
+
+
+def test_summary_adds_up_hours(client, school_op_token, seeded_db):
+    """Hours are grouped by job and worker; older work is left out."""
+    h = auth(school_op_token)
+    _log(client, seeded_db, h)
+    _log(client, seeded_db, h, job="planting", hours=2)
+    _log(client, seeded_db, h, worker="Moussa", hours=1)
+    _log(client, seeded_db, h, days_ago=40, hours=8)
+    out = client.get(f"{_url(seeded_db)}/summary", headers=h).json()
+    assert out["hours"] == 6
+    assert out["by_job"] == {"harvest": 4, "planting": 2}
+    assert out["by_worker"] == {"Awa": 5, "Moussa": 1}
