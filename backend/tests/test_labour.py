@@ -55,3 +55,11 @@ def test_pay_reaches_the_accounts(client, school_op_token, seeded_db):
     costs = client.get(_url(seeded_db).replace("/work", "/costs"), headers=h).json()
     assert [(c["category"], c["amount"], c["note"]) for c in costs] == [
         ("labour", 1500, "Awa: 3 h harvest")]
+
+
+def test_work_is_audited(client, school_op_token, admin_token, seeded_db):
+    """The audit entry says who worked and for how long."""
+    _log(client, seeded_db, auth(school_op_token))
+    (entry,) = client.get("/api/v1/admin/audit?action=work_logged",
+                          headers=auth(admin_token)).json()
+    assert entry["detail"] == "GSS Maroua Bottle Farm: Awa, 3 h harvest"

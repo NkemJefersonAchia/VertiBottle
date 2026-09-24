@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..database import get_db
 from ..models import Cost, User, WorkEntry, utcnow
 from ..pagination import Page, paginate
@@ -65,6 +66,8 @@ def log_work(site_id: str, body: WorkIn, db: Session = Depends(get_db),
                       **body.model_dump(exclude={"worked_on", "pay"}),
                       worked_on=body.worked_on or utcnow().date())
     db.add(entry)
+    audit.log(db, user.username, "work_logged",
+              f"{site.name}: {body.worker}, {body.hours:g} h {body.job}", site.id)
     if body.pay:
         db.add(Cost(site_id=site.id, category="labour", amount=body.pay, recorded_by=user.id,
                     note=f"{body.worker}: {body.hours:g} h {body.job}",
