@@ -319,12 +319,18 @@ function errorText(detail) {
    time it was made, so a harvest logged at 7:00 is not dated 16:00. */
 
 const OUTBOX_KEY = "vb_outbox";
-const QUEUEABLE = { harvests: "harvested_on", dosings: "dosed_at", water: "topped_on", issues: "found_at", trays: "sown_on", notes: null };
+const QUEUEABLE = { harvests: "harvested_on", dosings: "dosed_at", water: "topped_on", issues: "found_at", trays: "sown_on", work: "worked_on", notes: null };
+
+/** Today's date where the phone is, as "2026-09-23". */
+function localToday() {
+  const now = new Date();
+  return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
 
 /** Entries waiting to be sent, oldest first. */
 function outbox() { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); }
 
-/** The farm-log kind a request belongs to if it may be saved offline (a POST to harvests, dosings, water, issues, trays or notes), else null. */
+/** The farm-log kind a request belongs to if it may be saved offline (a POST to harvests, dosings, water, issues, trays, work or notes), else null. */
 function queueable(path, options) {
   if ((options.method || "GET") !== "POST") return null;
   const m = path.match(/^\/sites\/[^/]+\/(\w+)$/);
@@ -377,7 +383,7 @@ async function api(path, options = {}) {
     const kind = !options.noQueue && queueable(path, options);
     if (!kind) { err.offline = true; throw err; }
     const body = JSON.parse(options.body || "{}");
-    if (QUEUEABLE[kind] && !body[QUEUEABLE[kind]]) body[QUEUEABLE[kind]] = new Date().toISOString();
+    if (QUEUEABLE[kind] && !body[QUEUEABLE[kind]]) body[QUEUEABLE[kind]] = kind === "work" ? localToday() : new Date().toISOString();
     const items = [...outbox(), { path, body: JSON.stringify(body), user: me && me.username }];
     localStorage.setItem(OUTBOX_KEY, JSON.stringify(items));
     offlineNote(t("off_saved").replace("{n}", items.length));
