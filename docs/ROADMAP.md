@@ -187,3 +187,7 @@ Items are ticked as they land on `main`.
 - [x] Work log with hours per person and job
 - [x] Pay recorded as a labour cost
 - [x] Hours per kilogram harvested
+
+
+## Phase 25 — Looking back
+- [x] Season report per crop, from seed to sale
