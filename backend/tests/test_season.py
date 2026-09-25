@@ -42,3 +42,14 @@ def test_sales_are_added_up_per_crop(seeded_db):
     seeded_db.commit()
     (row,) = season.crop_seasons(seeded_db, site, _since())
     assert (row.harvested_kg, row.sold_kg, row.revenue) == (0, 3.5, 5500)
+
+
+def test_price_per_kg(seeded_db):
+    """5500 XAF for 3.5 kg; a crop never sold has no price."""
+    from app.models import Sale
+    site = _clean(seeded_db)
+    seeded_db.add(Sale(site_id=site.id, crop_name="okra", quantity_kg=3.5, amount=5500))
+    seeded_db.add(Harvest(site_id=site.id, crop_name="basil", quantity_kg=1))
+    seeded_db.commit()
+    prices = {r.crop_name: r.price_per_kg for r in season.crop_seasons(seeded_db, site, _since())}
+    assert prices == {"okra": 1571.4, "basil": None}
