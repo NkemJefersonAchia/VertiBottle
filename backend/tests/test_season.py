@@ -94,3 +94,17 @@ def test_seeds_and_germination(seeded_db):
     seeded_db.commit()
     row = next(r for r in season.crop_seasons(seeded_db, site, _since()) if r.crop_name == "okra")
     assert (row.seeds, row.germination_percent) == (100, 80.0)
+
+
+def test_grams_per_plant(seeded_db):
+    """10 kg off 96 surviving plants is 104.2 g a plant."""
+    from app.models import Batch, PlantLoss
+    site = _clean(seeded_db)
+    b = Batch(site_id=site.id, crop_name="okra", plants=100)
+    seeded_db.add(b)
+    seeded_db.flush()
+    seeded_db.add(PlantLoss(batch_id=b.id, plants=4))
+    seeded_db.add(Harvest(site_id=site.id, crop_name="okra", quantity_kg=10))
+    seeded_db.commit()
+    (row,) = season.crop_seasons(seeded_db, site, _since())
+    assert row.grams_per_plant == 104.2
