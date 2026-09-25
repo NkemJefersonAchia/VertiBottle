@@ -31,3 +31,14 @@ def test_harvest_is_added_up_per_crop(seeded_db):
     seeded_db.commit()
     rows = season.crop_seasons(seeded_db, site, _since())
     assert [(r.crop_name, r.harvested_kg) for r in rows] == [("basil", 9), ("okra", 5.5)]
+
+
+def test_sales_are_added_up_per_crop(seeded_db):
+    """A crop sold but not harvested this season still gets a row."""
+    from app.models import Sale
+    site = _clean(seeded_db)
+    for kg, amount in ((2, 3000), (1.5, 2500)):
+        seeded_db.add(Sale(site_id=site.id, crop_name="okra", quantity_kg=kg, amount=amount))
+    seeded_db.commit()
+    (row,) = season.crop_seasons(seeded_db, site, _since())
+    assert (row.harvested_kg, row.sold_kg, row.revenue) == (0, 3.5, 5500)
