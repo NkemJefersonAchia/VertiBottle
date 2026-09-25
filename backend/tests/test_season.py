@@ -1,0 +1,33 @@
+"""Tests for the season report."""
+
+from datetime import timedelta
+
+from app import season
+from app.models import Harvest, utcnow
+from tests.conftest import get_site
+
+
+def _since(days=180):
+    """The start of a season of some days, ending now."""
+    return utcnow() - timedelta(days=days)
+
+
+def _clean(db):
+    """GSS Maroua with its seeded harvests and sales removed, so totals start at zero."""
+    from app.models import Sale
+    site = get_site(db, "GSS Maroua")
+    db.query(Harvest).filter_by(site_id=site.id).delete()
+    db.query(Sale).filter_by(site_id=site.id).delete()
+    db.commit()
+    return site
+
+
+def test_harvest_is_added_up_per_crop(seeded_db):
+    """Spellings of a crop are one crop; harvests before the season are left out."""
+    site = _clean(seeded_db)
+    for crop, kg, age in (("Okra", 2, 10), ("okra ", 3.5, 20), ("basil", 9, 5), ("okra", 50, 400)):
+        seeded_db.add(Harvest(site_id=site.id, crop_name=crop, quantity_kg=kg,
+                              harvested_on=utcnow() - timedelta(days=age)))
+    seeded_db.commit()
+    rows = season.crop_seasons(seeded_db, site, _since())
+    assert [(r.crop_name, r.harvested_kg) for r in rows] == [("basil", 9), ("okra", 5.5)]
