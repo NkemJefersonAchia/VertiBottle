@@ -1173,6 +1173,7 @@ async function renderFarmLog(el, siteId, cropName) {
           <label>${t("log_crop")} <input name="crop_name" required value="${escapeHtml(cropName)}"></label>
           <label>${t("log_kg")} <input name="quantity_kg" type="number" step="0.1" min="0.1" required></label>
           <label>${t("fin_amount")} <input name="amount" type="number" min="0" required></label>
+          <label>${t("fin_buyer")} <input name="buyer" maxlength="120" list="buyer-names"></label>
           <button type="submit">${t("fin_sale")}</button>
         </form>
         <form id="cost-form" class="log-form">
@@ -1297,6 +1298,10 @@ async function renderFarmLog(el, siteId, cropName) {
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
+  el.querySelector("#sale-form").addEventListener("submit", (e) => {
+    // An empty buyer is "not written down", not a customer called "".
+    if (!e.target.elements.buyer.value.trim()) e.target.elements.buyer.disabled = true;
+  }, { capture: true });
   money2("#sale-form", "sales", ["quantity_kg", "amount"]);
   money2("#cost-form", "costs", ["amount"]);
   el.querySelector("#kit-form").addEventListener("submit", async (e) => {
