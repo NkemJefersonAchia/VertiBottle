@@ -6,7 +6,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Batch, Harvest, PlantLoss, Sale, Site
+from .models import Batch, Harvest, PlantLoss, Sale, SeedTray, Site
 from .yields import crop_key
 
 
@@ -14,6 +14,9 @@ from .yields import crop_key
 class CropSeason:
     """One crop's figures over the period. Names are grouped without case or outer spaces."""
     crop_name: str
+    seeds: int = 0
+    germinated: int = 0
+    seeds_counted: int = 0
     plants: int = 0
     plants_lost: int = 0
     harvested_kg: float = 0
@@ -21,6 +24,7 @@ class CropSeason:
     revenue: int = 0
     price_per_kg: float | None = None
     survival_percent: float | None = None
+    germination_percent: float | None = None
     names: set[str] = field(default_factory=set, repr=False)
 
 
@@ -33,6 +37,14 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         crops.setdefault(key, CropSeason(crop_name=key)).names.add(name)
         return crops[key]
 
+    for name, seeds, up in db.execute(select(SeedTray.crop_name, SeedTray.seeds,
+                                             SeedTray.germinated).where(
+            SeedTray.site_id == site.id, SeedTray.sown_on >= since)):
+        c = row(name)
+        c.seeds += seeds
+        if up is not None:
+            c.seeds_counted += seeds
+            c.germinated += up
     for name, plants, lost in db.execute(
             select(Batch.crop_name, Batch.plants,
                    select(func.coalesce(func.sum(PlantLoss.plants), 0))
@@ -51,6 +63,8 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         c.revenue += amount
     for c in crops.values():
         c.harvested_kg, c.sold_kg = round(c.harvested_kg, 2), round(c.sold_kg, 2)
+        c.germination_percent = (round(c.germinated * 100 / c.seeds_counted, 1)
+                                 if c.seeds_counted else None)
         c.survival_percent = (round((c.plants - c.plants_lost) * 100 / c.plants, 1)
                               if c.plants else None)
         c.price_per_kg = round(c.revenue / c.sold_kg, 1) if c.sold_kg else None

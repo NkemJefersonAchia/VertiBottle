@@ -83,3 +83,14 @@ def test_survival(seeded_db):
     seeded_db.commit()
     rows = {r.crop_name: r.survival_percent for r in season.crop_seasons(seeded_db, site, _since())}
     assert rows["okra"] == 96.0 and rows["mint"] is None
+
+
+def test_seeds_and_germination(seeded_db):
+    """Germination is over counted trays only: an uncounted tray is not a failed one."""
+    from app.models import SeedTray
+    site = _clean(seeded_db)
+    for seeds, up in ((50, 40), (50, None)):
+        seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=seeds, germinated=up))
+    seeded_db.commit()
+    row = next(r for r in season.crop_seasons(seeded_db, site, _since()) if r.crop_name == "okra")
+    assert (row.seeds, row.germination_percent) == (100, 80.0)
