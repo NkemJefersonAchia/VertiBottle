@@ -12,7 +12,8 @@ from .yields import crop_key
 
 @dataclass
 class CropSeason:
-    """One crop's figures over the period. Names are grouped without case or outer spaces.
+    """One crop's figures over the period. Names are grouped without case or outer spaces,
+    and shown as typed, preferring a capitalised spelling.
 
     `grams_per_plant` divides everything harvested in the period by the plants of batches
     planted in it, so early in a season, with old batches still being picked, it runs high.
@@ -67,6 +68,7 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         c.sold_kg += kg
         c.revenue += amount
     for c in crops.values():
+        c.crop_name = sorted(c.names, key=lambda n: (n != n.strip(), n.islower(), n))[0].strip()
         c.harvested_kg, c.sold_kg = round(c.harvested_kg, 2), round(c.sold_kg, 2)
         c.germination_percent = (round(c.germinated * 100 / c.seeds_counted, 1)
                                  if c.seeds_counted else None)
@@ -75,4 +77,4 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         alive = c.plants - c.plants_lost
         c.grams_per_plant = round(c.harvested_kg * 1000 / alive, 1) if alive else None
         c.price_per_kg = round(c.revenue / c.sold_kg, 1) if c.sold_kg else None
-    return sorted(crops.values(), key=lambda c: (-c.harvested_kg, c.crop_name))
+    return sorted(crops.values(), key=lambda c: (-c.harvested_kg, c.crop_name.lower()))

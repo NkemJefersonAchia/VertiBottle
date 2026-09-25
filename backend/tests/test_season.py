@@ -30,7 +30,7 @@ def test_harvest_is_added_up_per_crop(seeded_db):
                               harvested_on=utcnow() - timedelta(days=age)))
     seeded_db.commit()
     rows = season.crop_seasons(seeded_db, site, _since())
-    assert [(r.crop_name, r.harvested_kg) for r in rows] == [("basil", 9), ("okra", 5.5)]
+    assert [(r.crop_name, r.harvested_kg) for r in rows] == [("basil", 9), ("Okra", 5.5)]
 
 
 def test_sales_are_added_up_per_crop(seeded_db):
@@ -108,3 +108,12 @@ def test_grams_per_plant(seeded_db):
     seeded_db.commit()
     (row,) = season.crop_seasons(seeded_db, site, _since())
     assert row.grams_per_plant == 104.2
+
+
+def test_crop_shown_as_typed(seeded_db):
+    """A crop typed as "Okra" and "okra " is shown once, as "Okra"."""
+    site = _clean(seeded_db)
+    for name in ("okra ", "Okra"):
+        seeded_db.add(Harvest(site_id=site.id, crop_name=name, quantity_kg=1))
+    seeded_db.commit()
+    assert [r.crop_name for r in season.crop_seasons(seeded_db, site, _since())] == ["Okra"]
