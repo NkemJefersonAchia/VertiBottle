@@ -69,3 +69,17 @@ def test_plantings_and_losses(seeded_db):
     seeded_db.commit()
     row = next(r for r in season.crop_seasons(seeded_db, site, _since()) if r.crop_name == "okra")
     assert (row.plants, row.plants_lost) == (100, 4)
+
+
+def test_survival(seeded_db):
+    """4 of 100 lost is 96% alive; with nothing planted there is no figure."""
+    from app.models import Batch, PlantLoss
+    site = _clean(seeded_db)
+    b = Batch(site_id=site.id, crop_name="okra", plants=100)
+    seeded_db.add(b)
+    seeded_db.flush()
+    seeded_db.add(PlantLoss(batch_id=b.id, plants=4))
+    seeded_db.add(Harvest(site_id=site.id, crop_name="mint", quantity_kg=1))
+    seeded_db.commit()
+    rows = {r.crop_name: r.survival_percent for r in season.crop_seasons(seeded_db, site, _since())}
+    assert rows["okra"] == 96.0 and rows["mint"] is None

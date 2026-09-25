@@ -20,6 +20,7 @@ class CropSeason:
     sold_kg: float = 0
     revenue: int = 0
     price_per_kg: float | None = None
+    survival_percent: float | None = None
     names: set[str] = field(default_factory=set, repr=False)
 
 
@@ -50,5 +51,7 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         c.revenue += amount
     for c in crops.values():
         c.harvested_kg, c.sold_kg = round(c.harvested_kg, 2), round(c.sold_kg, 2)
+        c.survival_percent = (round((c.plants - c.plants_lost) * 100 / c.plants, 1)
+                              if c.plants else None)
         c.price_per_kg = round(c.revenue / c.sold_kg, 1) if c.sold_kg else None
     return sorted(crops.values(), key=lambda c: (-c.harvested_kg, c.crop_name))
