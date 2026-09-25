@@ -3,10 +3,10 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Harvest, Sale, Site
+from .models import Batch, Harvest, PlantLoss, Sale, Site
 from .yields import crop_key
 
 
@@ -14,6 +14,8 @@ from .yields import crop_key
 class CropSeason:
     """One crop's figures over the period. Names are grouped without case or outer spaces."""
     crop_name: str
+    plants: int = 0
+    plants_lost: int = 0
     harvested_kg: float = 0
     sold_kg: float = 0
     revenue: int = 0
@@ -30,6 +32,14 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         crops.setdefault(key, CropSeason(crop_name=key)).names.add(name)
         return crops[key]
 
+    for name, plants, lost in db.execute(
+            select(Batch.crop_name, Batch.plants,
+                   select(func.coalesce(func.sum(PlantLoss.plants), 0))
+                   .where(PlantLoss.batch_id == Batch.id).scalar_subquery())
+            .where(Batch.site_id == site.id, Batch.planted_on >= since)):
+        c = row(name)
+        c.plants += plants
+        c.plants_lost += lost
     for name, kg in db.execute(select(Harvest.crop_name, Harvest.quantity_kg).where(
             Harvest.site_id == site.id, Harvest.harvested_on >= since)):
         row(name).harvested_kg += kg

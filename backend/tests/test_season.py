@@ -53,3 +53,19 @@ def test_price_per_kg(seeded_db):
     seeded_db.commit()
     prices = {r.crop_name: r.price_per_kg for r in season.crop_seasons(seeded_db, site, _since())}
     assert prices == {"okra": 1571.4, "basil": None}
+
+
+def test_plantings_and_losses(seeded_db):
+    """Plants and losses of batches planted in the season are added up; older batches are not."""
+    from app.models import Batch, PlantLoss
+    site = _clean(seeded_db)
+    for plants, lost, age in ((40, 4, 10), (60, 0, 20), (99, 9, 400)):
+        b = Batch(site_id=site.id, crop_name="okra", plants=plants,
+                  planted_on=utcnow() - timedelta(days=age))
+        seeded_db.add(b)
+        seeded_db.flush()
+        if lost:
+            seeded_db.add(PlantLoss(batch_id=b.id, plants=lost))
+    seeded_db.commit()
+    row = next(r for r in season.crop_seasons(seeded_db, site, _since()) if r.crop_name == "okra")
+    assert (row.plants, row.plants_lost) == (100, 4)
