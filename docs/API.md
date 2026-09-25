@@ -280,6 +280,9 @@ revoked there.
 ### Reports
 `GET /sites/{id}/report?month=YYYY-MM` (JSON) and `/report.csv`.
 `GET /report?month=YYYY-MM`: every active site in the organisation with totals.
+`GET /sites/{id}/report/crops?days=180`: per crop, seeds sown and germination,
+plants and survival, kg harvested and per plant, kg sold, revenue and price per kg.
+Spellings of a crop are grouped. Rates are null when there is nothing to divide by.
 
 ## Insight
 
