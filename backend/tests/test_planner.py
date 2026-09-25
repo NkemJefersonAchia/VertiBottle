@@ -143,3 +143,14 @@ def test_two_orders_to_sow_for(seeded_db):
     _order(seeded_db, site, days=120, buyer="second", kg=2)
     rows = planner.sowing_plan(seeded_db, site)
     assert [(r.buyer, r.plants) for r in rows] == [("first", 50), ("second", 20)]
+
+
+def test_young_seedlings_do_not_cover_a_rush_order(seeded_db):
+    """A tray sown today cannot fill an order due in 20 days, but can fill a later one."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    seeded_db.add(SeedTray(site_id=site.id, crop_name="okra", seeds=50, germinated=50))
+    _order(seeded_db, site, days=20, buyer="rush", kg=3)
+    _order(seeded_db, site, days=90, buyer="later")
+    rows = planner.sowing_plan(seeded_db, site)
+    assert [(r.buyer, r.plants, r.late) for r in rows] == [("rush", 30, True)]

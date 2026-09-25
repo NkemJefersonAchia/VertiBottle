@@ -41,23 +41,35 @@ def _days(db: Session, site: Site, model: type[Batch] | type[SeedTray], column, 
     return latest[-1] if latest else default
 
 
-def _in_nursery(db: Session, site: Site, germination: dict[str, float]) -> dict[str, int]:
-    """Seedlings by crop in the site's open trays. Uncounted trays are expected to germinate at
-    the crop's usual rate, or fully when that is unknown."""
-    out: dict[str, int] = {}
+def _in_nursery(db: Session, site: Site, germination: dict[str, float]) -> list[list]:
+    """[crop, day ready to plant out, seedlings] for each open tray, soonest ready first.
+    Uncounted trays are expected to germinate at the crop's usual rate, or fully when that is
+    unknown."""
+    out = []
     for tray in db.scalars(select(SeedTray).where(SeedTray.site_id == site.id,
                                                   SeedTray.closed_at.is_(None))):
         crop = yields.crop_key(tray.crop_name)
         coming = (tray.seedlings_left if tray.germinated is not None
                   else int(tray.seeds * germination.get(crop, 1)))
-        out[crop] = out.get(crop, 0) + coming
-    return out
+        out.append([crop, tray.ready_on.date(), coming])
+    return sorted(out, key=lambda t: t[1])
+
+
+def _take(nursery: list[list], crop: str, ready_by: date, wanted: int) -> int:
+    """Take up to `wanted` seedlings of a crop from trays ready to plant out by a day."""
+    taken = 0
+    for tray in nursery:
+        if tray[0] == crop and tray[1] <= ready_by and taken < wanted:
+            used = min(tray[2], wanted - taken)
+            tray[2] -= used
+            taken += used
+    return taken
 
 
 def sowing_plan(db: Session, site: Site) -> list[Sowing]:
     """One sowing per open order the growing crops fall short of, earliest sowing first.
 
-    Seedlings already in the nursery go to the soonest orders first.
+    Seedlings already in the nursery go to the soonest orders they can still be grown for.
     """
     orders = list(db.scalars(select(Order).where(Order.site_id == site.id,
                                                  Order.status == "open")))
@@ -73,15 +85,13 @@ def sowing_plan(db: Session, site: Site) -> list[Sowing]:
         crop = yields.crop_key(order.crop_name)
         g = grams.get(crop)
         plants = math.ceil(kg * 1000 / g) if g else None
+        grow = _days(db, site, Batch, Batch.days_to_harvest, crop, DEFAULT_DAYS_TO_HARVEST)
         if plants is not None:
-            used = min(plants, nursery.get(crop, 0))
-            nursery[crop] = nursery.get(crop, 0) - used
-            plants -= used
+            plants -= _take(nursery, crop, order.due_on - timedelta(days=grow), plants)
             if not plants:
                 continue
         rate = germination.get(yields.crop_key(order.crop_name))
         seeds = None if plants is None else math.ceil(plants / rate) if rate else plants
-        grow = _days(db, site, Batch, Batch.days_to_harvest, crop, DEFAULT_DAYS_TO_HARVEST)
         in_tray = _days(db, site, SeedTray, SeedTray.days_to_transplant, crop,
                         DEFAULT_DAYS_TO_TRANSPLANT)
         sow_by = order.due_on - timedelta(days=grow + in_tray)
