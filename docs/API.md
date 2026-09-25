@@ -298,6 +298,7 @@ Spellings of a crop are grouped. Rates are null when there is nothing to divide 
 | `GET · POST /sites/{id}/tasks`, `POST …/{task_id}/complete`, `DELETE …/{task_id}` | Maintenance tasks, optionally recurring |
 | `GET · POST /sites/{id}/sales`, `DELETE …/{sale_id}` | Produce sold (amounts in XAF) |
 | `GET · POST /sites/{id}/costs`, `DELETE …/{cost_id}` | Money spent, by category |
+| `GET /sites/{id}/buyers?days=365` | Customers: sales, kg, money spent, last purchase and open orders; spellings of a name are grouped |
 | `GET /sites/{id}/profit?days` | Revenue, costs, profit, revenue per crop, price per kg |
 | `GET · POST /sites/{id}/stock`, `POST …/{item_id}/adjust`, `DELETE …/{item_id}` | Site inventory (nutrients, seeds, other) with reorder levels; doses of a stocked product are deducted automatically |
 | `GET · POST /sites/{id}/nodes/{node_id}/calibrations` | Probe calibrations; the latest offset per parameter corrects ingested readings |
