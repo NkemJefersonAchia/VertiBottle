@@ -6,7 +6,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Batch, Harvest, PlantLoss, Sale, SeedTray, Site
+from .models import Batch, Harvest, PlantLoss, Sale, SeedTray, Site, ensure_utc
 from .yields import crop_key
 
 
@@ -78,3 +78,33 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         c.grams_per_plant = round(c.harvested_kg * 1000 / alive, 1) if alive else None
         c.price_per_kg = round(c.revenue / c.sold_kg, 1) if c.sold_kg else None
     return sorted(crops.values(), key=lambda c: (-c.harvested_kg, c.crop_name.lower()))
+
+
+@dataclass
+class Buyer:
+    """What one customer has bought. Names are grouped without case or outer spaces."""
+    name: str
+    sales: int = 0
+    kg: float = 0
+    spent: int = 0
+    last_bought: datetime | None = None
+
+
+def buyers(db: Session, site: Site, since: datetime) -> list[Buyer]:
+    """Customers who bought from the site since a date, biggest spender first.
+    Sales with no buyer written down are left out."""
+    out: dict[str, Buyer] = {}
+    for name, kg, amount, sold_on in db.execute(
+            select(Sale.buyer, Sale.quantity_kg, Sale.amount, Sale.sold_on)
+            .where(Sale.site_id == site.id, Sale.sold_on >= since, Sale.buyer.is_not(None))):
+        if not name.strip():
+            continue
+        b = out.setdefault(crop_key(name), Buyer(name=name.strip()))
+        b.sales += 1
+        b.kg += kg
+        b.spent += amount
+        sold_on = ensure_utc(sold_on)
+        b.last_bought = max(b.last_bought or sold_on, sold_on)
+    for b in out.values():
+        b.kg = round(b.kg, 2)
+    return sorted(out.values(), key=lambda b: (-b.spent, b.name.lower()))
