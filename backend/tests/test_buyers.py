@@ -49,3 +49,14 @@ def test_open_orders_are_shown(seeded_db):
     rows = season.buyers(seeded_db, site, utcnow() - timedelta(days=180))
     assert [(b.name, b.sales, b.open_orders, b.open_kg) for b in rows] == [
         ("Hotel Sahel", 1, 1, 2), ("New shop", 0, 1, 2)]
+
+
+def test_buyers_endpoint(client, school_op_token, other_org, seeded_db):
+    """The list is per site and private to its organisation."""
+    from tests.conftest import auth, login
+    site = _site(seeded_db)
+    _sale(seeded_db, site, "Hotel Sahel", amount=4000)
+    url = f"/api/v1/sites/{site.id}/buyers?days=30"
+    (row,) = client.get(url, headers=auth(school_op_token)).json()
+    assert (row["name"], row["spent"], row["open_orders"]) == ("Hotel Sahel", 4000, 0)
+    assert client.get(url, headers=auth(login(client, "other_admin"))).status_code == 404

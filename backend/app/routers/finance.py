@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import audit
+from .. import audit, season
 from ..database import get_db
 from ..models import Cost, Sale, User, utcnow
 from ..security import current_user
@@ -82,6 +82,26 @@ def record_sale(site_id: str, body: SaleIn, db: Session = Depends(get_db),
               site.id)
     db.commit()
     return sale
+
+
+class BuyerOut(BaseModel):
+    """A customer: what they bought over the period and what they have on order."""
+    model_config = ConfigDict(from_attributes=True)
+    name: str
+    sales: int
+    kg: float
+    spent: int
+    last_bought: datetime | None
+    open_orders: int
+    open_kg: float
+
+
+@router.get("/buyers", response_model=list[BuyerOut])
+def list_buyers(site_id: str, days: int = Query(365, ge=1, le=3660),
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """The site's customers over the last `days` days, biggest spender first."""
+    site = get_site_or_404(db, site_id, user)
+    return season.buyers(db, site, utcnow() - timedelta(days=days))
 
 
 @router.get("/costs", response_model=list[CostOut])
