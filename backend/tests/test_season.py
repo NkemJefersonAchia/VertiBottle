@@ -117,3 +117,15 @@ def test_crop_shown_as_typed(seeded_db):
         seeded_db.add(Harvest(site_id=site.id, crop_name=name, quantity_kg=1))
     seeded_db.commit()
     assert [r.crop_name for r in season.crop_seasons(seeded_db, site, _since())] == ["Okra"]
+
+
+def test_crop_report_endpoint(client, school_op_token, other_org, seeded_db):
+    """The report is per site and private to its organisation."""
+    from tests.conftest import auth, login
+    site = _clean(seeded_db)
+    seeded_db.add(Harvest(site_id=site.id, crop_name="okra", quantity_kg=4))
+    seeded_db.commit()
+    url = f"/api/v1/sites/{site.id}/report/crops?days=30"
+    (row,) = client.get(url, headers=auth(school_op_token)).json()
+    assert (row["crop_name"], row["harvested_kg"], row["price_per_kg"]) == ("okra", 4, None)
+    assert client.get(url, headers=auth(login(client, "other_admin"))).status_code == 404

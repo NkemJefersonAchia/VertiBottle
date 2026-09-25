@@ -2,15 +2,17 @@
 
 import csv
 import io
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import season
 from ..database import get_db
-from ..models import Alert, Cost, Harvest, Parameter, Reading, Sale, Site, User
+from ..models import Alert, Cost, Harvest, Parameter, Reading, Sale, Site, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -68,6 +70,30 @@ def report(site_id: str, month: str = Query(..., description="YYYY-MM"),
            db: Session = Depends(get_db), user: User = Depends(current_user)):
     """The monthly site report as JSON."""
     return build_report(db, get_site_or_404(db, site_id, user), month)
+
+
+class CropSeasonOut(BaseModel):
+    """How one crop did over the period. Rates are null when there is nothing to divide by."""
+    model_config = ConfigDict(from_attributes=True)
+    crop_name: str
+    seeds: int
+    germination_percent: float | None
+    plants: int
+    plants_lost: int
+    survival_percent: float | None
+    harvested_kg: float
+    grams_per_plant: float | None
+    sold_kg: float
+    revenue: int
+    price_per_kg: float | None
+
+
+@router.get("/crops", response_model=list[CropSeasonOut])
+def crop_report(site_id: str, days: int = Query(180, ge=7, le=3660),
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Each crop's seeds, germination, plants, survival, harvest and sales over `days` days."""
+    site = get_site_or_404(db, site_id, user)
+    return season.crop_seasons(db, site, utcnow() - timedelta(days=days))
 
 
 @router.get(".csv")
