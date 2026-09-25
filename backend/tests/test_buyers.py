@@ -35,3 +35,17 @@ def test_sales_are_grouped_per_buyer(seeded_db):
     assert [(b.name, b.sales, b.kg, b.spent) for b in rows] == [
         ("Mme Aissatou", 1, 1, 9000), ("Hotel Sahel", 2, 3.5, 7000)]
     assert (utcnow() - rows[1].last_bought).days == 1
+
+
+def test_open_orders_are_shown(seeded_db):
+    """A new customer with only an order is listed; delivered orders are already sales."""
+    from app.models import Order
+    site = _site(seeded_db)
+    _sale(seeded_db, site, "Hotel Sahel")
+    for buyer, status in (("New shop", "open"), ("hotel sahel", "open"), ("New shop", "delivered")):
+        seeded_db.add(Order(site_id=site.id, buyer=buyer, crop_name="okra", quantity_kg=2,
+                            amount=1, due_on=utcnow().date(), status=status))
+    seeded_db.commit()
+    rows = season.buyers(seeded_db, site, utcnow() - timedelta(days=180))
+    assert [(b.name, b.sales, b.open_orders, b.open_kg) for b in rows] == [
+        ("Hotel Sahel", 1, 1, 2), ("New shop", 0, 1, 2)]
