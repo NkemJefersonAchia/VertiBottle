@@ -1076,7 +1076,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan, buyers] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1095,6 +1095,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/work`),
     api(`/sites/${siteId}/work/summary?days=30`),
     api(`/sites/${siteId}/trays/plan`),
+    api(`/sites/${siteId}/buyers?days=365`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1166,6 +1167,9 @@ async function renderFarmLog(el, siteId, cropName) {
           <span class="muted">${t(o.overdue ? "ord_late" : "ord_by").replace("{d}", fmtDay(o.due_on))}${shortKg[o.id] == null ? "" : ` · ${shortKg[o.id] ? t("ord_short").replace("{kg}", shortKg[o.id]) : t("ord_ok")}`}</span>
           <button class="btn-secondary order-act" data-id="${o.id}" data-act="deliver" data-ask="ord_done_q">${t("ord_done")}</button>
           <button class="btn-secondary order-act" data-id="${o.id}" data-act="cancel" data-ask="ord_cancel_q">${t("ord_cancel")}</button></li>`)}
+        ${buyers.length ? `<h4>${t("by_title")}</h4>${list(buyers, (b) => `<li><b>${escapeHtml(b.name)}</b> · ${t("by_line").replace("{n}", b.sales).replace("{kg}", b.kg).replace("{x}", xaf(b.spent))}
+          <span class="muted">${b.last_bought ? t("by_last").replace("{d}", fmtDateTime(b.last_bought)) : ""}${b.open_orders ? `${b.last_bought ? " · " : ""}${t("by_open").replace("{n}", b.open_orders).replace("{kg}", b.open_kg)}` : ""}</span></li>`)}` : ""}
+        <datalist id="buyer-names">${buyers.map((b) => `<option value="${escapeHtml(b.name)}">`).join("")}</datalist>
       </div>
       <div class="log-card">
         <h3>${t("fin_title")}</h3>
