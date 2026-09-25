@@ -133,3 +133,13 @@ def test_plan_endpoint(client, school_op_token, other_org, seeded_db):
     (row,) = client.get(url, headers=auth(school_op_token)).json()
     assert (row["order_id"], row["seeds"], row["late"]) == (order.id, 50, False)
     assert client.get(url, headers=auth(login(client, "other_admin"))).status_code == 404
+
+
+def test_two_orders_to_sow_for(seeded_db):
+    """Each order short of crop gets its own sowing."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _weighed(seeded_db, site)
+    _order(seeded_db, site, days=90, buyer="first")
+    _order(seeded_db, site, days=120, buyer="second", kg=2)
+    rows = planner.sowing_plan(seeded_db, site)
+    assert [(r.buyer, r.plants) for r in rows] == [("first", 50), ("second", 20)]

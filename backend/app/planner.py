@@ -82,11 +82,11 @@ def sowing_plan(db: Session, site: Site) -> list[Sowing]:
         rate = germination.get(yields.crop_key(order.crop_name))
         seeds = None if plants is None else math.ceil(plants / rate) if rate else plants
         grow = _days(db, site, Batch, Batch.days_to_harvest, crop, DEFAULT_DAYS_TO_HARVEST)
-        nursery = _days(db, site, SeedTray, SeedTray.days_to_transplant, crop,
+        in_tray = _days(db, site, SeedTray, SeedTray.days_to_transplant, crop,
                         DEFAULT_DAYS_TO_TRANSPLANT)
-        sow_by = order.due_on - timedelta(days=grow + nursery)
+        sow_by = order.due_on - timedelta(days=grow + in_tray)
         plan.append(Sowing(order_id=order.id, buyer=order.buyer, crop_name=order.crop_name,
                            short_kg=kg, plants=plants, seeds=seeds, sow_by=sow_by,
-                           days_to_transplant=nursery,
+                           days_to_transplant=in_tray,
                            late=sow_by < utcnow().date()))
     return sorted(plan, key=lambda p: (p.sow_by, p.order_id))
