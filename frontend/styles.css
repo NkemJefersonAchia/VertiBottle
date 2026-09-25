@@ -641,3 +641,8 @@ html, body { overflow-x: hidden; }
 .nl-brand { font-weight: 700; color: var(--green); }
 .nl-site { font-size: 1.2rem; font-weight: 700; }
 .nl-url { font-size: 0.8rem; word-break: break-all; }
+
+
+/* Wide tables scroll sideways on a phone instead of pushing the page wider. */
+.table-scroll { overflow-x: auto; }
+.table-scroll .data-table td, .table-scroll .data-table th { white-space: nowrap; }

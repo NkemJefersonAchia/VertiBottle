@@ -79,6 +79,7 @@ const STR = {
     an_site: "Site", an_alerts: "Alerts", an_acked: "Acknowledged", an_mtta: "Avg. time to acknowledge",
     an_mttr: "Avg. time to resolve", an_none: "No alerts in the last 30 days.", an_min: "min",
     trend_warn: "Heading out of range in ~{h} h",
+    sr_title: "Season by crop", sr_open: "Season by crop", sr_days: "Last {n} days", sr_crop: "Crop", sr_seeds: "Seeds", sr_germ: "Came up", sr_plants: "Planted", sr_alive: "Survived", sr_kg: "Harvested", sr_gpp: "g per plant", sr_sold: "Sold", sr_rev: "Revenue", sr_price: "XAF per kg", sr_none: "Nothing recorded in this period.",
     rp_title: "Monthly report", rp_open: "Monthly report", rp_print: "Print", rp_csv: "Download CSV",
     rp_alerts: "Alerts raised", rp_harvest: "Harvested", rp_readings: "Readings",
     wx_title: "Weather", wx_heat: "Heat warning {d}: {v} °C — shade and check water temperature",
@@ -219,6 +220,7 @@ const STR = {
     an_mttr: "Délai moyen de résolution", an_none: "Aucune alerte ces 30 derniers jours.", an_min: "min",
     trend_warn: "Sortie de plage dans ~{h} h",
     act_runtime: "{h} h en marche cette semaine",
+    sr_title: "Saison par culture", sr_open: "Saison par culture", sr_days: "{n} derniers jours", sr_crop: "Culture", sr_seeds: "Graines", sr_germ: "Levées", sr_plants: "Plantés", sr_alive: "Survie", sr_kg: "Récolté", sr_gpp: "g par plant", sr_sold: "Vendu", sr_rev: "Recettes", sr_price: "FCFA par kg", sr_none: "Rien d'enregistré sur cette période.",
     rp_title: "Rapport mensuel", rp_open: "Rapport mensuel", rp_print: "Imprimer", rp_csv: "Télécharger CSV",
     rp_alerts: "Alertes levées", rp_harvest: "Récolté", rp_readings: "Mesures",
     wx_title: "Météo", wx_heat: "Alerte chaleur {d} : {v} °C — ombrager et surveiller la température de l'eau",
@@ -610,6 +612,7 @@ function route() {
   let render;
   if (hash.startsWith("#/label/")) render = () => renderNodeLabel(view, hash.split("/")[2], hash.split("/")[3]);
   else if (hash.startsWith("#/compare/")) render = () => renderCompare(view, hash.split("/")[2], hash.split("/")[3]);
+  else if (hash.startsWith("#/season/")) render = () => renderSeason(view, hash.split("/")[2], Number(hash.split("/")[3]) || 180);
   else if (hash.startsWith("#/report/all/")) render = () => renderOrgReport(view, hash.split("/")[3]);
   else if (hash.startsWith("#/report/")) render = () => renderReport(view, hash.split("/")[2], hash.split("/")[3]);
   else if (hash.startsWith("#/site/")) render = () => renderSite(view, hash.split("/")[2]);
@@ -624,7 +627,7 @@ function route() {
   pollBanners();
   if (navigator.onLine) flushOutbox();
   // USSD and admin pages don't need chart re-renders every 30 s.
-  if (!["#/ussd", "#/admin", "#/profile", "#/report", "#/compare", "#/label"].some((p) => hash.startsWith(p))) {
+  if (!["#/ussd", "#/admin", "#/profile", "#/report", "#/season", "#/compare", "#/label"].some((p) => hash.startsWith(p))) {
     pollTimer = setInterval(() => { render(); pollBanners(); }, POLL_MS);
   } else {
     pollTimer = setInterval(pollBanners, POLL_MS);
@@ -773,6 +776,7 @@ async function renderSite(view, siteId) {
       <p class="page-sub">${site.site_type === "school" ? t("school") : t("community")}
         · <span id="site-updated"></span>
         · <a href="#/report/${siteId}/${new Date().toISOString().slice(0, 7)}">${t("rp_open")}</a>
+        · <a href="#/season/${siteId}/180">${t("sr_open")}</a>
         · <a href="#/compare/${siteId}/">${t("cmp_title")}</a></p>
       <div id="site-ribbon"></div>
       <div id="farm-panel" class="farm-panel"></div>
@@ -934,6 +938,23 @@ async function renderOrgReport(view, month) {
       <th>${t("fin_rev")}</th><th>${t("fin_cost")}</th><th>${t("fin_profit")}</th></tr></thead>
       <tbody>${r.sites.map((x) => row(x, escapeHtml(x.site))).join("")}</tbody>
       <tfoot>${row(r.totals, `<b>${t("rp_total")}</b>`)}</tfoot></table>`;
+}
+
+/** How each crop did at a site over the last days: seed to sale, one row per crop. */
+async function renderSeason(view, siteId, days) {
+  const rows = await api(`/sites/${siteId}/report/crops?days=${days}`);
+  const n = (v, unit = "") => (v == null ? "—" : `${Number(v).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")}${unit}`);
+  const head = ["sr_crop", "sr_seeds", "sr_germ", "sr_plants", "sr_alive", "sr_kg", "sr_gpp", "sr_sold", "sr_rev", "sr_price"];
+  view.innerHTML = `
+    <div class="no-print"><a class="back-link" href="#/site/${siteId}">← ${t("back")}</a>
+      ${[90, 180, 365].map((d) => d === days ? `<b>${t("sr_days").replace("{n}", d)}</b>` : `<a href="#/season/${siteId}/${d}">${t("sr_days").replace("{n}", d)}</a>`).join(" · ")}
+      · <button class="btn-secondary" onclick="window.print()">${t("rp_print")}</button></div>
+    <h1 class="page-title">${t("sr_title")}</h1>
+    ${rows.length ? `<div class="table-scroll"><table class="data-table"><thead><tr>${head.map((h) => `<th>${t(h)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map((r) => `<tr><td><b>${escapeHtml(r.crop_name)}</b></td><td>${n(r.seeds)}</td><td>${n(r.germination_percent, "%")}</td>
+        <td>${n(r.plants)}</td><td>${n(r.survival_percent, "%")}</td><td>${n(r.harvested_kg, " kg")}</td><td>${n(r.grams_per_plant)}</td>
+        <td>${n(r.sold_kg, " kg")}</td><td>${n(r.revenue)}</td><td>${n(r.price_per_kg)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="muted">${t("sr_none")}</p>`}`;
 }
 
 /** One site's printable monthly report. */
