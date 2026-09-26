@@ -42,3 +42,12 @@ def test_recipes_are_listed_by_name(client, school_op_token, seeded_db):
     _save(client, seeded_db, h, name="Seedlings")
     names = [r["name"] for r in client.get(_url(seeded_db), headers=h).json()]
     assert names == ["Seedlings", "Tomato flowering"]
+
+
+def test_names_are_unique_per_site(client, school_op_token, admin_token, seeded_db):
+    """A second "Leafy greens" at the same site is a 409; another site may have one."""
+    _save(client, seeded_db, auth(school_op_token))
+    res = client.post(_url(seeded_db), json=MIX, headers=auth(school_op_token))
+    assert res.status_code == 409
+    other = client.post(_url(seeded_db, "Makabay"), json=MIX, headers=auth(admin_token))
+    assert other.status_code == 201

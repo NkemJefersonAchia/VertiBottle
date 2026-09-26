@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -58,6 +58,8 @@ def save_recipe(site_id: str, body: RecipeIn, db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
     """Save a mix for the site."""
     site = get_site_or_404(db, site_id, user)
+    if db.scalar(select(Recipe.id).where(Recipe.site_id == site.id, Recipe.name == body.name)):
+        raise HTTPException(409, "This site already has a recipe with that name")
     recipe = Recipe(site_id=site.id, name=body.name, notes=body.notes,
                     items=[RecipeItem(position=i, **item.model_dump())
                            for i, item in enumerate(body.items)])
