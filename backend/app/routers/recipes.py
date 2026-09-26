@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Recipe, RecipeItem, User
+from ..models import Recipe, RecipeItem, StockItem, User
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -86,10 +86,13 @@ def delete_recipe(site_id: str, recipe_id: str, db: Session = Depends(get_db),
 
 
 class DoseOut(BaseModel):
-    """How much of a product to add."""
+    """How much of a product to add, and whether the site's stock covers it.
+    `in_stock` is null when the product is not stocked under that name and unit."""
     product: str
     amount: float
     unit: str
+    in_stock: float | None = None
+    enough: bool | None = None
 
 
 def _scaled(recipe: Recipe, litres: float) -> list[DoseOut]:
@@ -102,4 +105,10 @@ def _scaled(recipe: Recipe, litres: float) -> list[DoseOut]:
 def preview_mix(site_id: str, recipe_id: str, litres: float = Query(gt=0, le=100_000),
                 db: Session = Depends(get_db), user: User = Depends(current_user)):
     """What to add to `litres` of water. Nothing is logged."""
-    return _scaled(_recipe_or_404(db, site_id, recipe_id, user), litres)
+    doses = _scaled(_recipe_or_404(db, site_id, recipe_id, user), litres)
+    stock = {(s.name, s.unit): s.quantity for s in db.scalars(
+        select(StockItem).where(StockItem.site_id == site_id))}
+    for d in doses:
+        d.in_stock = stock.get((d.product, d.unit))
+        d.enough = None if d.in_stock is None else d.in_stock >= d.amount
+    return doses

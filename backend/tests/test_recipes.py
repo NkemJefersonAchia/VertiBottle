@@ -70,3 +70,18 @@ def test_mix_scales_to_the_litres(client, school_op_token, seeded_db):
     doses = client.get(f"{_save(client, seeded_db, h)}/mix?litres=80", headers=h).json()
     assert [(d["product"], d["amount"], d["unit"]) for d in doses] == [
         ("Part A", 160, "ml"), ("Part B", 160, "ml"), ("Epsom salt", 40, "g")]
+
+
+def test_mix_checks_the_stock(client, school_op_token, seeded_db):
+    """Stock under the product's name and unit is compared; anything else is unknown."""
+    from app.models import StockItem
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.query(StockItem).filter_by(site_id=site.id).delete()
+    seeded_db.add_all([StockItem(site_id=site.id, name="Part A", unit="ml", quantity=500),
+                       StockItem(site_id=site.id, name="Part B", unit="ml", quantity=100),
+                       StockItem(site_id=site.id, name="Epsom salt", unit="kg", quantity=5)])
+    seeded_db.commit()
+    h = auth(school_op_token)
+    doses = client.get(f"{_save(client, seeded_db, h)}/mix?litres=80", headers=h).json()
+    assert [(d["in_stock"], d["enough"]) for d in doses] == [(500, True), (100, False),
+                                                              (None, None)]
