@@ -4,6 +4,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -42,6 +43,14 @@ class RecipeOut(BaseModel):
     name: str
     notes: str | None
     items: list[ItemOut]
+
+
+@router.get("", response_model=list[RecipeOut])
+def list_recipes(site_id: str, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """The site's recipes by name."""
+    get_site_or_404(db, site_id, user)
+    return db.scalars(select(Recipe).where(Recipe.site_id == site_id).order_by(Recipe.name)).all()
 
 
 @router.post("", response_model=RecipeOut, status_code=201)

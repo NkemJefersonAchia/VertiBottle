@@ -33,3 +33,12 @@ def test_a_recipe_needs_a_product(client, school_op_token, seeded_db):
     res = client.post(_url(seeded_db), json={"name": "Water", "items": []},
                       headers=auth(school_op_token))
     assert res.status_code == 422
+
+
+def test_recipes_are_listed_by_name(client, school_op_token, seeded_db):
+    """Recipes come in alphabetical order, each site seeing its own."""
+    h = auth(school_op_token)
+    _save(client, seeded_db, h, name="Tomato flowering")
+    _save(client, seeded_db, h, name="Seedlings")
+    names = [r["name"] for r in client.get(_url(seeded_db), headers=h).json()]
+    assert names == ["Seedlings", "Tomato flowering"]
