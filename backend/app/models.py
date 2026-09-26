@@ -715,6 +715,8 @@ class PlantIssue(Base):
     treatment: Mapped[str | None] = mapped_column(String(200), nullable=True)
     treated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Days after the treatment before produce is safe to eat, from the product's label.
+    withhold_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Harvest(Base):
