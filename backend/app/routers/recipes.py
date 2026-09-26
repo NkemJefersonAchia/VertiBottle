@@ -8,9 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Recipe, RecipeItem, StockItem, User
+from ..models import Dosing, Recipe, RecipeItem, StockItem, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
+from .dosings import _deduct_from_stock
 
 router = APIRouter(prefix="/api/v1/sites/{site_id}/recipes", tags=["recipes"])
 
@@ -111,4 +112,26 @@ def preview_mix(site_id: str, recipe_id: str, litres: float = Query(gt=0, le=100
     for d in doses:
         d.in_stock = stock.get((d.product, d.unit))
         d.enough = None if d.in_stock is None else d.in_stock >= d.amount
+    return doses
+
+
+class MixIn(BaseModel):
+    """Water being mixed."""
+    litres: float = Field(gt=0, le=100_000)
+
+
+@router.post("/{recipe_id}/mix", response_model=list[DoseOut], status_code=201)
+def mix(site_id: str, recipe_id: str, body: MixIn, db: Session = Depends(get_db),
+        user: User = Depends(current_user)):
+    """Log the recipe's doses for `litres` of water in the dosing log, taking them off stock."""
+    recipe = _recipe_or_404(db, site_id, recipe_id, user)
+    doses = _scaled(recipe, body.litres)
+    now = utcnow()
+    for d in doses:
+        dosing = Dosing(site_id=site_id, recorded_by=user.id, product=d.product,
+                        amount=d.amount, unit=d.unit, dosed_at=now,
+                        notes=f"{recipe.name}, {body.litres:g} L")
+        db.add(dosing)
+        _deduct_from_stock(db, site_id, dosing)
+    db.commit()
     return doses

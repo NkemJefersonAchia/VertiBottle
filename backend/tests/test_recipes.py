@@ -85,3 +85,21 @@ def test_mix_checks_the_stock(client, school_op_token, seeded_db):
     doses = client.get(f"{_save(client, seeded_db, h)}/mix?litres=80", headers=h).json()
     assert [(d["in_stock"], d["enough"]) for d in doses] == [(500, True), (100, False),
                                                               (None, None)]
+
+
+def test_mixing_logs_doses_and_uses_stock(client, school_op_token, seeded_db):
+    """Each product becomes a dose noted with the recipe, and stocked ones are taken off."""
+    from app.models import StockItem
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.query(StockItem).filter_by(site_id=site.id).delete()
+    seeded_db.add(StockItem(site_id=site.id, name="Part A", unit="l", quantity=2))
+    seeded_db.commit()
+    h = auth(school_op_token)
+    res = client.post(f"{_save(client, seeded_db, h)}/mix", json={"litres": 50}, headers=h)
+    assert res.status_code == 201
+    log = client.get(f"/api/v1/sites/{site.id}/dosings", headers=h).json()[:3]
+    assert sorted((d["product"], d["amount"], d["notes"]) for d in log) == [
+        ("Epsom salt", 25, "Leafy greens, 50 L"), ("Part A", 100, "Leafy greens, 50 L"),
+        ("Part B", 100, "Leafy greens, 50 L")]
+    seeded_db.expire_all()
+    assert seeded_db.query(StockItem).filter_by(site_id=site.id).one().quantity == 1.9
