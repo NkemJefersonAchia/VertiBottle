@@ -718,6 +718,13 @@ class PlantIssue(Base):
     # Days after the treatment before produce is safe to eat, from the product's label.
     withhold_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
+    @property
+    def safe_on(self) -> date | None:
+        """The first day produce may be harvested after the treatment, if it has a period."""
+        if not self.withhold_days or self.treated_at is None:
+            return None
+        return ensure_utc(self.treated_at).date() + timedelta(days=self.withhold_days)
+
 
 class Harvest(Base):
     """One harvest at a site: what came off, how much, and when."""
