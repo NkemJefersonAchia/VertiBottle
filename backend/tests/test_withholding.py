@@ -70,3 +70,18 @@ def test_early_harvest_is_kept_but_flagged(client, school_op_token, admin_token,
     (entry,) = client.get("/api/v1/admin/audit?action=harvest_in_withholding",
                           headers=auth(admin_token)).json()
     assert "pyrethrin" in entry["detail"]
+
+
+def test_other_sites_and_earlier_harvests_are_clear(client, school_op_token, admin_token,
+                                                    seeded_db):
+    """A spray at one site says nothing about another, nor about produce picked before it."""
+    _spray(client, seeded_db, auth(school_op_token), days=7)
+    other = f"/api/v1/sites/{get_site(seeded_db, 'Makabay').id}/harvests"
+    res = client.post(other, json={"crop_name": "amaranth", "quantity_kg": 1},
+                      headers=auth(admin_token))
+    assert res.json()["unsafe_until"] is None
+    here = f"/api/v1/sites/{get_site(seeded_db, 'GSS Maroua').id}/harvests"
+    before = str(utcnow() - timedelta(days=3))
+    res = client.post(here, json={"crop_name": "lettuce", "quantity_kg": 1,
+                                  "harvested_on": before}, headers=auth(school_op_token))
+    assert res.json()["unsafe_until"] is None

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import Batch, Harvest, User, utcnow
+from ..models import Batch, Harvest, User, ensure_utc, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 from .issues import active_withholding
@@ -61,7 +61,9 @@ def record_harvest(site_id: str, body: HarvestIn, db: Session = Depends(get_db),
     audit.log(db, user.username, "harvest_recorded",
               f"{site.name}: {body.quantity_kg:g} kg {body.crop_name}", site.id)
     # Recorded anyway, since it has been picked, but flagged so nobody sells it unknowingly.
-    held = [w for w in active_withholding(db, site.id) if w.safe_on > harvest.harvested_on.date()]
+    picked = ensure_utc(harvest.harvested_on)
+    held = [w for w in active_withholding(db, site.id)
+            if w.treated_at <= picked and w.safe_on > picked.date()]
     if held:
         audit.log(db, user.username, "harvest_in_withholding",
                   f"{site.name}: {body.crop_name} picked before {held[0].safe_on} "

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
-from ..models import PlantIssue, User, utcnow
+from ..models import PlantIssue, User, ensure_utc, utcnow
 from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
@@ -85,6 +85,7 @@ class WithholdingOut(BaseModel):
     issue_id: str
     name: str
     treatment: str
+    treated_at: datetime
     safe_on: date
 
 
@@ -94,7 +95,8 @@ def active_withholding(db: Session, site_id: str) -> list[WithholdingOut]:
     today = utcnow().date()
     issues = db.scalars(select(PlantIssue).where(PlantIssue.site_id == site_id,
                                                  PlantIssue.withhold_days.is_not(None))).all()
-    out = [WithholdingOut(issue_id=i.id, name=i.name, treatment=i.treatment, safe_on=i.safe_on)
+    out = [WithholdingOut(issue_id=i.id, name=i.name, treatment=i.treatment,
+                          treated_at=ensure_utc(i.treated_at), safe_on=i.safe_on)
            for i in issues if i.safe_on and i.safe_on > today]
     return sorted(out, key=lambda w: w.safe_on, reverse=True)
 
