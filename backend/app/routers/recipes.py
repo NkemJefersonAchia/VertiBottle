@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -83,3 +83,23 @@ def delete_recipe(site_id: str, recipe_id: str, db: Session = Depends(get_db),
     """Remove a recipe. Doses already logged from it stay in the dosing log."""
     db.delete(_recipe_or_404(db, site_id, recipe_id, user))
     db.commit()
+
+
+class DoseOut(BaseModel):
+    """How much of a product to add."""
+    product: str
+    amount: float
+    unit: str
+
+
+def _scaled(recipe: Recipe, litres: float) -> list[DoseOut]:
+    """The recipe's products scaled from 10 litres to `litres`, in the order they go in."""
+    return [DoseOut(product=i.product, amount=round(i.per_10_litres * litres / 10, 1),
+                    unit=i.unit) for i in recipe.items]
+
+
+@router.get("/{recipe_id}/mix", response_model=list[DoseOut])
+def preview_mix(site_id: str, recipe_id: str, litres: float = Query(gt=0, le=100_000),
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """What to add to `litres` of water. Nothing is logged."""
+    return _scaled(_recipe_or_404(db, site_id, recipe_id, user), litres)

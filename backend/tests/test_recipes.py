@@ -62,3 +62,11 @@ def test_delete_a_recipe(client, school_op_token, admin_token, seeded_db):
     assert client.delete(recipe, headers=h).status_code == 204
     assert client.delete(recipe, headers=h).status_code == 404
     assert client.get(_url(seeded_db), headers=h).json() == []
+
+
+def test_mix_scales_to_the_litres(client, school_op_token, seeded_db):
+    """80 litres takes 8 times the amounts written for 10."""
+    h = auth(school_op_token)
+    doses = client.get(f"{_save(client, seeded_db, h)}/mix?litres=80", headers=h).json()
+    assert [(d["product"], d["amount"], d["unit"]) for d in doses] == [
+        ("Part A", 160, "ml"), ("Part B", 160, "ml"), ("Epsom salt", 40, "g")]
