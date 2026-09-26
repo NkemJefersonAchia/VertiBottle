@@ -201,6 +201,17 @@ What customers have asked for, and whether the crops will cover it.
 
 Orders due within two days, or overdue, are counted in the daily digest.
 
+## Nutrient recipes
+
+- `GET · POST /sites/{id}/recipes`: `{"name": "Leafy greens", "items": [{"product":
+  "Part A", "per_10_litres": 20, "unit": "ml"}]}`. Names are unique per site and the
+  products keep their order
+- `DELETE /sites/{id}/recipes/{recipe_id}`
+- `GET /sites/{id}/recipes/{recipe_id}/mix?litres=80`: the amounts for that much
+  water, with `in_stock` and `enough` for products stocked under the same name and unit
+- `POST /sites/{id}/recipes/{recipe_id}/mix` (`{"litres": 80}`): logs each amount in
+  the dosing log and takes it off stock
+
 ## Harvest forecast
 
 `GET /sites/{id}/batches/forecast`: what each growing batch should still give,
