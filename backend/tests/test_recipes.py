@@ -51,3 +51,14 @@ def test_names_are_unique_per_site(client, school_op_token, admin_token, seeded_
     assert res.status_code == 409
     other = client.post(_url(seeded_db, "Makabay"), json=MIX, headers=auth(admin_token))
     assert other.status_code == 201
+
+
+def test_delete_a_recipe(client, school_op_token, admin_token, seeded_db):
+    """A recipe is deleted once, and only through its own site."""
+    h = auth(school_op_token)
+    recipe = _save(client, seeded_db, h)
+    wrong = f"{_url(seeded_db, 'Makabay')}/{recipe.rsplit('/', 1)[1]}"
+    assert client.delete(wrong, headers=auth(admin_token)).status_code == 404
+    assert client.delete(recipe, headers=h).status_code == 204
+    assert client.delete(recipe, headers=h).status_code == 404
+    assert client.get(_url(seeded_db), headers=h).json() == []

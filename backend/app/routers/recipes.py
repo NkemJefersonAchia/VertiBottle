@@ -66,3 +66,20 @@ def save_recipe(site_id: str, body: RecipeIn, db: Session = Depends(get_db),
     db.add(recipe)
     db.commit()
     return recipe
+
+
+def _recipe_or_404(db: Session, site_id: str, recipe_id: str, user: User) -> Recipe:
+    """A recipe of the site, or 404."""
+    get_site_or_404(db, site_id, user)
+    recipe = db.get(Recipe, recipe_id)
+    if recipe is None or recipe.site_id != site_id:
+        raise HTTPException(404, "Recipe not found")
+    return recipe
+
+
+@router.delete("/{recipe_id}", status_code=204)
+def delete_recipe(site_id: str, recipe_id: str, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """Remove a recipe. Doses already logged from it stay in the dosing log."""
+    db.delete(_recipe_or_404(db, site_id, recipe_id, user))
+    db.commit()
