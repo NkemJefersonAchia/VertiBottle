@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..database import get_db
 from ..models import Dosing, Recipe, RecipeItem, StockItem, User, utcnow
 from ..security import current_user
@@ -133,5 +134,6 @@ def mix(site_id: str, recipe_id: str, body: MixIn, db: Session = Depends(get_db)
                         notes=f"{recipe.name}, {body.litres:g} L")
         db.add(dosing)
         deduct_from_stock(db, site_id, dosing)
+    audit.log(db, user.username, "recipe_mixed", f"{recipe.name}: {body.litres:g} L", site_id)
     db.commit()
     return doses

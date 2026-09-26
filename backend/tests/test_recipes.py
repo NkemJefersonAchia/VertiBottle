@@ -103,3 +103,12 @@ def test_mixing_logs_doses_and_uses_stock(client, school_op_token, seeded_db):
         ("Part B", 100, "Leafy greens, 50 L")]
     seeded_db.expire_all()
     assert seeded_db.query(StockItem).filter_by(site_id=site.id).one().quantity == 1.9
+
+
+def test_mixing_is_audited(client, school_op_token, admin_token, seeded_db):
+    """One audit entry per mix, not per product."""
+    h = auth(school_op_token)
+    client.post(f"{_save(client, seeded_db, h)}/mix", json={"litres": 50}, headers=h)
+    entries = client.get("/api/v1/admin/audit?action=recipe_mixed",
+                         headers=auth(admin_token)).json()
+    assert [e["detail"] for e in entries] == ["Leafy greens: 50 L"]
