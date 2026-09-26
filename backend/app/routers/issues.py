@@ -80,6 +80,33 @@ def report_issue(site_id: str, body: IssueIn, db: Session = Depends(get_db),
     return issue
 
 
+class WithholdingOut(BaseModel):
+    """A treatment whose produce is not safe yet."""
+    issue_id: str
+    name: str
+    treatment: str
+    safe_on: date
+
+
+def active_withholding(db: Session, site_id: str) -> list[WithholdingOut]:
+    """Treatments at the site whose waiting period has not ended, longest first. A resolved
+    issue still counts: the spray stays on the leaves after the pests are gone."""
+    today = utcnow().date()
+    issues = db.scalars(select(PlantIssue).where(PlantIssue.site_id == site_id,
+                                                 PlantIssue.withhold_days.is_not(None))).all()
+    out = [WithholdingOut(issue_id=i.id, name=i.name, treatment=i.treatment, safe_on=i.safe_on)
+           for i in issues if i.safe_on and i.safe_on > today]
+    return sorted(out, key=lambda w: w.safe_on, reverse=True)
+
+
+@router.get("/withholding", response_model=list[WithholdingOut])
+def list_withholding(site_id: str, db: Session = Depends(get_db),
+                     user: User = Depends(current_user)):
+    """Treatments whose produce is not yet safe to harvest."""
+    get_site_or_404(db, site_id, user)
+    return active_withholding(db, site_id)
+
+
 class TreatmentIn(BaseModel):
     """What was done about an issue. `withhold_days` is the wait before harvest on the label."""
     treatment: str = Field(min_length=1, max_length=200)

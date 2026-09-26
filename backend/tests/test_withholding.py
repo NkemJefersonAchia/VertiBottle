@@ -34,3 +34,16 @@ def test_treatment_sets_the_safe_day(client, school_op_token, seeded_db):
     out = _spray(client, seeded_db, auth(school_op_token))
     assert out["withhold_days"] == 7
     assert out["safe_on"] == str(utcnow().date() + timedelta(days=7))
+
+
+def test_withholding_lists_running_periods(client, school_op_token, seeded_db):
+    """Running periods are listed, longest first, even after the pests are resolved."""
+    h = auth(school_op_token)
+    _spray(client, seeded_db, h, days=3)
+    long = _spray(client, seeded_db, h, days=14)
+    _spray(client, seeded_db, h, days=0)
+    client.post(f"{_url(seeded_db)}/{long['id']}/resolve", headers=h)
+    rows = client.get(f"{_url(seeded_db)}/withholding", headers=h).json()
+    assert [r["safe_on"] for r in rows] == [
+        str(utcnow().date() + timedelta(days=d)) for d in (14, 3)]
+    assert rows[0]["treatment"] == "pyrethrin"
