@@ -1,0 +1,57 @@
+"""Nutrient recipes: a site's mixes, scaled to the litres being mixed."""
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..models import Recipe, RecipeItem, User
+from ..security import current_user
+from ..tenancy import get_site_or_404
+
+router = APIRouter(prefix="/api/v1/sites/{site_id}/recipes", tags=["recipes"])
+
+Unit = Literal["ml", "l", "g", "kg"]
+
+
+class ItemIn(BaseModel):
+    """A product and how much goes into 10 litres of water."""
+    product: str = Field(min_length=1, max_length=64)
+    per_10_litres: float = Field(gt=0, le=10_000)
+    unit: Unit = "ml"
+
+
+class RecipeIn(BaseModel):
+    """A mix, with its products in the order they go in."""
+    name: str = Field(min_length=1, max_length=64)
+    items: list[ItemIn] = Field(min_length=1, max_length=12)
+    notes: str | None = Field(None, max_length=500)
+
+
+class ItemOut(ItemIn):
+    """A product in a saved recipe."""
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RecipeOut(BaseModel):
+    """A saved recipe."""
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    name: str
+    notes: str | None
+    items: list[ItemOut]
+
+
+@router.post("", response_model=RecipeOut, status_code=201)
+def save_recipe(site_id: str, body: RecipeIn, db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    """Save a mix for the site."""
+    site = get_site_or_404(db, site_id, user)
+    recipe = Recipe(site_id=site.id, name=body.name, notes=body.notes,
+                    items=[RecipeItem(position=i, **item.model_dump())
+                           for i, item in enumerate(body.items)])
+    db.add(recipe)
+    db.commit()
+    return recipe

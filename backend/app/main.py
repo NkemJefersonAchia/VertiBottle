@@ -48,6 +48,7 @@ from .routers import (
     notifications,
     orders,
     readings,
+    recipes,
     reports,
     sites,
     stock,
@@ -119,6 +120,7 @@ app.include_router(trays.router)
 app.include_router(orders.router)
 app.include_router(equipment.router)
 app.include_router(labour.router)
+app.include_router(recipes.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)

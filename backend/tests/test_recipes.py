@@ -1,0 +1,35 @@
+"""Tests for nutrient recipes."""
+
+from tests.conftest import auth, get_site
+
+MIX = {"name": "Leafy greens", "items": [
+    {"product": "Part A", "per_10_litres": 20, "unit": "ml"},
+    {"product": "Part B", "per_10_litres": 20},
+    {"product": "Epsom salt", "per_10_litres": 5, "unit": "g"}]}
+
+
+def _url(db, site="GSS Maroua"):
+    """The site's recipes address."""
+    return f"/api/v1/sites/{get_site(db, site).id}/recipes"
+
+
+def _save(client, db, headers, **extra):
+    """Save the leafy greens mix; returns its address."""
+    res = client.post(_url(db), json={**MIX, **extra}, headers=headers)
+    assert res.status_code == 201, res.text
+    return f"{_url(db)}/{res.json()['id']}"
+
+
+def test_save_a_recipe(client, school_op_token, seeded_db):
+    """The products keep the order they were given in, and ml is the default unit."""
+    res = client.post(_url(seeded_db), json=MIX, headers=auth(school_op_token))
+    assert res.status_code == 201
+    assert [(i["product"], i["unit"]) for i in res.json()["items"]] == [
+        ("Part A", "ml"), ("Part B", "ml"), ("Epsom salt", "g")]
+
+
+def test_a_recipe_needs_a_product(client, school_op_token, seeded_db):
+    """An empty mix is a mistake."""
+    res = client.post(_url(seeded_db), json={"name": "Water", "items": []},
+                      headers=auth(school_op_token))
+    assert res.status_code == 422
