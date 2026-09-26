@@ -112,3 +112,13 @@ def test_mixing_is_audited(client, school_op_token, admin_token, seeded_db):
     entries = client.get("/api/v1/admin/audit?action=recipe_mixed",
                          headers=auth(admin_token)).json()
     assert [e["detail"] for e in entries] == ["Leafy greens: 50 L"]
+
+
+def test_other_organisation_cannot_use_recipes(client, school_op_token, other_org, seeded_db):
+    """Another organisation gets a 404 for the list, the preview and the mix."""
+    from tests.conftest import login
+    recipe = _save(client, seeded_db, auth(school_op_token))
+    other = auth(login(client, "other_admin"))
+    assert client.get(_url(seeded_db), headers=other).status_code == 404
+    assert client.get(f"{recipe}/mix?litres=10", headers=other).status_code == 404
+    assert client.post(f"{recipe}/mix", json={"litres": 10}, headers=other).status_code == 404
