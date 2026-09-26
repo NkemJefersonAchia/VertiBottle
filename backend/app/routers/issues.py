@@ -1,6 +1,6 @@
 """Plant issue log: pests, disease and deficiencies seen on the round."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -51,6 +51,8 @@ class IssueOut(BaseModel):
     treatment: str | None
     treated_at: datetime | None
     resolved_at: datetime | None
+    withhold_days: int | None
+    safe_on: date | None
 
 
 @router.get("", response_model=list[IssueOut])
@@ -79,8 +81,9 @@ def report_issue(site_id: str, body: IssueIn, db: Session = Depends(get_db),
 
 
 class TreatmentIn(BaseModel):
-    """What was done about an issue."""
+    """What was done about an issue. `withhold_days` is the wait before harvest on the label."""
     treatment: str = Field(min_length=1, max_length=200)
+    withhold_days: int | None = Field(None, ge=0, le=365)
 
 
 def _issue_or_404(db: Session, site_id: str, issue_id: str, user: User) -> PlantIssue:
@@ -100,6 +103,7 @@ def treat_issue(site_id: str, issue_id: str, body: TreatmentIn, db: Session = De
     if issue.resolved_at is not None:
         raise HTTPException(409, "Issue is already resolved")
     issue.treatment, issue.treated_at = body.treatment, utcnow()
+    issue.withhold_days = body.withhold_days or None
     audit.log(db, user.username, "issue_treated", f"{issue.name}: {body.treatment}", site_id)
     db.commit()
     return issue
