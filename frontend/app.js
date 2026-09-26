@@ -1080,7 +1080,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan, buyers] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan, buyers, recipes] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1100,6 +1100,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/work/summary?days=30`),
     api(`/sites/${siteId}/trays/plan`),
     api(`/sites/${siteId}/buyers?days=365`),
+    api(`/sites/${siteId}/recipes`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1241,6 +1242,20 @@ async function renderFarmLog(el, siteId, cropName) {
           <button class="btn-secondary issue-resolve" data-id="${i.id}">${t("iss_resolve")}</button></li>`)}
       </div>
       <div class="log-card">
+        <h3>${t("rc_title")}</h3>
+        ${recipes.map((r) => `<form class="log-form recipe-mix" data-id="${r.id}">
+          <b>${escapeHtml(r.name)}</b>
+          <label>${t("rc_litres")} <input name="litres" type="number" step="1" min="1" required></label>
+          <button type="submit">${t("rc_show")}</button>
+          <button type="button" class="btn-secondary recipe-delete">${t("rc_delete")}</button>
+          <div class="recipe-out muted"></div></form>`).join("")}
+        <form id="recipe-form" class="log-form">
+          <label>${t("rc_name")} <input name="name" required maxlength="64"></label>
+          <label>${t("rc_items")} <textarea name="items" rows="3" required placeholder="${t("rc_items_ph")}"></textarea></label>
+          <button type="submit">${t("rc_save")}</button>
+        </form>
+      </div>
+      <div class="log-card">
         <h3>${t("wrk_title")}</h3>
         ${workSum.hours ? `<p class="muted">${t("wrk_sum").replace("{h}", workSum.hours)}${workSum.hours_per_kg == null ? "" : ` · ${t("wrk_perkg").replace("{v}", workSum.hours_per_kg)}`}</p>` : ""}
         <form id="work-form" class="log-form">
@@ -1320,6 +1335,21 @@ async function renderFarmLog(el, siteId, cropName) {
     body.service_every_days = body.service_every_days ? Number(body.service_every_days) : null;
     try {
       await api(`/sites/${siteId}/equipment`, { method: "POST", body: JSON.stringify(body) });
+      renderFarmLog(el, siteId, cropName);
+    } catch (err) { alert(err.message); }
+  });
+  el.querySelector("#recipe-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const items = [];
+    for (const line of f.items.split("\n").map((l) => l.trim()).filter(Boolean)) {
+      // "Part A 20 ml": the product is everything before the amount.
+      const m = line.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(ml|l|g|kg)?$/i);
+      if (!m) { alert(t("rc_bad").replace("{l}", line)); return; }
+      items.push({ product: m[1], per_10_litres: Number(m[2].replace(",", ".")), unit: (m[3] || "ml").toLowerCase() });
+    }
+    try {
+      await api(`/sites/${siteId}/recipes`, { method: "POST", body: JSON.stringify({ name: f.name, items }) });
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
