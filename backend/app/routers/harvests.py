@@ -1,6 +1,6 @@
 """Harvest log: record what each site produced."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,6 +12,7 @@ from ..database import get_db
 from ..models import Batch, Harvest, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
+from .issues import active_withholding
 
 router = APIRouter(prefix="/api/v1/sites/{site_id}/harvests", tags=["harvests"])
 
@@ -26,11 +27,13 @@ class HarvestIn(BaseModel):
 
 
 class HarvestOut(HarvestIn):
-    """A recorded harvest."""
+    """A recorded harvest. `unsafe_until` is set when it was picked before a treatment's
+    withholding period ended."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     harvested_on: datetime
     recorded_by: str | None
+    unsafe_until: date | None = None
 
 
 @router.get("", response_model=list[HarvestOut])
@@ -57,8 +60,16 @@ def record_harvest(site_id: str, body: HarvestIn, db: Session = Depends(get_db),
     db.add(harvest)
     audit.log(db, user.username, "harvest_recorded",
               f"{site.name}: {body.quantity_kg:g} kg {body.crop_name}", site.id)
+    # Recorded anyway, since it has been picked, but flagged so nobody sells it unknowingly.
+    held = [w for w in active_withholding(db, site.id) if w.safe_on > harvest.harvested_on.date()]
+    if held:
+        audit.log(db, user.username, "harvest_in_withholding",
+                  f"{site.name}: {body.crop_name} picked before {held[0].safe_on} "
+                  f"({held[0].treatment})", site.id)
     db.commit()
-    return harvest
+    out = HarvestOut.model_validate(harvest)
+    out.unsafe_until = held[0].safe_on if held else None
+    return out
 
 
 @router.delete("/{harvest_id}", status_code=204)

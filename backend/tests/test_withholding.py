@@ -57,3 +57,16 @@ def test_ended_period_is_not_listed(client, school_op_token, seeded_db):
     row.treated_at = utcnow() - timedelta(days=2)
     seeded_db.commit()
     assert client.get(f"{_url(seeded_db)}/withholding", headers=h).json() == []
+
+
+def test_early_harvest_is_kept_but_flagged(client, school_op_token, admin_token, seeded_db):
+    """The harvest is recorded, says until when it is unsafe, and leaves an audit entry."""
+    h = auth(school_op_token)
+    _spray(client, seeded_db, h, days=7)
+    url = f"/api/v1/sites/{get_site(seeded_db, 'GSS Maroua').id}/harvests"
+    res = client.post(url, json={"crop_name": "lettuce", "quantity_kg": 2}, headers=h)
+    assert res.status_code == 201
+    assert res.json()["unsafe_until"] == str(utcnow().date() + timedelta(days=7))
+    (entry,) = client.get("/api/v1/admin/audit?action=harvest_in_withholding",
+                          headers=auth(admin_token)).json()
+    assert "pyrethrin" in entry["detail"]
