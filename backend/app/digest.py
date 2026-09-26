@@ -19,13 +19,14 @@ from .models import (
     User,
     utcnow,
 )
+from .routers.issues import active_withholding
 
 
 def build_digest(db: Session, organisation_id: str) -> str:
     """The daily summary text for an organisation: per active site, the last day's alerts, those
     still open and kg harvested, then any open plant issues, seed trays due for planting out,
     orders due within two days and equipment that is broken or due for service,
-    and sowings due within a week.
+    sowings due within a week, and the end of any spray withholding period.
     """
     since = utcnow() - timedelta(days=1)
     sites = db.scalars(select(Site).where(Site.organisation_id == organisation_id,
@@ -62,6 +63,9 @@ def build_digest(db: Session, organisation_id: str) -> str:
         sowings = sum(1 for p in planner.sowing_plan(db, site) if p.sow_by <= week)
         if sowings:
             line += f", {sowings} sowing(s) due"
+        held = active_withholding(db, site.id)
+        if held:
+            line += f", do not harvest before {held[0].safe_on}"
         lines.append(line)
     return "\n".join(lines)
 

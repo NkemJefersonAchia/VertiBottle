@@ -142,3 +142,19 @@ def test_digest_mentions_sowings_due(seeded_db):
     seeded_db.commit()
     lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
     assert next(x for x in lines if site.name in x).endswith("1 sowing(s) due")
+
+
+def test_digest_mentions_withholding(seeded_db):
+    """A site sprayed with a waiting period says until when not to harvest."""
+    from datetime import timedelta
+
+    from app.models import PlantIssue, utcnow
+    from tests.conftest import get_site
+    site = get_site(seeded_db, "GSS Maroua")
+    seeded_db.add(PlantIssue(site_id=site.id, kind="pest", name="aphids", severity=1,
+                             plants_affected=3, treatment="pyrethrin", treated_at=utcnow(),
+                             withhold_days=5, resolved_at=utcnow()))
+    seeded_db.commit()
+    lines = digest.build_digest(seeded_db, site.organisation_id).splitlines()
+    line = next(x for x in lines if site.name in x)
+    assert line.endswith(f"do not harvest before {utcnow().date() + timedelta(days=5)}")
