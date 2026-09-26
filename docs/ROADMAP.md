@@ -192,3 +192,8 @@ Items are ticked as they land on `main`.
 ## Phase 25 — Looking back
 - [x] Season report per crop, from seed to sale
 - [x] Customers with what they bought and have on order
+
+
+## Phase 26 — Mixing
+- [x] Nutrient recipes per site, written per 10 litres
+- [x] Mix calculator with a stock check, logging every dose
