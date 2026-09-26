@@ -1338,6 +1338,28 @@ async function renderFarmLog(el, siteId, cropName) {
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
+  el.querySelectorAll(".recipe-mix").forEach((form) => {
+    const url = `/sites/${siteId}/recipes/${form.dataset.id}`;
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const litres = Number(form.elements.litres.value);
+      const doses = await api(`${url}/mix?litres=${litres}`);
+      const out = form.querySelector(".recipe-out");
+      out.innerHTML = `<ul class="log-list">${doses.map((d) => `<li class="${d.enough === false ? "task-overdue" : ""}">${escapeHtml(d.product)} · <b>${d.amount} ${d.unit}</b>${d.enough === false ? ` · <b>${t("rc_short").replace("{n}", `${d.in_stock} ${d.unit}`)}</b>` : ""}</li>`).join("")}</ul>
+        <button type="button" class="btn-secondary recipe-log">${t("rc_mix")}</button>`;
+      out.querySelector(".recipe-log").addEventListener("click", async () => {
+        try {
+          await api(`${url}/mix`, { method: "POST", body: JSON.stringify({ litres }) });
+        } catch (err) { alert(err.message); }
+        renderFarmLog(el, siteId, cropName);
+      });
+    });
+    form.querySelector(".recipe-delete").addEventListener("click", async () => {
+      if (!confirm(t("rc_delete_q"))) return;
+      try { await api(url, { method: "DELETE" }); } catch (err) { alert(err.message); }
+      renderFarmLog(el, siteId, cropName);
+    });
+  });
   el.querySelector("#recipe-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
