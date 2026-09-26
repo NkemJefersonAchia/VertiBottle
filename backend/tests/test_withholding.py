@@ -47,3 +47,13 @@ def test_withholding_lists_running_periods(client, school_op_token, seeded_db):
     assert [r["safe_on"] for r in rows] == [
         str(utcnow().date() + timedelta(days=d)) for d in (14, 3)]
     assert rows[0]["treatment"] == "pyrethrin"
+
+
+def test_ended_period_is_not_listed(client, school_op_token, seeded_db):
+    """Once the safe day arrives the site is clear."""
+    h = auth(school_op_token)
+    issue = _spray(client, seeded_db, h, days=2)
+    row = seeded_db.get(PlantIssue, issue["id"])
+    row.treated_at = utcnow() - timedelta(days=2)
+    seeded_db.commit()
+    assert client.get(f"{_url(seeded_db)}/withholding", headers=h).json() == []
