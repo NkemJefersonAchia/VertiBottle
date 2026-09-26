@@ -38,7 +38,7 @@ class DosingOut(DosingIn):
 _FACTORS = {("l", "ml"): 1000, ("ml", "l"): 0.001, ("kg", "g"): 1000, ("g", "kg"): 0.001}
 
 
-def _deduct_from_stock(db: Session, site_id: str, dosing: Dosing) -> None:
+def deduct_from_stock(db: Session, site_id: str, dosing: Dosing) -> None:
     """If the site stocks a product with this name, take the dose out of
     it. Unknown products and incompatible units are simply not tracked."""
     item = db.scalar(select(StockItem).where(StockItem.site_id == site_id,
@@ -71,7 +71,7 @@ def record_dosing(site_id: str, body: DosingIn, db: Session = Depends(get_db),
                     **body.model_dump(exclude={"dosed_at"}),
                     dosed_at=body.dosed_at or utcnow())
     db.add(dosing)
-    _deduct_from_stock(db, site.id, dosing)
+    deduct_from_stock(db, site.id, dosing)
     audit.log(db, user.username, "dosing_recorded",
               f"{site.name}: {body.amount:g} {body.unit} {body.product}", site.id)
     db.commit()

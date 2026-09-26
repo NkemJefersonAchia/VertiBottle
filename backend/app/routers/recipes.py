@@ -11,7 +11,7 @@ from ..database import get_db
 from ..models import Dosing, Recipe, RecipeItem, StockItem, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
-from .dosings import _deduct_from_stock
+from .dosings import deduct_from_stock
 
 router = APIRouter(prefix="/api/v1/sites/{site_id}/recipes", tags=["recipes"])
 
@@ -132,6 +132,6 @@ def mix(site_id: str, recipe_id: str, body: MixIn, db: Session = Depends(get_db)
                         amount=d.amount, unit=d.unit, dosed_at=now,
                         notes=f"{recipe.name}, {body.litres:g} L")
         db.add(dosing)
-        _deduct_from_stock(db, site_id, dosing)
+        deduct_from_stock(db, site_id, dosing)
     db.commit()
     return doses
