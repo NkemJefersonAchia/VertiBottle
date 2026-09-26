@@ -748,6 +748,34 @@ class Dosing(Base):
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
+class Recipe(Base):
+    """A nutrient mix a site uses, written per 10 litres of water."""
+
+    __tablename__ = "recipes"
+    __table_args__ = (UniqueConstraint("site_id", "name", name="uq_recipes_site_name"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    name: Mapped[str] = mapped_column(String(64))
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    items: Mapped[list["RecipeItem"]] = relationship(
+        order_by="RecipeItem.position", cascade="all, delete-orphan")
+
+
+class RecipeItem(Base):
+    """One product in a recipe and how much of it goes into 10 litres."""
+
+    __tablename__ = "recipe_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    recipe_id: Mapped[str] = mapped_column(ForeignKey("recipes.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)  # the order to add them in
+    product: Mapped[str] = mapped_column(String(64))
+    per_10_litres: Mapped[float] = mapped_column(Float)
+    unit: Mapped[str] = mapped_column(String(8), default="ml")
+
+
 class Alert(Base):
     """One parameter out of band at one site, from first watch to close."""
     __tablename__ = "alerts"
