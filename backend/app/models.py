@@ -785,6 +785,21 @@ class RecipeItem(Base):
     unit: Mapped[str] = mapped_column(String(8), default="ml")
 
 
+class Lesson(Base):
+    """A class, training or visit held at a farm: what was taught and to how many people."""
+
+    __tablename__ = "lessons"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    site_id: Mapped[str] = mapped_column(ForeignKey("sites.id"), index=True)
+    held_on: Mapped[date] = mapped_column(Date)
+    topic: Mapped[str] = mapped_column(String(120))
+    group_name: Mapped[str | None] = mapped_column(String(64), nullable=True)  # "Form 2B"
+    learners: Mapped[int] = mapped_column(Integer)
+    led_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class Alert(Base):
     """One parameter out of band at one site, from first watch to close."""
     __tablename__ = "alerts"
