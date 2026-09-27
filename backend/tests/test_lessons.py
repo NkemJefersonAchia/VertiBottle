@@ -63,3 +63,12 @@ def test_monthly_report_counts_lessons(client, school_op_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     r = client.get(f"/api/v1/sites/{site.id}/report?month=2026-09", headers=h).json()
     assert (r["lessons"], r["learners"]) == (2, 42)
+
+
+def test_report_csv_has_learners(client, school_op_token, seeded_db):
+    """The download carries the same lesson figures."""
+    h = auth(school_op_token)
+    _log(client, seeded_db, h, held_on="2026-09-03", learners=30)
+    site = get_site(seeded_db, "GSS Maroua")
+    text = client.get(f"/api/v1/sites/{site.id}/report.csv?month=2026-09", headers=h).text
+    assert "lessons,1" in text and "learners,30" in text

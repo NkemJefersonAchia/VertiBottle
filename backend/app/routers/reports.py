@@ -111,7 +111,7 @@ def report_csv(site_id: str, month: str = Query(...), db: Session = Depends(get_
     w = csv.writer(buf)
     w.writerow(["site", r["site"]])
     w.writerow(["month", r["month"]])
-    for key in ("alerts", "harvested_kg", "revenue", "costs", "profit"):
+    for key in ("alerts", "harvested_kg", "revenue", "costs", "profit", "lessons", "learners"):
         w.writerow([key, r[key]])
     w.writerow([])
     w.writerow(["parameter", "readings", "min", "max", "mean", "band_min", "band_max"])
