@@ -198,3 +198,8 @@ Items are ticked as they land on `main`.
 ## Phase 26 — Mixing
 - [x] Nutrient recipes per site, written per 10 litres
 - [x] Mix calculator with a stock check, logging every dose
+
+
+## Phase 27 — Teaching
+- [x] Lessons and visits per farm, with learners reached
+- [x] Learners in the monthly and network reports
