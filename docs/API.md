@@ -153,7 +153,11 @@ Pests, disease and deficiencies seen on the round, which no sensor can see.
 - `POST /sites/{id}/issues`: `{"kind": "pest", "name": "aphids", "severity": 2,
   "plants_affected": 12}`. `kind` is `pest`, `disease`, `deficiency`, `damage` or
   `other`; `severity` is 1 (mild) to 3 (severe). `notes` and `found_at` are optional
-- `POST /sites/{id}/issues/{issue_id}/treat`: `{"treatment": "neem oil"}`
+- `POST /sites/{id}/issues/{issue_id}/treat`: `{"treatment": "neem oil"}`, with
+  `withhold_days` from the product label when produce must not be picked for a while
+- `GET /sites/{id}/issues/withholding`: treatments whose produce is not safe yet,
+  resolved issues included. A harvest picked before then is still recorded, comes back
+  with `unsafe_until`, and leaves a `harvest_in_withholding` audit entry
 - `POST /sites/{id}/issues/{issue_id}/resolve` and `/reopen`
 
 Open issues are counted in the daily digest.
