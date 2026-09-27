@@ -161,6 +161,7 @@ Items are ticked as they land on `main`.
 - [x] Pest and disease log per site, with treatments
 - [x] Open plant issues in the daily digest
 - [x] Plant losses and survival rate per batch
+- [x] Withholding periods after spraying, with a warning on early harvests
 
 
 ## Phase 21 — Nursery
