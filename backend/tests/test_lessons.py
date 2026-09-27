@@ -81,3 +81,12 @@ def test_network_report_adds_up_learners(client, school_op_token, admin_token, s
                 json={"topic": "Bottle towers", "learners": 15, "held_on": "2026-09-10"})
     r = client.get("/api/v1/report?month=2026-09", headers=auth(admin_token)).json()
     assert (r["totals"]["lessons"], r["totals"]["learners"]) == (2, 45)
+
+
+def test_other_organisation_sees_no_lessons(client, school_op_token, other_org, seeded_db):
+    """Another organisation can neither read nor add lessons."""
+    from tests.conftest import login
+    _log(client, seeded_db, auth(school_op_token))
+    other = auth(login(client, "other_admin"))
+    assert client.get(_url(seeded_db), headers=other).status_code == 404
+    assert _log(client, seeded_db, other).status_code == 404
