@@ -937,7 +937,7 @@ async function renderOrgReport(view, month) {
   const [y, m] = month.split("-").map(Number);
   const shift = (d) => new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7);
   const row = (x, label) => `<tr><td>${label}</td><td>${x.alerts}</td><td>${x.harvested_kg} kg</td>
-    <td>${xaf(x.revenue)}</td><td>${xaf(x.costs)}</td><td><b>${xaf(x.profit)}</b></td></tr>`;
+    <td>${xaf(x.revenue)}</td><td>${xaf(x.costs)}</td><td><b>${xaf(x.profit)}</b></td><td>${x.learners}</td></tr>`;
   view.innerHTML = `
     <div class="no-print"><a class="back-link" href="#/overview">← ${t("back")}</a>
       <a href="#/report/all/${shift(-1)}">‹</a> <b>${month}</b> <a href="#/report/all/${shift(1)}">›</a>
@@ -945,7 +945,7 @@ async function renderOrgReport(view, month) {
     <h1 class="page-title">${t("rp_org")}</h1>
     <p class="page-sub">${month}</p>
     <table class="data-table"><thead><tr><th>${t("rp_site")}</th><th>${t("rp_alerts")}</th><th>${t("rp_harvest")}</th>
-      <th>${t("fin_rev")}</th><th>${t("fin_cost")}</th><th>${t("fin_profit")}</th></tr></thead>
+      <th>${t("fin_rev")}</th><th>${t("fin_cost")}</th><th>${t("fin_profit")}</th><th>${t("rp_learners")}</th></tr></thead>
       <tbody>${r.sites.map((x) => row(x, escapeHtml(x.site))).join("")}</tbody>
       <tfoot>${row(r.totals, `<b>${t("rp_total")}</b>`)}</tfoot></table>`;
 }
@@ -986,6 +986,8 @@ async function renderReport(view, siteId, month) {
       <tr><th>${t("fin_rev")}</th><td>${xaf(r.revenue)}</td></tr>
       <tr><th>${t("fin_cost")}</th><td>${xaf(r.costs)}</td></tr>
       <tr><th>${t("fin_profit")}</th><td><b>${xaf(r.profit)}</b></td></tr>
+      <tr><th>${t("rp_lessons")}</th><td>${r.lessons}</td></tr>
+      <tr><th>${t("rp_learners")}</th><td>${r.learners}</td></tr>
     </tbody></table>
     <h2>${t("rp_readings")}</h2>
     <table class="data-table"><thead><tr><th></th><th>min</th><th>max</th><th>avg</th><th>${t("target")}</th></tr></thead>
