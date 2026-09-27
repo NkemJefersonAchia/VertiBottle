@@ -1084,7 +1084,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan, buyers, recipes, withholding] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan, buyers, recipes, withholding, lessons] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1106,6 +1106,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/buyers?days=365`),
     api(`/sites/${siteId}/recipes`),
     api(`/sites/${siteId}/issues/withholding`),
+    api(`/sites/${siteId}/lessons?limit=10`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1262,6 +1263,16 @@ async function renderFarmLog(el, siteId, cropName) {
         </form>
       </div>
       <div class="log-card">
+        <h3>${t("ls_title")}</h3>
+        <form id="lesson-form" class="log-form">
+          <label>${t("ls_topic")} <input name="topic" required maxlength="120"></label>
+          <label>${t("ls_learners")} <input name="learners" type="number" min="1" required></label>
+          <label>${t("ls_group")} <input name="group_name" maxlength="64"></label>
+          <button type="submit">${t("log_add")}</button>
+        </form>
+        ${list(lessons, (l) => `<li>${fmtDay(l.held_on)} · <b>${escapeHtml(l.topic)}</b> · ${t("ls_n").replace("{n}", l.learners)}${l.group_name ? ` <span class="muted">${escapeHtml(l.group_name)}</span>` : ""}</li>`)}
+      </div>
+      <div class="log-card">
         <h3>${t("wrk_title")}</h3>
         ${workSum.hours ? `<p class="muted">${t("wrk_sum").replace("{h}", workSum.hours)}${workSum.hours_per_kg == null ? "" : ` · ${t("wrk_perkg").replace("{v}", workSum.hours_per_kg)}`}</p>` : ""}
         <form id="work-form" class="log-form">
@@ -1382,6 +1393,10 @@ async function renderFarmLog(el, siteId, cropName) {
       renderFarmLog(el, siteId, cropName);
     } catch (err) { alert(err.message); }
   });
+  el.querySelector("#lesson-form").addEventListener("submit", (e) => {
+    if (!e.target.elements.group_name.value.trim()) e.target.elements.group_name.disabled = true;
+  }, { capture: true });
+  money2("#lesson-form", "lessons", ["learners"]);
   money2("#work-form", "work", ["hours", "pay"]);
   money2("#order-form", "orders", ["quantity_kg", "amount"]);
   money2("#tray-form", "trays", ["seeds", "days_to_transplant"]);
