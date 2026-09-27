@@ -180,6 +180,14 @@ What is installed at a site and when it needs attention.
 
 Equipment that is broken or due for service is counted in the daily digest.
 
+## Lessons and visits
+
+- `GET · POST /sites/{id}/lessons`: `{"topic": "Why pH matters", "learners": 30,
+  "group_name": "Form 2B"}`. `held_on` defaults to today; `led_by` is optional
+- `DELETE /sites/{id}/lessons/{lesson_id}`
+
+Monthly and network reports count `lessons` and `learners`.
+
 ## Work log
 
 - `GET · POST /sites/{id}/work`: `{"worker": "Awa", "job": "harvest", "hours": 3,
