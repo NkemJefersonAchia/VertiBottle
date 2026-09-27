@@ -42,3 +42,13 @@ def test_lessons_are_listed_newest_first(client, school_op_token, seeded_db):
         _log(client, seeded_db, h, days_ago=days, topic=f"{days} days ago")
     topics = [x["topic"] for x in client.get(_url(seeded_db), headers=h).json()]
     assert topics == ["1 days ago", "4 days ago", "9 days ago"]
+
+
+def test_delete_a_lesson(client, school_op_token, admin_token, seeded_db):
+    """A lesson is deleted once, and only through its own site."""
+    h = auth(school_op_token)
+    lesson = _log(client, seeded_db, h).json()["id"]
+    wrong = f"{_url(seeded_db, 'Makabay')}/{lesson}"
+    assert client.delete(wrong, headers=auth(admin_token)).status_code == 404
+    assert client.delete(f"{_url(seeded_db)}/{lesson}", headers=h).status_code == 204
+    assert client.delete(f"{_url(seeded_db)}/{lesson}", headers=h).status_code == 404

@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -67,3 +67,17 @@ def log_lesson(site_id: str, body: LessonIn, db: Session = Depends(get_db),
               f"{site.name}: {body.topic} ({body.learners} learners)", site.id)
     db.commit()
     return lesson
+
+
+@router.delete("/{lesson_id}", status_code=204)
+def delete_lesson(site_id: str, lesson_id: str, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """Remove a lesson logged by mistake."""
+    get_site_or_404(db, site_id, user)
+    lesson = db.get(Lesson, lesson_id)
+    if lesson is None or lesson.site_id != site_id:
+        raise HTTPException(404, "Lesson not found")
+    audit.log(db, user.username, "lesson_deleted", f"{lesson.topic} on {lesson.held_on}",
+              site_id)
+    db.delete(lesson)
+    db.commit()
