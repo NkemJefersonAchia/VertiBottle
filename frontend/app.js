@@ -1082,7 +1082,7 @@ async function renderEquipment(el, siteId) {
 
 /** The farm log: tasks, batches, money, stock, harvests, dosing and water. */
 async function renderFarmLog(el, siteId, cropName) {
-  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan, buyers, recipes] = await Promise.all([
+  const [harvests, dosings, batches, tasks, stock, money, water, waterSum, issues, trays, forecast, orders, shortfall, germination, kit, work, workSum, plan, buyers, recipes, withholding] = await Promise.all([
     api(`/sites/${siteId}/harvests`),
     api(`/sites/${siteId}/dosings`),
     api(`/sites/${siteId}/batches`),
@@ -1103,6 +1103,7 @@ async function renderFarmLog(el, siteId, cropName) {
     api(`/sites/${siteId}/trays/plan`),
     api(`/sites/${siteId}/buyers?days=365`),
     api(`/sites/${siteId}/recipes`),
+    api(`/sites/${siteId}/issues/withholding`),
   ]);
   const xaf = (n) => `${Number(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")} XAF`;
   const growing = batches.filter((b) => b.status === "growing");
@@ -1210,6 +1211,7 @@ async function renderFarmLog(el, siteId, cropName) {
       </div>
       <div class="log-card">
         <h3>${t("log_harvests")}</h3>
+        ${withholding.map((w) => `<p class="notice error">${escapeHtml(t("wh_banner").replace("{t}", () => w.treatment).replace("{d}", fmtDay(w.safe_on)))}</p>`).join("")}
         <form id="harvest-form" class="log-form">
           <label>${t("log_crop")} <input name="crop_name" required value="${escapeHtml(cropName)}"></label>
           <label>${t("log_kg")} <input name="quantity_kg" type="number" step="0.1" min="0.1" required></label>
@@ -1300,7 +1302,8 @@ async function renderFarmLog(el, siteId, cropName) {
       body[numeric] = Number(body[numeric]);
       if (!body.batch_id) delete body.batch_id;
       try {
-        await api(`/sites/${siteId}/${path}`, { method: "POST", body: JSON.stringify(body) });
+        const saved = await api(`/sites/${siteId}/${path}`, { method: "POST", body: JSON.stringify(body) });
+        if (saved.unsafe_until) alert(t("wh_picked").replace("{d}", fmtDay(saved.unsafe_until)));
         renderFarmLog(el, siteId, cropName);
       } catch (err) { alert(err.message); }
     });
