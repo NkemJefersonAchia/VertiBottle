@@ -135,8 +135,10 @@ def organisation_report(month: str = Query(..., description="YYYY-MM"),
                                           Site.active.is_(True)).order_by(Site.name)).all()
     rows = [build_report(db, s, month) for s in sites]
     totals = {k: sum(r[k] for r in rows)
-              for k in ("alerts", "harvested_kg", "revenue", "costs", "profit")}
+              for k in ("alerts", "harvested_kg", "revenue", "costs", "profit", "lessons",
+                        "learners")}
     totals["harvested_kg"] = round(totals["harvested_kg"], 2)
     return {"month": month, "totals": totals, "sites": [
-        {k: r[k] for k in ("site", "alerts", "harvested_kg", "revenue", "costs", "profit")}
+        {k: r[k] for k in ("site", "alerts", "harvested_kg", "revenue", "costs", "profit",
+                           "lessons", "learners")}
         for r in rows]}

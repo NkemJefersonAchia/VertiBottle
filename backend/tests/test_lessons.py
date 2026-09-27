@@ -72,3 +72,12 @@ def test_report_csv_has_learners(client, school_op_token, seeded_db):
     site = get_site(seeded_db, "GSS Maroua")
     text = client.get(f"/api/v1/sites/{site.id}/report.csv?month=2026-09", headers=h).text
     assert "lessons,1" in text and "learners,30" in text
+
+
+def test_network_report_adds_up_learners(client, school_op_token, admin_token, seeded_db):
+    """Learners are totalled across the organisation's sites."""
+    _log(client, seeded_db, auth(school_op_token), held_on="2026-09-03", learners=30)
+    client.post(_url(seeded_db, "Makabay"), headers=auth(admin_token),
+                json={"topic": "Bottle towers", "learners": 15, "held_on": "2026-09-10"})
+    r = client.get("/api/v1/report?month=2026-09", headers=auth(admin_token)).json()
+    assert (r["totals"]["lessons"], r["totals"]["learners"]) == (2, 45)
