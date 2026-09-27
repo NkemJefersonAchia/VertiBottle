@@ -3,7 +3,7 @@
 from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -24,6 +24,14 @@ class HarvestIn(BaseModel):
     harvested_on: datetime | None = None
     notes: str | None = Field(None, max_length=500)
     batch_id: str | None = None
+    waste_kg: float = Field(0, ge=0, le=100000)
+
+    @model_validator(mode="after")
+    def _waste_is_part_of_the_harvest(self) -> "HarvestIn":
+        """Waste is the part of what was picked that cannot be used, so never more than it."""
+        if self.waste_kg > self.quantity_kg:
+            raise ValueError("waste_kg cannot be more than quantity_kg")
+        return self
 
 
 class HarvestOut(HarvestIn):
