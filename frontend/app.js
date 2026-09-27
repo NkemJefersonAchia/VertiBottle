@@ -1451,8 +1451,9 @@ async function renderFarmLog(el, siteId, cropName) {
   el.querySelectorAll(".issue-treat").forEach((b) => b.addEventListener("click", async () => {
     const treatment = (prompt(t("iss_treat_q")) || "").trim();
     if (!treatment) return;
+    const withhold_days = Math.max(0, Math.round(Number(prompt(t("wh_q"), "0")) || 0));
     try {
-      await api(`/sites/${siteId}/issues/${b.dataset.id}/treat`, { method: "POST", body: JSON.stringify({ treatment }) });
+      await api(`/sites/${siteId}/issues/${b.dataset.id}/treat`, { method: "POST", body: JSON.stringify({ treatment, withhold_days }) });
     } catch (err) { alert(err.message); }
     renderFarmLog(el, siteId, cropName);
   }));
