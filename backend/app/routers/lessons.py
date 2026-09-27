@@ -4,11 +4,13 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import audit
 from ..database import get_db
 from ..models import Lesson, User, utcnow
+from ..pagination import Page, paginate
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -41,6 +43,15 @@ class LessonOut(BaseModel):
     group_name: str | None
     led_by: str | None
     held_on: date
+
+
+@router.get("", response_model=list[LessonOut])
+def list_lessons(site_id: str, page: Page = Depends(paginate(100)),
+                 db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """The site's lessons, most recent first."""
+    get_site_or_404(db, site_id, user)
+    q = select(Lesson).where(Lesson.site_id == site_id)
+    return db.scalars(page.apply(q.order_by(Lesson.held_on.desc(), Lesson.id))).all()
 
 
 @router.post("", response_model=LessonOut, status_code=201)

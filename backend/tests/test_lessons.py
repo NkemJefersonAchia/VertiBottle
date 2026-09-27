@@ -33,3 +33,12 @@ def test_lesson_validation(client, school_op_token, seeded_db):
     h = auth(school_op_token)
     assert _log(client, seeded_db, h, learners=0).status_code == 422
     assert _log(client, seeded_db, h, days_ago=-5).status_code == 422
+
+
+def test_lessons_are_listed_newest_first(client, school_op_token, seeded_db):
+    """Ordered by the day held, not the day typed in."""
+    h = auth(school_op_token)
+    for days in (9, 1, 4):
+        _log(client, seeded_db, h, days_ago=days, topic=f"{days} days ago")
+    topics = [x["topic"] for x in client.get(_url(seeded_db), headers=h).json()]
+    assert topics == ["1 days ago", "4 days ago", "9 days ago"]
