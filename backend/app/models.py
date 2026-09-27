@@ -740,6 +740,8 @@ class Harvest(Base):
     recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     batch_id: Mapped[str | None] = mapped_column(ForeignKey("batches.id"), nullable=True)
+    # Part of quantity_kg too damaged, small or bolted to sell or eat.
+    waste_kg: Mapped[float] = mapped_column(Float, default=0, server_default="0")
 
 
 class Dosing(Base):
