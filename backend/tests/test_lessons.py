@@ -52,3 +52,14 @@ def test_delete_a_lesson(client, school_op_token, admin_token, seeded_db):
     assert client.delete(wrong, headers=auth(admin_token)).status_code == 404
     assert client.delete(f"{_url(seeded_db)}/{lesson}", headers=h).status_code == 204
     assert client.delete(f"{_url(seeded_db)}/{lesson}", headers=h).status_code == 404
+
+
+def test_monthly_report_counts_lessons(client, school_op_token, seeded_db):
+    """Lessons inside the month are counted, with everyone who attended."""
+    h = auth(school_op_token)
+    _log(client, seeded_db, h, held_on="2026-09-03", learners=30)
+    _log(client, seeded_db, h, held_on="2026-09-30", learners=12)
+    _log(client, seeded_db, h, held_on="2026-10-01", learners=99)
+    site = get_site(seeded_db, "GSS Maroua")
+    r = client.get(f"/api/v1/sites/{site.id}/report?month=2026-09", headers=h).json()
+    assert (r["lessons"], r["learners"]) == (2, 42)

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from .. import season
 from ..database import get_db
-from ..models import Alert, Cost, Harvest, Parameter, Reading, Sale, Site, User, utcnow
+from ..models import Alert, Cost, Harvest, Lesson, Parameter, Reading, Sale, Site, User, utcnow
 from ..security import current_user
 from ..tenancy import get_site_or_404
 
@@ -32,7 +32,7 @@ def _month_bounds(month: str) -> tuple[datetime, datetime]:
 
 def build_report(db: Session, site: Site, month: str) -> dict:
     """One month at one site: reading statistics against the target bands, alerts raised, kg
-    harvested, and money in and out.
+    harvested, money in and out, and lessons held with the number of learners.
     """
     start, end = _month_bounds(month)
     stats = {p: s for p, *s in db.execute(
@@ -56,12 +56,17 @@ def build_report(db: Session, site: Site, month: str) -> dict:
     alerts = db.scalar(select(func.count(Alert.id)).where(
         Alert.site_id == site.id, Alert.raised_at.is_not(None),
         Alert.created_at >= start, Alert.created_at < end))
+    lessons, learners = db.execute(
+        select(func.count(Lesson.id), func.coalesce(func.sum(Lesson.learners), 0)).where(
+            Lesson.site_id == site.id, Lesson.held_on >= start.date(),
+            Lesson.held_on < end.date())).one()
     revenue = int(total(Sale.amount, Sale, Sale.sold_on))
     costs = int(total(Cost.amount, Cost, Cost.spent_on))
     return {
         "site": site.name, "month": month, "conditions": conditions, "alerts": alerts,
         "harvested_kg": round(total(Harvest.quantity_kg, Harvest, Harvest.harvested_on), 2),
         "revenue": revenue, "costs": costs, "profit": revenue - costs,
+        "lessons": lessons, "learners": int(learners),
     }
 
 
