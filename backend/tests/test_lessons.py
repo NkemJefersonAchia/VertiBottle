@@ -1,0 +1,35 @@
+"""Tests for the lessons and visits log."""
+
+from datetime import timedelta
+
+from app.models import utcnow
+from tests.conftest import auth, get_site
+
+
+def _url(db, site="GSS Maroua"):
+    """The site's lessons address."""
+    return f"/api/v1/sites/{get_site(db, site).id}/lessons"
+
+
+def _log(client, db, headers, days_ago=0, **extra):
+    """Log a lesson on pH for 30 learners."""
+    body = {"topic": "Why pH matters", "learners": 30, "group_name": "Form 2B",
+            "held_on": str(utcnow().date() - timedelta(days=days_ago)), **extra}
+    return client.post(_url(db), json=body, headers=headers)
+
+
+def test_log_a_lesson(client, school_op_token, admin_token, seeded_db):
+    """The day defaults to today, and the lesson is audited."""
+    res = client.post(_url(seeded_db), json={"topic": "Seeds", "learners": 25},
+                      headers=auth(school_op_token))
+    assert res.status_code == 201 and res.json()["held_on"] == str(utcnow().date())
+    (entry,) = client.get("/api/v1/admin/audit?action=lesson_logged",
+                          headers=auth(admin_token)).json()
+    assert entry["detail"] == "GSS Maroua Bottle Farm: Seeds (25 learners)"
+
+
+def test_lesson_validation(client, school_op_token, seeded_db):
+    """Nobody attending, and a date to come, are mistakes."""
+    h = auth(school_op_token)
+    assert _log(client, seeded_db, h, learners=0).status_code == 422
+    assert _log(client, seeded_db, h, days_ago=-5).status_code == 422

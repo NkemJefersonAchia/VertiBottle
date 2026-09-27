@@ -44,6 +44,7 @@ from .routers import (
     ingest,
     issues,
     labour,
+    lessons,
     notes,
     notifications,
     orders,
@@ -121,6 +122,7 @@ app.include_router(orders.router)
 app.include_router(equipment.router)
 app.include_router(labour.router)
 app.include_router(recipes.router)
+app.include_router(lessons.router)
 app.include_router(calibrations.router)
 app.include_router(dosings.router)
 app.include_router(callbacks.router)
