@@ -192,6 +192,7 @@ Items are ticked as they land on `main`.
 
 ## Phase 25 — Looking back
 - [x] Season report per crop, from seed to sale
+- [x] Waste per harvest, left out of yields and forecasts
 - [x] Customers with what they bought and have on order
 
 
