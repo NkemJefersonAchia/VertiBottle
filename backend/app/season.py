@@ -25,9 +25,11 @@ class CropSeason:
     plants: int = 0
     plants_lost: int = 0
     harvested_kg: float = 0
+    waste_kg: float = 0
     sold_kg: float = 0
     revenue: int = 0
     price_per_kg: float | None = None
+    waste_percent: float | None = None
     survival_percent: float | None = None
     germination_percent: float | None = None
     grams_per_plant: float | None = None
@@ -59,9 +61,12 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
         c = row(name)
         c.plants += plants
         c.plants_lost += lost
-    for name, kg in db.execute(select(Harvest.crop_name, Harvest.quantity_kg).where(
-            Harvest.site_id == site.id, Harvest.harvested_on >= since)):
-        row(name).harvested_kg += kg
+    for name, kg, waste in db.execute(
+            select(Harvest.crop_name, Harvest.quantity_kg, Harvest.waste_kg).where(
+                Harvest.site_id == site.id, Harvest.harvested_on >= since)):
+        c = row(name)
+        c.harvested_kg += kg
+        c.waste_kg += waste or 0
     for name, kg, amount in db.execute(select(Sale.crop_name, Sale.quantity_kg, Sale.amount)
                                        .where(Sale.site_id == site.id, Sale.sold_on >= since)):
         c = row(name)
@@ -76,6 +81,8 @@ def crop_seasons(db: Session, site: Site, since: datetime) -> list[CropSeason]:
                               if c.plants else None)
         alive = c.plants - c.plants_lost
         c.grams_per_plant = round(c.harvested_kg * 1000 / alive, 1) if alive else None
+        c.waste_kg = round(c.waste_kg, 2)
+        c.waste_percent = round(c.waste_kg * 100 / c.harvested_kg, 1) if c.harvested_kg else None
         c.price_per_kg = round(c.revenue / c.sold_kg, 1) if c.sold_kg else None
     return sorted(crops.values(), key=lambda c: (-c.harvested_kg, c.crop_name.lower()))
 

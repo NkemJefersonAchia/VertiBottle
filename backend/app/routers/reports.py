@@ -87,6 +87,8 @@ class CropSeasonOut(BaseModel):
     plants_lost: int
     survival_percent: float | None
     harvested_kg: float
+    waste_kg: float
+    waste_percent: float | None
     grams_per_plant: float | None
     sold_kg: float
     revenue: int
