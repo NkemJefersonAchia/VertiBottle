@@ -18,9 +18,10 @@ def grams_per_plant(db: Session, site_ids: list[str]) -> dict[str, float]:
     """Average grams per surviving plant for each crop, over harvested batches at these sites.
 
     Batches with no harvest linked to them are left out: nobody weighed them, which is not
-    the same as a yield of nothing.
+    the same as a yield of nothing. Waste is taken off, since orders need usable produce.
     """
-    kg = (select(Harvest.batch_id, func.sum(Harvest.quantity_kg).label("kg"))
+    kg = (select(Harvest.batch_id,
+                 func.sum(Harvest.quantity_kg - Harvest.waste_kg).label("kg"))
           .group_by(Harvest.batch_id).subquery())
     lost = (select(PlantLoss.batch_id, func.sum(PlantLoss.plants).label("lost"))
             .group_by(PlantLoss.batch_id).subquery())

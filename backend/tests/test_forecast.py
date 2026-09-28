@@ -121,3 +121,12 @@ def test_shortfall_is_capped_at_the_order():
     """With nothing growing, each order is short by its own weight, not by the total."""
     orders = [_order("a", 4, 5), _order("b", 3, 6)]
     assert yields.shortfall(orders, []) == {"a": 4, "b": 3}
+
+
+def test_waste_is_not_counted_as_yield(seeded_db):
+    """10 kg picked with 2 kg thrown away is 80 g of usable produce a plant."""
+    site = get_site(seeded_db, "GSS Maroua")
+    b = _batch(seeded_db, site, plants=100, kg=10)
+    seeded_db.query(Harvest).filter_by(batch_id=b.id).one().waste_kg = 2
+    seeded_db.commit()
+    assert yields.grams_per_plant(seeded_db, [site.id]) == {"lettuce": pytest.approx(80)}
