@@ -130,3 +130,13 @@ def test_waste_is_not_counted_as_yield(seeded_db):
     seeded_db.query(Harvest).filter_by(batch_id=b.id).one().waste_kg = 2
     seeded_db.commit()
     assert yields.grams_per_plant(seeded_db, [site.id]) == {"lettuce": pytest.approx(80)}
+
+
+def test_waste_does_not_count_as_picked(seeded_db):
+    """Half of 4 kg picked was thrown away, so 8 kg of the 10 expected are still to come."""
+    site = get_site(seeded_db, "GSS Maroua")
+    _batch(seeded_db, site, plants=100, kg=10)
+    growing = _batch(seeded_db, site, plants=100, kg=4, status="growing")
+    seeded_db.query(Harvest).filter_by(batch_id=growing.id).one().waste_kg = 2
+    seeded_db.commit()
+    assert yields.forecast(seeded_db, site)[0].expected_kg == 8.0

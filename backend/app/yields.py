@@ -84,7 +84,7 @@ def forecast(db: Session, site: Site) -> list[Forecast]:
         alive = b.plants - (db.scalar(select(func.sum(PlantLoss.plants))
                                       .where(PlantLoss.batch_id == b.id)) or 0)
         grams = usual.get(crop_key(b.crop_name))
-        picked = db.scalar(select(func.sum(Harvest.quantity_kg))
+        picked = db.scalar(select(func.sum(Harvest.quantity_kg - Harvest.waste_kg))
                            .where(Harvest.batch_id == b.id)) or 0
         out.append(Forecast(
             batch_id=b.id, crop_name=b.crop_name, expected_on=b.expected_harvest,
