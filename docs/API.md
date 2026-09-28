@@ -317,6 +317,7 @@ Spellings of a crop are grouped. Rates are null when there is nothing to divide 
 | `GET /analytics/trends?site_id` | Drift rate per parameter and hours until the band edge |
 | `GET · POST /sites/{id}/harvests`, `DELETE …/{harvest_id}` | Harvest log |
 | `GET /sites/{id}/harvests/summary` | Yield totals per crop |
+|  | Harvests take `waste_kg`, the part of `quantity_kg` that could not be used. Forecasts and yields count only usable produce; the season report shows `waste_kg` and `waste_percent` |
 | `GET · POST /sites/{id}/batches`, `PATCH …/{batch_id}` | Planting batches with stage, expected harvest and yield |
 | `GET · POST /sites/{id}/tasks`, `POST …/{task_id}/complete`, `DELETE …/{task_id}` | Maintenance tasks, optionally recurring |
 | `GET · POST /sites/{id}/sales`, `DELETE …/{sale_id}` | Produce sold (amounts in XAF) |
