@@ -956,7 +956,7 @@ async function renderOrgReport(view, month) {
 async function renderSeason(view, siteId, days) {
   const rows = await api(`/sites/${siteId}/report/crops?days=${days}`);
   const n = (v, unit = "") => (v == null ? "—" : `${Number(v).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB")}${unit}`);
-  const head = ["sr_crop", "sr_seeds", "sr_germ", "sr_plants", "sr_alive", "sr_kg", "sr_gpp", "sr_sold", "sr_rev", "sr_price"];
+  const head = ["sr_crop", "sr_seeds", "sr_germ", "sr_plants", "sr_alive", "sr_kg", "sr_waste", "sr_gpp", "sr_sold", "sr_rev", "sr_price"];
   view.innerHTML = `
     <div class="no-print"><a class="back-link" href="#/site/${siteId}">← ${t("back")}</a>
       ${[90, 180, 365].map((d) => d === days ? `<b>${t("sr_days").replace("{n}", d)}</b>` : `<a href="#/season/${siteId}/${d}">${t("sr_days").replace("{n}", d)}</a>`).join(" · ")}
@@ -964,7 +964,7 @@ async function renderSeason(view, siteId, days) {
     <h1 class="page-title">${t("sr_title")}</h1>
     ${rows.length ? `<div class="table-scroll"><table class="data-table"><thead><tr>${head.map((h) => `<th>${t(h)}</th>`).join("")}</tr></thead>
       <tbody>${rows.map((r) => `<tr><td><b>${escapeHtml(r.crop_name)}</b></td><td>${n(r.seeds)}</td><td>${n(r.germination_percent, "%")}</td>
-        <td>${n(r.plants)}</td><td>${n(r.survival_percent, "%")}</td><td>${n(r.harvested_kg, " kg")}</td><td>${n(r.grams_per_plant)}</td>
+        <td>${n(r.plants)}</td><td>${n(r.survival_percent, "%")}</td><td>${n(r.harvested_kg, " kg")}</td><td>${n(r.waste_percent, "%")}</td><td>${n(r.grams_per_plant)}</td>
         <td>${n(r.sold_kg, " kg")}</td><td>${n(r.revenue)}</td><td>${n(r.price_per_kg)}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="muted">${t("sr_none")}</p>`}`;
 }
