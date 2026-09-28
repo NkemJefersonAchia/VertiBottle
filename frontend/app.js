@@ -117,6 +117,7 @@ const STR = {
     ord_ok: "growing crops cover it", ord_short: "growing crops fall {kg} kg short", ord_done: "Delivered", ord_done_q: "Mark as delivered and record the sale?",
     ord_cancel: "Cancel order", ord_cancel_q: "Cancel this order?",
     fc_kg: "about {kg} kg to come",
+    hv_waste: "Of which waste (kg)", hv_wasted: "({kg} kg thrown away)", sr_waste: "Waste",
     hv_batch: "From batch", hv_none: "No batch", hv_opt: "{c}, {n} plants, {d}",
     nur_title: "Nursery", nur_seeds: "Seeds", nur_days: "Days to plant out", nur_n: "{n} seeds", nur_up: "{p}% came up", nur_left: "{n} seedlings left",
     nur_ready: "Ready to plant out", nur_due: "Plant out {d}", nur_count: "Count", nur_count_q: "How many seeds have come up?",
@@ -262,6 +263,7 @@ const STR = {
     ord_ok: "les cultures en cours suffisent", ord_short: "il manquera {kg} kg aux cultures en cours", ord_done: "Livrée", ord_done_q: "Marquer comme livrée et enregistrer la vente ?",
     ord_cancel: "Annuler la commande", ord_cancel_q: "Annuler cette commande ?",
     fc_kg: "environ {kg} kg à venir",
+    hv_waste: "Dont perte (kg)", hv_wasted: "({kg} kg jetés)", sr_waste: "Pertes",
     hv_batch: "Issu du lot", hv_none: "Aucun lot", hv_opt: "{c}, {n} plants, {d}",
     nur_title: "Pépinière", nur_seeds: "Graines", nur_days: "Jours avant repiquage", nur_n: "{n} graines", nur_up: "{p} % levées", nur_left: "{n} plantules restantes",
     nur_ready: "Prêt à repiquer", nur_due: "À repiquer le {d}", nur_count: "Compter", nur_count_q: "Combien de graines ont levé ?",
@@ -1220,10 +1222,11 @@ async function renderFarmLog(el, siteId, cropName) {
         <form id="harvest-form" class="log-form">
           <label>${t("log_crop")} <input name="crop_name" required value="${escapeHtml(cropName)}"></label>
           <label>${t("log_kg")} <input name="quantity_kg" type="number" step="0.1" min="0.1" required></label>
+          <label>${t("hv_waste")} <input name="waste_kg" type="number" step="0.1" min="0" value="0"></label>
           ${growing.length ? `<select name="batch_id" aria-label="${t("hv_batch")}"><option value="">${t("hv_none")}</option>${growing.map((b) => `<option value="${b.id}">${escapeHtml(t("hv_opt").replace("{c}", () => b.crop_name).replace("{n}", b.plants).replace("{d}", fmtDateTime(b.planted_on)))}</option>`).join("")}</select>` : ""}
           <button type="submit">${t("log_add")}</button>
         </form>
-        ${list(harvests, (h) => `<li>${fmtDateTime(h.harvested_on)} · ${escapeHtml(h.crop_name)} · <b>${h.quantity_kg} kg</b></li>`)}
+        ${list(harvests, (h) => `<li>${fmtDateTime(h.harvested_on)} · ${escapeHtml(h.crop_name)} · <b>${h.quantity_kg} kg</b>${h.waste_kg ? ` <span class="muted">${t("hv_wasted").replace("{kg}", h.waste_kg)}</span>` : ""}</li>`)}
       </div>
       <div class="log-card">
         <h3>${t("log_dosings")}</h3>
@@ -1315,6 +1318,7 @@ async function renderFarmLog(el, siteId, cropName) {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.target));
       body[numeric] = Number(body[numeric]);
+      if ("waste_kg" in body) body.waste_kg = Number(body.waste_kg) || 0;
       if (!body.batch_id) delete body.batch_id;
       try {
         const saved = await api(`/sites/${siteId}/${path}`, { method: "POST", body: JSON.stringify(body) });
